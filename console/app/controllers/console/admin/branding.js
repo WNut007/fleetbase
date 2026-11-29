@@ -76,7 +76,7 @@ export default class ConsoleAdminBrandingController extends Controller {
      */
     @action unsetIcon() {
         this.unset(['icon_uuid', 'icon_url']);
-        this.model.set('icon_url', '/images/icon.png');
+        this.model.set('icon_url', '/images/shipcode-tms-app-icon.svg');
     }
 
     /**
@@ -88,7 +88,7 @@ export default class ConsoleAdminBrandingController extends Controller {
      */
     @action unsetLogo() {
         this.unset(['logo_uuid', 'logo_url']);
-        this.model.set('logo_url', '/images/fleetbase-logo-svg.svg');
+        this.model.set('logo_url', '/images/shipcode-tms-logo.svg');
     }
 
     /**
@@ -107,12 +107,12 @@ export default class ConsoleAdminBrandingController extends Controller {
 
                 // if logo url is null
                 if (this.model.logo_url === null) {
-                    this.model.set('logo_url', '/images/fleetbase-logo-svg.svg');
+                    this.model.set('logo_url', '/images/shipcode-tms-logo.svg');
                 }
 
                 // if icon url is null
                 if (this.model.icon_url === null) {
-                    this.model.set('icon_url', '/images/icon.png');
+                    this.model.set('icon_url', '/images/shipcode-tms-app-icon.svg');
                 }
             })
             .finally(() => {

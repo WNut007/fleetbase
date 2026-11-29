@@ -1,0 +1,11 @@
+{{!--
+    Ship Code: full product logo for pages with room (sign-in and the other auth pages).
+    A logo uploaded in Admin > Branding (logo_uuid set) wins; otherwise the Ship Code TMS logo from the
+    brand kit, with the white version on dark backgrounds. 48 px tall (brand rule: never below 32 px).
+--}}
+{{#if @brand.logo_uuid}}
+    <img src={{@brand.logo_url}} alt={{t "app.name"}} class="h-12 w-auto" ...attributes />
+{{else}}
+    <img src="/images/shipcode-tms-logo.svg" alt={{t "app.name"}} class="h-12 w-auto dark:hidden" ...attributes />
+    <img src="/images/shipcode-tms-logo-white.svg" alt={{t "app.name"}} class="hidden h-12 w-auto dark:block" ...attributes />
+{{/if}}

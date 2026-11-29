@@ -12,7 +12,9 @@ module.exports = function (defaults) {
         storeConfigInMeta: false,
 
         fingerprint: {
-            exclude: ['leaflet/', 'leaflet-images/', 'socketcluster-client.min.js', 'fleetbase.config.json', 'extensions.json'],
+            // favicon/ and the Ship Code images keep stable URLs: the web manifest (JSON, not rewritten) and the
+            // API's branding logo_url (e-mails, public tracking page) point at them by plain path.
+            exclude: ['leaflet/', 'leaflet-images/', 'socketcluster-client.min.js', 'fleetbase.config.json', 'extensions.json', 'favicon/', 'images/shipcode-'],
         },
 
         liveReload: {
