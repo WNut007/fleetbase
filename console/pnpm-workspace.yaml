@@ -36,3 +36,4 @@ patchedDependencies:
   '@fleetbase/iam-engine@0.1.13': patches/@fleetbase__iam-engine@0.1.13.patch
   '@fleetbase/valhalla-engine@0.1.0': patches/@fleetbase__valhalla-engine@0.1.0.patch
   '@fortawesome/ember-fontawesome@2.0.0': patches/@fortawesome__ember-fontawesome@2.0.0.patch
+  ember-responsive@5.0.0: patches/ember-responsive@5.0.0.patch

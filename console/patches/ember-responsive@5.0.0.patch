@@ -1,0 +1,25 @@
+diff --git a/addon/helpers/media.js b/addon/helpers/media.js
+index f95c109..1b876e0 100644
+--- a/addon/helpers/media.js
++++ b/addon/helpers/media.js
+@@ -8,9 +8,18 @@ export default class MediaHelper extends Helper {
+   constructor() {
+     super(...arguments);
+ 
+-    this.media.on('mediaChanged', () => {
++    // Keep a reference so willDestroy can unsubscribe: an anonymous listener stays on the app-wide
++    // media service forever and keeps the helper and its whole render tree alive.
++    this._onMediaChanged = () => {
+       this.recompute();
+-    });
++    };
++    this.media.on('mediaChanged', this._onMediaChanged);
++  }
++
++  willDestroy() {
++    super.willDestroy(...arguments);
++    this.media.off('mediaChanged', this._onMediaChanged);
++    this._onMediaChanged = null;
+   }
+ 
+   compute([prop]) {
