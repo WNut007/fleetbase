@@ -33,6 +33,17 @@ module.exports = function (environment) {
             namespace: getenv('API_NAMESPACE', 'int/v1'),
         },
 
+        // Sending the user's IP to a third-party geo-IP service (json.geoiplookup.io / ipapi.co) is off
+        // by default (PDPA): maps centre on the company's default view or defaultCenter (Bangkok), and the
+        // browser's geolocation is used only on "my location". Runtime key: IP_LOOKUP_ENABLED.
+        location: {
+            ipLookup: toBoolean(getenv('IP_LOOKUP_ENABLED', false)),
+            defaultCenter: {
+                latitude: Number(getenv('DEFAULT_MAP_LATITUDE', 13.7563)),
+                longitude: Number(getenv('DEFAULT_MAP_LONGITUDE', 100.5018)),
+            },
+        },
+
         osrm: {
             host: getenv('OSRM_HOST', 'https://router.project-osrm.org'),
             servers: {},

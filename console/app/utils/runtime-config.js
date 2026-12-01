@@ -15,6 +15,7 @@ const RUNTIME_CONFIG_MAP = {
     SOCKETCLUSTER_PORT: 'socket.port',
     OSRM_HOST: 'osrm.host',
     EXTENSIONS: 'APP.extensions',
+    IP_LOOKUP_ENABLED: 'location.ipLookup',
 };
 
 /**
@@ -37,6 +38,7 @@ function coerceValue(key, value) {
             return parseInt(value, 10);
 
         case 'SOCKETCLUSTER_SECURE':
+        case 'IP_LOOKUP_ENABLED':
             return toBoolean(value);
 
         case 'EXTENSIONS':

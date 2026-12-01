@@ -21,12 +21,15 @@ module('Unit | Route | console', function (hooks) {
         this.owner.register('service:session', SessionStub);
 
         const route = this.owner.lookup('route:console');
+        route.store.findRecord = (type, id) => (calls.push(['findRecord', type, id]), Promise.resolve(`${type}:${id}`));
         const executed = [];
         route.hookService.execute = (name) => executed.push(name);
 
         const result = await route.beforeModel({});
 
-        assert.deepEqual(calls, [['requireAuthentication', 'auth.login'], ['promiseCurrentUser']]);
+        assert.deepEqual(calls, [['requireAuthentication', 'auth.login'], ['findRecord', 'brand', 1], ['promiseCurrentUser']], 'the brand is requested before the user is awaited');
+        assert.strictEqual(await route.model(), 'brand:1', 'model reuses the brand request');
+        assert.deepEqual(calls.filter(([c]) => c === 'findRecord').length, 1, 'one brand request');
         assert.strictEqual(result, 'current-user');
         assert.deepEqual(executed, ['console:before-model'], 'the before-model hook fires');
     });

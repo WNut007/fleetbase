@@ -5,6 +5,8 @@ import removeBootLoader from '../utils/remove-boot-loader';
 import '@fleetbase/leaflet-routing-machine';
 
 export default class ConsoleRoute extends Route {
+    #brand = null;
+
     @service('universe/hook-service') hookService;
     @service store;
     @service session;
@@ -26,6 +28,9 @@ export default class ConsoleRoute extends Route {
         this.hookService.execute('console:before-model', this.session, this.router, transition);
 
         if (this.session.isAuthenticated) {
+            // The branding does not depend on the user: load it while the user loads.
+            this.#brand = this.store.findRecord('brand', 1);
+            this.#brand.catch(() => {});
             return this.session.promiseCurrentUser(transition);
         }
     }
@@ -64,6 +69,8 @@ export default class ConsoleRoute extends Route {
      * @memberof ConsoleRoute
      */
     model() {
-        return this.store.findRecord('brand', 1);
+        const brand = this.#brand ?? this.store.findRecord('brand', 1);
+        this.#brand = null;
+        return brand;
     }
 }
