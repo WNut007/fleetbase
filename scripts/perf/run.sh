@@ -12,5 +12,5 @@ mkdir -p "$OUT"
 CRED=${PERF_CRED:-C:/dev/navigator-apk/test-perf-admin.txt}
 w() { command -v cygpath >/dev/null && cygpath -w "$1" || echo "$1"; }
 docker image inspect fleetbase-perf:local >/dev/null 2>&1 || docker build -q -t fleetbase-perf:local "$(w "$HERE")"
-MSYS_NO_PATHCONV=1 docker run --rm -t   -v "$(w "$HERE"):/perf:ro" -v "$(w "$OUT"):/out" -v "$CRED:/cred:ro"   -e SWITCHES="${2:-10}" -e CONSOLE_PORT="${CONSOLE_PORT:-4200}" -e PRERENDER="${PRERENDER:-}" -e BOARD="${BOARD:-}" -e THAI_BOOT="${THAI_BOOT:-}" -e TRACE_SWITCH="${TRACE_SWITCH:-2}" fleetbase-perf:local sh -c "node /perf/${PERF_SCRIPT:-trace-switch.mjs} && node --max-old-space-size=14000 /perf/${PERF_ANALYZE:-analyze.mjs} /out"
+MSYS_NO_PATHCONV=1 docker run --rm -t   -v "$(w "$HERE"):/perf:ro" -v "$(w "$OUT"):/out" -v "$CRED:/cred:ro"   -e SWITCHES="${2:-10}" -e CONSOLE_PORT="${CONSOLE_PORT:-4200}" -e API_PORT="${API_PORT:-}" -e PRERENDER="${PRERENDER:-}" -e BOARD="${BOARD:-}" -e THAI_BOOT="${THAI_BOOT:-}" -e TRACE_SWITCH="${TRACE_SWITCH:-2}" fleetbase-perf:local sh -c "node /perf/${PERF_SCRIPT:-trace-switch.mjs} && node --max-old-space-size=14000 /perf/${PERF_ANALYZE:-analyze.mjs} /out"
 echo "Traces and summary in $OUT"
