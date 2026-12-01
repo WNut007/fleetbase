@@ -1,5 +1,11 @@
 @import 'tailwindcss/base';
 @import 'tailwindcss/components';
 @import 'tailwindcss/utilities';
-@import 'inter-ui/inter.css';
+@import 'anuphan.css';
 @import 'console.css';
+
+:root {
+    /* The console font, used by Tailwind's font-sans and every base style (ember-ui). Switching to the licensed
+       Sukhumvit Tadmai is this one line (plus its @font-face file). Logos keep their own font. */
+    --sc-font-sans: 'Anuphan', system-ui, sans-serif;
+}

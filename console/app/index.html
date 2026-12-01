@@ -28,6 +28,11 @@
     <link rel="apple-touch-icon" sizes="180x180" href="/favicon/apple-touch-icon.png" />
     <link rel="manifest" href="/favicon/site.webmanifest" />
     <link rel="mask-icon" href="/favicon/safari-pinned-tab.svg" color="#2563EB" />
+    <!-- Anuphan: preload the two weights every page uses (400 body, 600 headings); 500/700 load on demand. -->
+    <link rel="preload" href="/fonts/anuphan/anuphan-thai-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/anuphan/anuphan-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/anuphan/anuphan-thai-600-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/anuphan/anuphan-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin />
     <link integrity="" rel="stylesheet" href="{{rootURL}}assets/vendor.css">
     <link integrity="" rel="stylesheet" href="{{rootURL}}assets/@fleetbase/console.css">
 
