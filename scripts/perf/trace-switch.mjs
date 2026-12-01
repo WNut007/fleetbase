@@ -79,6 +79,7 @@ async function waitPrerender() {
 }
 const nextPaint = () => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0))));
 
+const TRACE_SWITCH = Number(process.env.TRACE_SWITCH ?? 2);
 const metrics = { switches: [] };
 const t0 = Date.now();
 await page.goto(`${BASE}/fleet-ops`, { waitUntil: 'domcontentloaded' });
@@ -105,11 +106,13 @@ async function step(button, waitFor, traceFile) {
 }
 
 for (let i = 1; i <= SWITCHES; i++) {
-    const trace = i === 2; // the second round trip: past first-use costs
+    // The second round trip is traced (past first-use costs). Starting the CPU profiler adds ~200-250 ms
+    // inside that pass, so it is marked traced and left out of the medians. TRACE_SWITCH=0 disables tracing.
+    const trace = i === TRACE_SWITCH;
     const toTable = await step('#ops-table-view-button', rowsVisible, trace && '/out/trace-map-to-table.json');
     const toMap = await step('#ops-map-view-button', mapVisible, trace && '/out/trace-table-to-map.json');
     const heap = await heapMB();
-    metrics.switches.push({ i, toTableMs: toTable.ms, toTableLongestTask: toTable.longestTaskMs, toMapMs: toMap.ms, toMapLongestTask: toMap.longestTaskMs, heapAfterMB: heap });
+    metrics.switches.push({ i, ...(trace ? { traced: true } : {}), toTableMs: toTable.ms, toTableLongestTask: toTable.longestTaskMs, toMapMs: toMap.ms, toMapLongestTask: toMap.longestTaskMs, heapAfterMB: heap });
     console.log(JSON.stringify(metrics.switches.at(-1)));
 }
 
@@ -124,6 +127,11 @@ metrics.freshTableMs = Date.now() - t1;
 await page.tracing.stop();
 metrics.freshTableLongestTask = await longest();
 metrics.heapEndMB = await heapMB();
+const med = (a) => { const v = [...a].sort((x, y) => x - y); return v.length ? v[Math.floor(v.length / 2)] : null; };
+const steady = metrics.switches.filter((x) => !x.traced && x.i > 1);
+metrics.firstToTableMs = metrics.switches[0]?.toTableMs;
+metrics.medianToTableMs = med(steady.map((x) => x.toTableMs));
+metrics.medianToMapMs = med(steady.map((x) => x.toMapMs));
 fs.writeFileSync('/out/metrics.json', JSON.stringify(metrics, null, 2));
-console.log(JSON.stringify({ panelLoadedMs: metrics.panelLoadedMs, freshTableMs: metrics.freshTableMs, heapStartMB: metrics.heapStartMB, heapEndMB: metrics.heapEndMB }));
+console.log(JSON.stringify({ firstToTableMs: metrics.firstToTableMs, medianToTableMs: metrics.medianToTableMs, medianToMapMs: metrics.medianToMapMs, panelLoadedMs: metrics.panelLoadedMs, freshTableMs: metrics.freshTableMs, heapStartMB: metrics.heapStartMB, heapEndMB: metrics.heapEndMB }));
 await browser.close();
