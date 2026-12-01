@@ -2,6 +2,7 @@ import Route from '@ember/routing/route';
 import { inject as service } from '@ember/service';
 import { action } from '@ember/object';
 import removeBootLoader from '../utils/remove-boot-loader';
+import { markFirstTransition } from '../utils/deferred-extension';
 import '@fleetbase/leaflet-routing-machine';
 
 export default class ConsoleRoute extends Route {
@@ -60,6 +61,8 @@ export default class ConsoleRoute extends Route {
      */
     @action didTransition() {
         this.hookService.execute('console:did-transition', this.session, this.router);
+        // Deferred extensions (utils/deferred-extension) wait for the first page before loading engines.
+        markFirstTransition();
     }
 
     /**

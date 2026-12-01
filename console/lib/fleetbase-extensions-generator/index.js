@@ -159,14 +159,24 @@ module.exports = {
                 return;
             }
 
-            const extensionContent = fs.readFileSync(extensionPath, 'utf8');
+            const overridePath = this.getExtensionOverridePath(extension.name);
+            const extensionContent = fs.readFileSync(overridePath ?? extensionPath, 'utf8');
             const mountPath = extension.fleetbase?.route || this.getExtensionMountPath(extension.name);
             const shimFile = path.join(extensionsDir, `${mountPath}.js`);
             const fileContent = this.getGeneratedFileHeader() + extensionContent;
 
             fs.writeFileSync(shimFile, fileContent, 'utf8');
-            console.log(`[Fleetbase]   ✓ Generated app/extensions/${mountPath}.js`);
+            console.log(`[Fleetbase]   ✓ Generated app/extensions/${mountPath}.js${overridePath ? ` (override: extension-overrides/${path.basename(overridePath)})` : ''}`);
         });
+    },
+
+    /**
+     * A console-side replacement for a package's addon/extension.js, if there is one:
+     * extension-overrides/<package name without scope>.js (see extension-overrides/README.md).
+     */
+    getExtensionOverridePath(packageName) {
+        const overridePath = path.join(this.project.root, 'extension-overrides', `${packageName.split('/').pop()}.js`);
+        return fs.existsSync(overridePath) ? overridePath : null;
     },
 
     generateExtensionLoaders(extensions) {
