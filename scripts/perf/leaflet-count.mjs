@@ -20,7 +20,10 @@ await page.waitForSelector('input[type=password]', { timeout: 60000 });
 await (await page.$('input[type=email], input[name=identity], input[name=email], input[type=text]')).type(email);
 await page.type('input[type=password]', password);
 await Promise.all([page.keyboard.press('Enter'), page.waitForNavigation({ timeout: 60000 }).catch(() => {})]);
-const mapVisible = () => page.waitForFunction(() => document.querySelector('.leaflet-container') && !document.querySelector('#ops-table-view-button.active'), { timeout: 60000, polling: 'raf' });
+const mapVisible = () => page.waitForFunction(() => [...document.querySelectorAll('.leaflet-container')].some((m) => m.offsetParent !== null) && !document.querySelector('#ops-table-view-button.active'), { timeout: 60000, polling: 'raf' });
+const shown = (sel) => page.waitForFunction((q) => [...document.querySelectorAll(q)].filter((e) => e.offsetParent !== null).length >= 1, { timeout: 60000, polling: 'raf' }, sel);
+// BOARD=1: each round is map -> table -> board -> map (the board view is kept alive too)
+const BOARD = process.env.BOARD === '1';
 async function count(label) {
     await page.evaluate(() => { window.gc(); window.gc(); });
     const out = { label };
@@ -38,12 +41,26 @@ await page.goto(`${BASE}/fleet-ops`, { waitUntil: 'domcontentloaded' });
 await mapVisible(); await sleep(6000);
 const rows = [await count('start')];
 for (let i = 1; i <= N; i++) {
+    const t = {};
+    let t0 = Date.now();
     await page.click('#ops-table-view-button');
-    await page.waitForFunction(() => document.querySelectorAll('tbody tr').length >= 5, { timeout: 60000, polling: 'raf' });
+    await page.waitForFunction(() => [...document.querySelectorAll('tbody tr')].filter((tr) => tr.offsetParent !== null).length >= 5, { timeout: 60000, polling: 'raf' });
+    t.toTableMs = Date.now() - t0;
     await sleep(1200);
+    if (BOARD) {
+        t0 = Date.now();
+        await page.click('#ops-kanban-view-button');
+        await shown('.kanban-board');
+        t.toBoardMs = Date.now() - t0;
+        await sleep(1500);
+    }
+    t0 = Date.now();
     await page.click('#ops-map-view-button');
-    await mapVisible(); await sleep(2500);
-    rows.push(await count(`switch ${i}`));
+    await mapVisible();
+    t.toMapMs = Date.now() - t0;
+    await sleep(2500);
+    rows.push({ ...(await count(`switch ${i}`)), ...t });
+    console.log(JSON.stringify(t));
 }
 await browser.close();
 fs.writeFileSync('/out/leaflet-count.json', JSON.stringify(rows, null, 2));

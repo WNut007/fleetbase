@@ -30,12 +30,15 @@ const heapMB = async () => {
     return Math.round((await page.evaluate(() => performance.memory.usedJSHeapSize)) / 1048576);
 };
 // Long tasks / long animation frames observed in the page
-await page.evaluateOnNewDocument(() => {
+await page.evaluateOnNewDocument((PRERENDER_OFF) => {
     window.__lt = [];
+    window.__ltAll = [];
     try {
-        new PerformanceObserver((l) => l.getEntries().forEach((e) => window.__lt.push(Math.round(e.duration)))).observe({ type: 'longtask', buffered: true });
+        new PerformanceObserver((l) => l.getEntries().forEach((e) => { window.__lt.push(Math.round(e.duration)); window.__ltAll.push([e.startTime, e.duration]); })).observe({ type: 'longtask', buffered: true });
     } catch {}
-});
+    // PRERENDER=off: disable the orders table background pre-render (keep-alive builds)
+    try { if (PRERENDER_OFF) localStorage.setItem('fleetops:prerender', 'off'); else localStorage.removeItem('fleetops:prerender'); } catch {}
+}, process.env.PRERENDER === 'off');
 const longest = () => page.evaluate(() => { const v = Math.max(0, ...window.__lt); window.__lt = []; return v; });
 
 // Log in through the console's own form
@@ -55,8 +58,25 @@ const panelLoaded = () => page.waitForFunction(() => {
         return eng?.lookup('service:order-list-overlay')?.loaded;
     } catch { return false; }
 }, { timeout: 120000, polling: 200 });
-const rowsVisible = () => page.waitForFunction(() => document.querySelectorAll('tbody tr').length >= 5, { timeout: 60000, polling: 'raf' });
-const mapVisible = () => page.waitForFunction(() => document.querySelector('.leaflet-container') && !document.querySelector('#ops-table-view-button.active'), { timeout: 60000, polling: 'raf' });
+// Visible only: keep-alive builds keep the hidden table rows and the hidden map in the DOM.
+const rowsVisible = () => page.waitForFunction(() => [...document.querySelectorAll('tbody tr')].filter((tr) => tr.offsetParent !== null).length >= 5, { timeout: 60000, polling: 'raf' });
+const mapVisible = () => page.waitForFunction(() => [...document.querySelectorAll('.leaflet-container')].some((m) => m.offsetParent !== null) && !document.querySelector('#ops-table-view-button.active'), { timeout: 60000, polling: 'raf' });
+// Background pre-render of the hidden table: wait until its row count is stable, report timing and the longest task meanwhile.
+async function waitPrerender() {
+    const t0 = Date.now();
+    let first = null, last = -1, stableSince = Date.now();
+    while (Date.now() - t0 < 25000) {
+        const r = await page.evaluate(() => ({ n: document.querySelectorAll('tbody tr').length, now: performance.now() }));
+        if (r.n > 0 && first === null) first = r.now;
+        if (r.n !== last) { last = r.n; stableSince = Date.now(); }
+        else if (r.n >= 5 && Date.now() - stableSince > 1500) {
+            const longest = await page.evaluate((from) => Math.round(Math.max(0, ...window.__ltAll.filter(([s, d]) => s + d >= from).map(([, d]) => d))), first - 50);
+            return { rows: r.n, readyAfterMs: Date.now() - t0 - 1500, spanMs: Math.round(r.now - 1500 - first), longestTaskMs: longest };
+        }
+        await sleep(100);
+    }
+    return { rows: last, timedOut: true };
+}
 const nextPaint = () => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0))));
 
 const metrics = { switches: [] };
@@ -65,6 +85,10 @@ await page.goto(`${BASE}/fleet-ops`, { waitUntil: 'domcontentloaded' });
 await panelLoaded();
 metrics.panelLoadedMs = Date.now() - t0;
 await sleep(3000);
+if (process.env.PRERENDER !== 'off') {
+    metrics.prerender = await waitPrerender();
+    console.log('prerender', JSON.stringify(metrics.prerender));
+}
 metrics.heapStartMB = await heapMB();
 await longest();
 
