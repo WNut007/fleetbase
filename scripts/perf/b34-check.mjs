@@ -91,12 +91,28 @@ const drivers = await page.evaluate(() => {
     const withVehicle = all.filter((d) => d.vehicle_uuid);
     const d = withVehicle[0];
     const v = d && store.peekRecord('vehicle', d.belongsTo('vehicle').id());
-    return { total: all.length, withVehicle: withVehicle.length, flagged: all.filter((x) => x.meta?._index_resource).length, sample: d && { id: d.id, publicId: d.public_id, vehicleFlag: v?.meta?._index_resource ?? null, vehicleMake: v?.make ?? null, vehicleName: v?.display_name ?? v?.name ?? null } };
+    // A record the app has already received in full (another list, a panel) stays full when the
+    // live map's compact payload arrives (console utils/compact-record-meta, if present).
+    let isFull = () => false;
+    try {
+        isFull = requirejs('@fleetbase/console/utils/compact-record-meta').isFullRecord;
+    } catch {
+        // older console: no compact-record tracking
+    }
+    const vehicles = withVehicle.map((x) => store.peekRecord('vehicle', x.belongsTo('vehicle').id())).filter(Boolean);
+    return {
+        total: all.length,
+        withVehicle: withVehicle.length,
+        flagged: all.filter((x) => x.meta?._index_resource).length,
+        neitherFlaggedNorFull: all.filter((x) => !x.meta?._index_resource && !isFull('driver', x.id)).length,
+        vehiclesNeitherFlaggedNorFull: vehicles.filter((x) => !x.meta?._index_resource && !isFull('vehicle', x.id)).length,
+        sample: d && { id: d.id, publicId: d.public_id, vehicleFlag: v?.meta?._index_resource ?? null, vehicleFull: v ? isFull('vehicle', v.id) : null, vehicleMake: v?.make ?? null, vehicleName: v?.display_name ?? v?.name ?? null },
+    };
 });
 console.log('drivers', JSON.stringify(drivers));
 if (apiPort) {
-    check('live-map drivers come flagged as index resources (compact vehicle)', drivers.total > 0 && drivers.flagged === drivers.total, { total: drivers.total, flagged: drivers.flagged });
-    check('their vehicles are flagged too', drivers.sample?.vehicleFlag === true, drivers.sample);
+    check('live-map drivers are compact unless already loaded in full', drivers.total > 0 && drivers.flagged > 0 && drivers.neitherFlaggedNorFull === 0, { total: drivers.total, flagged: drivers.flagged, neither: drivers.neitherFlaggedNorFull });
+    check('their vehicles too', drivers.vehiclesNeitherFlaggedNorFull === 0, { neither: drivers.vehiclesNeitherFlaggedNorFull, sample: drivers.sample });
 }
 
 if (drivers.sample) {
@@ -118,6 +134,29 @@ if (drivers.sample) {
         return { canUpdate: abilities.can('fleet-ops update driver'), canView: abilities.can('fleet-ops view driver'), url: location.pathname, route: window.__app().lookup('service:router').currentRouteName, driverFlag: d?.meta?._index_resource ?? null, vehicleFlag: v?.meta?._index_resource ?? null, vehicleName: v?.display_name ?? v?.name ?? null, hasDirty: d?.hasDirtyAttributes ?? null };
     }, drivers.sample.id);
     check('driver details page reloads the full driver (flag cleared, vehicle full)', /drivers\.index\.details/.test(edited.route ?? '') && !edited.driverFlag && !edited.vehicleFlag && edited.hasDirty === false, edited);
+
+    // Back on the live map, its compact refreshes (route load + a map move) must not turn the full
+    // driver / vehicle back into compact records or put the marker into their meta.
+    await page.evaluate(() => {
+        // Fire and forget: the route redirects to its index, which aborts the first transition.
+        window.__app().lookup('service:router').transitionTo('console.fleet-ops').catch?.(() => {});
+    });
+    await sleep(6000);
+    await page.evaluate(() => {
+        const eng = window.__fleetops();
+        const map = eng.lookup('service:leaflet-map-manager')?.map ?? eng.lookup('service:map-manager')?.map;
+        map?.panBy([180, 120]);
+    });
+    await sleep(5000);
+    const after = await page.evaluate((id) => {
+        const store = window.__app().lookup('service:store');
+        const d = store.peekRecord('driver', id);
+        const v = d && store.peekRecord('vehicle', d.belongsTo('vehicle').id());
+        const live = performance.getEntriesByType('resource').filter((r) => /fleet-ops\/live\/drivers/.test(r.name)).length;
+        return { liveDriverRequests: live, driverMeta: d?.meta ?? null, vehicleMeta: v?.meta ?? null, hasDirty: d?.hasDirtyAttributes ?? null };
+    }, drivers.sample.id);
+    const hasMarker = (meta) => Boolean(meta && typeof meta === 'object' && meta._index_resource);
+    check('after live-map refreshes the full driver + vehicle stay full (no marker in meta)', after.liveDriverRequests > 0 && !hasMarker(after.driverMeta) && !hasMarker(after.vehicleMeta) && after.hasDirty === false, after);
 }
 
 check('no page errors', errors.length === 0, errors.slice(0, 5));
