@@ -4970,6 +4970,8 @@ ember-ui:
             header:
                 dark-mode-toggle:
                     dark-mode: โหมดมืด
+                theme-picker:
+                    title: ธีม
                 smart-nav-menu:
                     customise-navigation: ปรับแต่งเมนูนำทาง
                     customizer:

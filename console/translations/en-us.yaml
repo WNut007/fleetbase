@@ -1136,6 +1136,8 @@ ember-ui:
             header:
                 dark-mode-toggle:
                     dark-mode: Dark Mode
+                theme-picker:
+                    title: Theme
                 smart-nav-menu:
                     customise-navigation: Customise navigation
                     customizer:
