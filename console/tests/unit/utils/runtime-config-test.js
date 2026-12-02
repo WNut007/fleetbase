@@ -30,17 +30,21 @@ function writeCache(runtimeConfig, { version = config.APP.version, age = 0 } = {
 /**
  * Replaces a localStorage method with one that throws, so the defensive try/catch blocks
  * can be driven the way a private-mode or quota-exhausted browser would drive them.
- * Storage methods live on Storage.prototype; an own property on the instance shadows them.
+ *
+ * The method is replaced on Storage.prototype. Defining it on the localStorage instance does not work: Storage is a
+ * WebIDL object with a named-property setter, so Object.defineProperty(localStorage, 'setItem', …) stores an item
+ * called "setItem" (the function's source as its value) and the real method keeps working.
  */
 function breakStorage(method) {
-    Object.defineProperty(window.localStorage, method, {
-        configurable: true,
+    const original = Object.getOwnPropertyDescriptor(Storage.prototype, method);
+    Object.defineProperty(Storage.prototype, method, {
+        ...original,
         value() {
             throw new Error('QuotaExceededError');
         },
     });
 
-    return () => delete window.localStorage[method];
+    return () => Object.defineProperty(Storage.prototype, method, original);
 }
 
 module('Unit | Utility | runtime-config', function (hooks) {

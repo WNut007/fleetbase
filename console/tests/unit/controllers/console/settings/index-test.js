@@ -117,7 +117,7 @@ module('Unit | Controller | console/settings/index | saving and uploads', functi
         await controller.saveSettings.perform();
 
         assert.strictEqual(this.saved, 1);
-        assert.deepEqual(this.notifications().successes, ['Organization changes successfully saved.']);
+        assert.deepEqual(this.notifications().successes, ['Changes saved successfully.'], 'the shared save message (common.changes-saved)');
     });
 
     test('saveSettings prevents a form submission from navigating', async function (assert) {

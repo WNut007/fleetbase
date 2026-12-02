@@ -96,7 +96,7 @@ module('Unit | Controller | console/admin/branding', function (hooks) {
         this.controller.unsetIcon();
 
         assert.strictEqual(this.controller.model.icon_uuid, null);
-        assert.strictEqual(this.controller.model.icon_url, '/images/icon.png', 'the default icon is restored after clearing');
+        assert.strictEqual(this.controller.model.icon_url, '/images/shipcode-tms-app-icon.svg', 'the default icon is restored after clearing');
     });
 
     test('unsetLogo clears the logo and restores the default image', function (assert) {
@@ -105,7 +105,7 @@ module('Unit | Controller | console/admin/branding', function (hooks) {
         this.controller.unsetLogo();
 
         assert.strictEqual(this.controller.model.logo_uuid, null);
-        assert.strictEqual(this.controller.model.logo_url, '/images/fleetbase-logo-svg.svg', 'the default logo is restored after clearing');
+        assert.strictEqual(this.controller.model.logo_url, '/images/shipcode-tms-logo.svg', 'the default logo is restored after clearing');
     });
 
     test('save persists the brand and reports success', async function (assert) {
@@ -121,8 +121,8 @@ module('Unit | Controller | console/admin/branding', function (hooks) {
 
         await this.controller.save();
 
-        assert.strictEqual(this.controller.model.logo_url, '/images/fleetbase-logo-svg.svg');
-        assert.strictEqual(this.controller.model.icon_url, '/images/icon.png');
+        assert.strictEqual(this.controller.model.logo_url, '/images/shipcode-tms-logo.svg');
+        assert.strictEqual(this.controller.model.icon_url, '/images/shipcode-tms-app-icon.svg');
     });
 
     test('save leaves populated images alone', async function (assert) {
