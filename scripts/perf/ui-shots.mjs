@@ -147,7 +147,7 @@ const blueProbe = () =>
             const cs = getComputedStyle(el);
             const hasText = [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
             const props = { bg: rgb(cs.backgroundColor), fg: hasText ? rgb(cs.color) : null, border: parseFloat(cs.borderTopWidth) ? rgb(cs.borderTopColor) : null, fill: el instanceof SVGElement ? rgb(cs.fill) : null };
-            for (const [k, c] of Object.entries(props)) if (isBlue(c)) hits.push({ k, c: hex(c), tag: el.tagName.toLowerCase(), cls: (el.className?.baseVal ?? el.className ?? '').toString().slice(0, 100), text: (el.textContent || '').trim().slice(0, 30) });
+            for (const [k, c] of Object.entries(props)) if (isBlue(c)) hits.push({ k, c: hex(c), tag: el.tagName.toLowerCase(), path: (() => { const out = []; for (let p = el.parentElement; p && out.length < 5; p = p.parentElement) out.push(p.tagName.toLowerCase() + (p.id ? '#' + p.id : '') + '.' + String(p.className?.baseVal ?? p.className ?? '').trim().split(/\s+/).slice(0, 3).join('.')); return out.join(' < '); })(), cls: (el.className?.baseVal ?? el.className ?? '').toString().slice(0, 100), text: (el.textContent || '').trim().slice(0, 30) });
         }
         return { total: hits.length, hits: hits.slice(0, 25) };
     });
@@ -159,10 +159,9 @@ async function probe(view) {
 }
 
 async function openOrderPanel() {
-    const open = await page.evaluate(() => {
-        const p = document.querySelector('.sc-orders-panel');
-        return Boolean(p && p.getBoundingClientRect().width > 50 && getComputedStyle(p).visibility !== 'hidden');
-    });
+    // Ask the overlay service: the panel element keeps its size while the overlay is closed (slid out of view)
+    await inst();
+    const open = await page.evaluate(() => Boolean(window.__inst.lookup('service:order-list-overlay')?.isOpen));
     if (!open) {
         await page.click('#map-toolbar-view-orders-button').catch(() => {});
         await sleep(2500);
@@ -218,6 +217,7 @@ async function openPopup(vehicleId) {
         const layer = v.leafletLayer ?? lm._layerModels?.get?.(v);
         if (!layer) return 'no layer';
         lm.map.setView(layer.getLatLng(), Math.max(lm.map.getZoom(), 13), { animate: false });
+        lm.map.panBy([0, -260], { animate: false }); // marker in the lower half: the ~440 px popup opens above it
         lm.onVehicleClicked(v, { target: layer });
         return 'ok';
     }, vehicleId);
@@ -265,6 +265,7 @@ for (const theme of THEMES) {
     current = `${theme}-live-map`;
     await page.goto(`${BASE}/fleet-ops`, { waitUntil: 'domcontentloaded', timeout: 120000 });
     await sleep(12000);
+    await setLocale(); // every full load boots with the account's saved locale (en-US); Thai is applied in the browser only
     await inst();
     await openOrderPanel();
     await sleep(1500);
@@ -307,6 +308,17 @@ for (const theme of THEMES) {
             continue;
         }
         await sleep(3000);
+        // bring the whole card into view before the shot (it opens above its marker)
+        const moved = await page.evaluate(() => {
+            const lm = window.__inst.lookup('service:universe').get('component:fleet-ops:live-map');
+            const card = document.querySelector('.sc-map-card-popup .sc-vcard')?.getBoundingClientRect();
+            const box = lm?.map?.getContainer().getBoundingClientRect();
+            if (!card || !box) return 0;
+            const dy = card.top < box.top + 16 ? card.top - (box.top + 16) : card.bottom > box.bottom - 16 ? card.bottom - (box.bottom - 16) : 0;
+            if (dy) lm.map.panBy([0, dy], { animate: false });
+            return Math.round(dy);
+        });
+        if (moved) await sleep(800);
         await shotOf('.sc-map-card-popup .sc-vcard', `${theme}-popup-${kind}`);
         await probe(`${theme}-popup-${kind}`);
         if (kind === 'moving') {
@@ -349,6 +361,7 @@ for (const theme of THEMES) {
     current = `${theme}-vehicles-table`;
     await page.goto(`${BASE}/fleet-ops/manage/vehicles`, { waitUntil: 'domcontentloaded', timeout: 120000 });
     await sleep(7000);
+    await setLocale();
     await shot(`${theme}-vehicles-table`);
     await probe(`${theme}-vehicles-table`);
 
@@ -365,6 +378,7 @@ for (const theme of THEMES) {
     if (orderId) {
         await page.goto(`${BASE}/fleet-ops/${orderId}`, { waitUntil: 'domcontentloaded', timeout: 120000 });
         await sleep(9000);
+        await setLocale();
         await shot(`${theme}-order-detail`);
         await shotOf('.next-content-overlay-panel-header', `${theme}-drawer-order`);
         await probe(`${theme}-order-detail`);
