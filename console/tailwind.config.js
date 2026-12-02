@@ -19,6 +19,17 @@ module.exports = {
             ringColor: {
                 DEFAULT: 'transparent',
             },
+            // 4px corners everywhere (--radius, ember-ui themes.css); rounded-sm = 3px for status tags.
+            // rounded-full stays for avatars and dots; pill shapes elsewhere are changed per component.
+            borderRadius: {
+                sm: 'var(--radius-sm, 3px)',
+                DEFAULT: 'var(--radius, 4px)',
+                md: 'var(--radius, 4px)',
+                lg: 'var(--radius, 4px)',
+                xl: 'var(--radius, 4px)',
+                '2xl': 'var(--radius, 4px)',
+                '3xl': 'var(--radius, 4px)',
+            },
             colors: {
                 sky: {
                     100: '#e6f0fb',
