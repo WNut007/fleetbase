@@ -1,0 +1,435 @@
+/*
+ * Ship Code sign-in pages (login, forgot password, reset password): components/auth/card + auth/field.
+ * Every colour is a theme token (ember-ui styles/layout/themes.css), so the pages follow Light Paper / Slate /
+ * Midnight; the font is --sc-font-sans (Anuphan). Rules are scoped under .sc-auth-page / .sc-auth-card so they win
+ * over Tailwind's form plugin and ember-ui's base input styles without !important.
+ */
+
+.sc-auth-page {
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 48px 16px;
+    background: var(--bg, #eef1f4);
+    color: var(--text, #1c2530);
+    font-family: var(--sc-font-sans, system-ui, sans-serif);
+}
+
+.sc-auth-shell {
+    width: 100%;
+    max-width: 28rem;
+}
+
+.sc-auth-shell--card {
+    max-width: 29.25rem;
+}
+
+.sc-auth-card {
+    background: var(--surface, #fff);
+    border: 1px solid var(--border, #dce2e9);
+    border-radius: 16px;
+    box-shadow: var(--shadow-md, 0 4px 18px rgba(28, 37, 48, 0.08));
+    padding: 36px 34px 22px;
+}
+
+.sc-auth-brand {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 22px;
+}
+
+.sc-auth-brand img {
+    height: 40px;
+    width: auto;
+}
+
+.sc-auth-card .sc-auth-title {
+    margin: 0;
+    text-align: center;
+    font-size: 22px;
+    line-height: 1.45;
+    font-weight: 700;
+    color: var(--text, #1c2530);
+}
+
+.sc-auth-card .sc-auth-subtitle {
+    margin: 2px 0 0;
+    text-align: center;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--text-muted, #7d8794);
+}
+
+/* Sign-in page: no heading, so the subtitle sits right under the logo and the form follows closer. */
+.sc-auth-card--compact .sc-auth-brand {
+    margin-bottom: 10px;
+}
+
+.sc-auth-card--compact .sc-auth-subtitle {
+    margin-top: 0;
+}
+
+.sc-auth-card--compact .sc-auth-form {
+    margin-top: 20px;
+}
+
+.sc-auth-form {
+    margin-top: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+/* Fields: label above, icon inside, 44 px, 8 px radius, accent focus ring */
+.sc-auth-card .sc-auth-label {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 14px;
+    line-height: 1.5;
+    font-weight: 500;
+    color: var(--text-dim, #4a5562);
+}
+
+.sc-auth-control {
+    position: relative;
+}
+
+.sc-auth-control-icon {
+    position: absolute;
+    left: 13px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 18px;
+    height: 18px;
+    color: var(--text-muted, #7d8794);
+    pointer-events: none;
+}
+
+.sc-auth-card .sc-auth-input {
+    box-sizing: border-box;
+    display: block;
+    width: 100%;
+    height: 44px;
+    margin: 0;
+    padding: 0 14px 0 40px;
+    border: 1px solid var(--border-bright, #c5cdd6);
+    border-radius: 8px;
+    background: var(--surface, #fff);
+    color: var(--text, #1c2530);
+    font-family: inherit;
+    font-size: 15px;
+    line-height: 1.5;
+    box-shadow: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.sc-auth-card .sc-auth-control--reveal .sc-auth-input {
+    padding-right: 46px;
+}
+
+.sc-auth-card .sc-auth-input::placeholder {
+    color: var(--text-muted, #7d8794);
+    opacity: 1;
+}
+
+.sc-auth-card .sc-auth-input:focus {
+    outline: none;
+    border-color: var(--accent, #2e4d6b);
+    box-shadow: 0 0 0 3px var(--accent-bg, #e3ebf3);
+}
+
+.sc-auth-card .sc-auth-input:disabled {
+    opacity: 0.65;
+}
+
+/* Browser autofill keeps the theme surface instead of the yellow / blue fill */
+.sc-auth-card .sc-auth-input:-webkit-autofill,
+.sc-auth-card .sc-auth-input:-webkit-autofill:hover,
+.sc-auth-card .sc-auth-input:-webkit-autofill:focus {
+    -webkit-text-fill-color: var(--text, #1c2530);
+    caret-color: var(--text, #1c2530);
+    box-shadow: 0 0 0 1000px var(--surface, #fff) inset;
+    transition: background-color 9999s ease-out 0s;
+}
+
+.sc-auth-card .sc-auth-input:-webkit-autofill:focus {
+    box-shadow: 0 0 0 1000px var(--surface, #fff) inset, 0 0 0 3px var(--accent-bg, #e3ebf3);
+}
+
+.sc-auth-card .sc-auth-reveal {
+    position: absolute;
+    right: 6px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 34px;
+    height: 34px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--text-muted, #7d8794);
+    cursor: pointer;
+}
+
+.sc-auth-card .sc-auth-reveal:hover {
+    color: var(--text, #1c2530);
+    background: var(--surface-3, #e9edf2);
+}
+
+.sc-auth-card .sc-auth-reveal:focus-visible {
+    outline: 2px solid var(--accent, #2e4d6b);
+    outline-offset: 1px;
+}
+
+.sc-auth-reveal svg {
+    width: 18px;
+    height: 18px;
+}
+
+.sc-auth-card .sc-auth-help {
+    margin: 5px 0 0;
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: var(--text-muted, #7d8794);
+}
+
+/* Remember me / forgot password row */
+.sc-auth-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+}
+
+.sc-auth-card .sc-auth-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--text-dim, #4a5562);
+    cursor: pointer;
+}
+
+.sc-auth-card .sc-auth-check input[type='checkbox'] {
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    border: 1px solid var(--border-bright, #c5cdd6);
+    border-radius: 4px;
+    background-color: var(--surface, #fff);
+    color: var(--accent, #2e4d6b);
+    accent-color: var(--accent, #2e4d6b);
+    cursor: pointer;
+}
+
+.sc-auth-card .sc-auth-check input[type='checkbox']:focus {
+    outline: none;
+    box-shadow: 0 0 0 3px var(--accent-bg, #e3ebf3);
+}
+
+.sc-auth-card .sc-auth-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0;
+    border: 0;
+    background: none;
+    font-size: 14px;
+    line-height: 1.5;
+    font-weight: 600;
+    color: var(--accent, #2e4d6b);
+    cursor: pointer;
+}
+
+.sc-auth-card .sc-auth-link:hover:not(:disabled) {
+    color: var(--accent-hover, #213a52);
+    text-decoration: underline;
+}
+
+.sc-auth-card .sc-auth-link:focus-visible {
+    outline: 2px solid var(--accent, #2e4d6b);
+    outline-offset: 2px;
+    border-radius: 4px;
+}
+
+.sc-auth-card .sc-auth-back {
+    align-self: center;
+}
+
+.sc-auth-back svg {
+    width: 16px;
+    height: 16px;
+}
+
+/* Primary action */
+.sc-auth-card .sc-auth-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    height: 44px;
+    margin-top: 4px;
+    padding: 0 16px;
+    border: 0;
+    border-radius: 8px;
+    background: var(--accent, #2e4d6b);
+    color: var(--accent-fg, #fff);
+    font-family: inherit;
+    font-size: 15px;
+    line-height: 1.5;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.sc-auth-card .sc-auth-primary:hover:not(:disabled) {
+    background: var(--accent-hover, #213a52);
+}
+
+.sc-auth-card .sc-auth-primary:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px var(--accent-bg, #e3ebf3), 0 0 0 1px var(--accent, #2e4d6b);
+}
+
+.sc-auth-card .sc-auth-primary:disabled {
+    opacity: 0.75;
+    cursor: default;
+}
+
+.sc-auth-spinner {
+    color: currentColor;
+}
+
+/* "For customers" divider and the small secondary buttons */
+.sc-auth-divider {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 22px 0 14px;
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: var(--text-muted, #7d8794);
+}
+
+.sc-auth-divider::before,
+.sc-auth-divider::after {
+    content: '';
+    flex: 1;
+    border-top: 1px solid var(--border, #dce2e9);
+}
+
+.sc-auth-secondary-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.sc-auth-card .sc-auth-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-width: 0;
+    height: 40px;
+    padding: 0 10px;
+    border: 1px solid var(--border-bright, #c5cdd6);
+    border-radius: 8px;
+    background: var(--surface, #fff);
+    color: var(--text, #1c2530);
+    font-family: inherit;
+    font-size: 14px;
+    line-height: 1.5;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.sc-auth-card .sc-auth-secondary:hover:not(:disabled) {
+    background: var(--surface-2, #f7f9fb);
+    border-color: var(--text-muted, #7d8794);
+}
+
+.sc-auth-card .sc-auth-secondary:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px var(--accent-bg, #e3ebf3);
+    border-color: var(--accent, #2e4d6b);
+}
+
+.sc-auth-secondary span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.sc-auth-secondary svg {
+    flex: none;
+    width: 17px;
+    height: 17px;
+    color: var(--text-dim, #4a5562);
+}
+
+/* Notices (failed attempts, forgot-password explanation / sent) */
+.sc-auth-card .sc-auth-notice {
+    padding: 12px 14px;
+    border: 1px solid var(--border, #dce2e9);
+    border-radius: 8px;
+    background: var(--surface-2, #f7f9fb);
+    font-size: 14px;
+    line-height: 1.6;
+    color: var(--text-dim, #4a5562);
+}
+
+.sc-auth-card .sc-auth-notice strong {
+    color: var(--text, #1c2530);
+}
+
+.sc-auth-card .sc-auth-notice--success {
+    background: var(--complete-bg, #e0f0e7);
+    border-color: var(--complete-border, #a8d2bb);
+}
+
+.sc-auth-card .sc-auth-notice--warning {
+    background: var(--pending-bg, #fef0dc);
+    border-color: var(--pending-border, #f0cb89);
+}
+
+/* Attribution footer inside the card (AGPL notice) */
+.sc-auth-footer {
+    display: flex;
+    justify-content: center;
+    margin-top: 22px;
+}
+
+.sc-auth-footer .fleetbase-attribution-notice {
+    margin: 0;
+}
+
+/* Mobile */
+@media (max-width: 480px) {
+    .sc-auth-page {
+        align-items: flex-start;
+        padding: 24px 12px;
+    }
+
+    .sc-auth-card {
+        padding: 28px 20px 18px;
+        border-radius: 14px;
+    }
+
+    .sc-auth-brand img {
+        height: 36px;
+    }
+}
+
+@media (max-width: 340px) {
+    .sc-auth-secondary-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}

@@ -26,6 +26,10 @@ module.exports = function (environment) {
             extensions: asArray(getenv('EXTENSIONS')),
             disableRuntimeConfig: toBoolean(getenv('DISABLE_RUNTIME_CONFIG', environment === 'production')),
             disableFleetbaseAttribution: toBoolean(getenv('DISABLE_FLEETBASE_ATTRIBUTION', false)),
+            // Ship Code is internal (users are invited by an admin), so the sign-in page hides "Create a new
+            // Account". Set SHOW_CREATE_ACCOUNT=true at build time, or "SHOW_CREATE_ACCOUNT": true in
+            // fleetbase.config.json (runtime), to show it again. The upstream button and /onboard stay intact.
+            showCreateAccount: toBoolean(getenv('SHOW_CREATE_ACCOUNT', false)),
         },
 
         API: {

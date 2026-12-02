@@ -589,8 +589,17 @@ auth:
       email-label: อีเมลของคุณ
       submit-button: ส่งลิงก์ให้ฉัน
       nevermind-button: ไม่เป็นไร
+      back-to-login: กลับไปหน้าเข้าสู่ระบบ
+  form:
+    show-password: แสดงรหัสผ่าน
+    hide-password: ซ่อนรหัสผ่าน
   login:
-    title: เข้าสู่ระบบบัญชีของคุณ
+    title: เข้าสู่ระบบ
+    subtitle: ระบบบริหารการขนส่ง
+    customers:
+      divider: สำหรับลูกค้า
+      track-order: ติดตามพัสดุ
+      customer-portal: พอร์ทัลลูกค้า
     no-identity-notification: ลืมใส่อีเมลหรือเปล่า?
     no-password-notification: ลืมใส่รหัสผ่านหรือเปล่า?
     unverified-notification: ต้องยืนยันบัญชีก่อนจึงจะดำเนินการต่อได้
@@ -600,8 +609,9 @@ auth:
       button-text: ช่วยรีเซ็ตให้หน่อย
     form:
       email-label: อีเมล
+      email-placeholder: name@company.com
       password-label: รหัสผ่าน
-      remember-me-label: จดจำฉัน
+      remember-me-label: จดจำฉันไว้
       forgot-password-label: ลืมรหัสผ่าน?
       sign-in-button: เข้าสู่ระบบ
       create-account-button: สร้างบัญชีใหม่
@@ -5014,6 +5024,9 @@ ember-ui:
                     header-actions:
                         create-model: สร้าง
                         save-changes: บันทึกการเปลี่ยนแปลง
+                        edit: แก้ไข
+                        more: เพิ่มเติม
+                        close: ปิด
             sidebar:
                 navigator:
                     clear-search: ล้างการค้นหา

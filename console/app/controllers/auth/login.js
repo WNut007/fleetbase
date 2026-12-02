@@ -3,8 +3,21 @@ import { inject as service } from '@ember/service';
 import { tracked } from '@glimmer/tracking';
 import { action } from '@ember/object';
 import pathToRoute from '@fleetbase/ember-core/utils/path-to-route';
+import config from '@fleetbase/console/config/environment';
+
+/**
+ * The customer buttons under "For customers" on the sign-in page, matched to the items the engines register in
+ * the `auth:login` menu registry: Phosphor icon + console label (Customer Portal's own title is English-only).
+ * Any other visible item keeps its own title and Font Awesome icon.
+ */
+export const CUSTOMER_LINKS = [
+    { match: (item) => item.slug === 'track-order', icon: 'package', label: 'auth.login.customers.track-order' },
+    { match: (item) => item.route === 'customer-portal.portal-auth.login', icon: 'storefront', label: 'auth.login.customers.customer-portal' },
+];
 
 export default class AuthLoginController extends Controller {
+    @service('universe/menu-service') menuService;
+    @service universe;
     @controller('auth.forgot-password') forgotPasswordController;
     @service notifications;
     @service urlSearchParams;
@@ -191,6 +204,56 @@ export default class AuthLoginController extends Controller {
             intent: 'login',
             returnTo: shift && shift.startsWith('/') ? shift : null,
         });
+    }
+
+    /**
+     * "Create a new Account" is hidden unless SHOW_CREATE_ACCOUNT is on (config/environment.js): Ship Code users
+     * are invited by an admin.
+     */
+    get showCreateAccount() {
+        return config.APP?.showCreateAccount === true;
+    }
+
+    /**
+     * Visible items of the `auth:login` registry (engines also register hidden virtual routes there, such as the
+     * tracking and invoice pages; those keep working and are not shown), with their icon and label.
+     */
+    get customerLinks() {
+        let items = this.menuService?.getMenuItems?.('auth:login') ?? [];
+        if (!items.length && typeof this.universe?.getMenuItemsFromRegistry === 'function') {
+            items = this.universe.getMenuItemsFromRegistry('auth:login') ?? [];
+        }
+
+        return items
+            .filter(
+                (item) =>
+                    !String(item.wrapperClass ?? '')
+                        .split(/\s+/)
+                        .includes('hidden')
+            )
+            .map((item, index) => {
+                const knownIndex = CUSTOMER_LINKS.findIndex((link) => link.match(item));
+                const known = CUSTOMER_LINKS[knownIndex];
+                return {
+                    item,
+                    // Known links first, in CUSTOMER_LINKS order (Track Order, Customer Portal); others after, as registered.
+                    order: known ? knownIndex : CUSTOMER_LINKS.length + index,
+                    phIcon: known?.icon ?? null,
+                    faIcon: known ? null : item.icon,
+                    label: known ? this.intl.t(known.label) : item.title,
+                };
+            })
+            .sort((a, b) => a.order - b.order);
+    }
+
+    /**
+     * Open a customer link the way the registry's own button did.
+     */
+    @action openCustomerLink(item, event) {
+        event?.preventDefault?.();
+        if (typeof item.onClick === 'function') {
+            return item.onClick(item);
+        }
     }
 
     /**

@@ -1,0 +1,23 @@
+<div class="sc-auth-field" ...attributes>
+    <label for={{@inputId}} class="sc-auth-label">{{@label}}</label>
+    <div class="sc-auth-control {{if @reveal 'sc-auth-control--reveal'}}">
+        <PhIcon @name={{@icon}} class="sc-auth-control-icon" />
+        {{yield (hash type=this.type inputClass="sc-auth-input")}}
+        {{#if @reveal}}
+            <button
+                type="button"
+                class="sc-auth-reveal"
+                aria-label={{if this.revealed (t "auth.form.hide-password") (t "auth.form.show-password")}}
+                aria-pressed={{if this.revealed "true" "false"}}
+                aria-controls={{@inputId}}
+                data-test-reveal
+                {{on "click" this.toggleReveal}}
+            >
+                <PhIcon @name={{if this.revealed "eye-slash" "eye"}} />
+            </button>
+        {{/if}}
+    </div>
+    {{#if @help}}
+        <p class="sc-auth-help">{{@help}}</p>
+    {{/if}}
+</div>

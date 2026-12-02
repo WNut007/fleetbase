@@ -612,9 +612,19 @@ auth:
       email-label: Your email address
       submit-button: OK, Send me a magic link!
       nevermind-button: Nevermind
+      back-to-login: Back to sign in
+
+  form:
+    show-password: Show password
+    hide-password: Hide password
 
   login:
-    title: Sign in to your account
+    title: Sign in
+    subtitle: Transport Management System
+    customers:
+      divider: For customers
+      track-order: Track order
+      customer-portal: Customer portal
     no-identity-notification: Did you forget to enter your email?
     no-password-notification: Did you forget to enter your password?
     unverified-notification: Your account needs to be verified to proceed.
@@ -624,10 +634,11 @@ auth:
       button-text: Ok, help me reset!
 
     form:
-      email-label: Email address
+      email-label: Email
+      email-placeholder: name@company.com
       password-label: Password
       remember-me-label: Remember me
-      forgot-password-label: Forgot your password?
+      forgot-password-label: Forgot password?
       sign-in-button: Sign in
       create-account-button: Create a new Account
     oauth:
@@ -1180,6 +1191,9 @@ ember-ui:
                     header-actions:
                         create-model: Create {model}
                         save-changes: Save Changes
+                        edit: Edit
+                        more: More
+                        close: Close
             sidebar:
                 navigator:
                     clear-search: Clear search

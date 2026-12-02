@@ -1,6 +1,8 @@
-<div class="flex items-center justify-center min-h-screen px-4 py-12 bg-gray-50 dark:bg-gray-900 sm:px-6 lg:px-8">
-    <div class="w-full max-w-md">
+<div class="sc-auth-page">
+    <div class="sc-auth-shell {{if this.usesCard 'sc-auth-shell--card'}}">
         {{outlet}}
-        <FleetbaseAttribution />
+        {{#unless this.usesCard}}
+            <FleetbaseAttribution />
+        {{/unless}}
     </div>
 </div>

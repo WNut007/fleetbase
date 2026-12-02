@@ -1,0 +1,23 @@
+{{!--
+    Ship Code sign-in card (login, forgot password, reset password): logo, optional title, optional subtitle, the page's
+    content, and the Fleetbase attribution footer (AGPL notice: keep it). Colours come from the theme tokens
+    (html[data-theme]), so the card follows Light Paper / Slate / Midnight.
+--}}
+<div class="sc-auth-card" ...attributes>
+    <div class="sc-auth-brand">
+        <LinkTo @route="console" class="inline-flex">
+            <BrandLogo @brand={{@brand}} />
+        </LinkTo>
+    </div>
+    {{! Sign-in has no heading (its button says "Sign in"); forgot / reset password keep theirs. }}
+    {{#if @title}}
+        <h1 class="sc-auth-title">{{@title}}</h1>
+    {{/if}}
+    {{#if @subtitle}}
+        <p class="sc-auth-subtitle">{{@subtitle}}</p>
+    {{/if}}
+    {{yield}}
+    <div class="sc-auth-footer">
+        <FleetbaseAttribution />
+    </div>
+</div>

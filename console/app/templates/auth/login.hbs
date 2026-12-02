@@ -1,108 +1,76 @@
-<div>
-    <LinkTo @route="console" class="flex items-center justify-center">
-        <BrandLogo @brand={{@brand}} />
-    </LinkTo>
-    <h2 class="mt-6 mb-3 text-3xl font-extrabold leading-9 text-center text-gray-900 dark:text-gray-100">
-        {{t "auth.login.title"}}
-    </h2>
-</div>
-
-{{#if (gte this.failedAttempts 3)}}
-    <div class="flex flex-col flex-grow-0 flex-shrink-0 text-sm bg-yellow-800 border border-yellow-600 px-2 py-2 rounded-md text-yellow-100 my-4 transition-all">
-        <div class="flex flex-row items-start mb-2">
-            <div class="w-8 flex-grow-0 flex-shrink-0">
-                <FaIcon @icon="triangle-exclamation" @size="xl" class="pt-1" />
-            </div>
-            <div class="flex-1">
-                <p class="flex-1 text-sm text-yellow-100">
-                    {{t "auth.login.failed-attempt.message" htmlSafe=true}}
-                </p>
-            </div>
+<Auth::Card @brand={{@brand}} @subtitle={{t "auth.login.subtitle"}} class="sc-auth-card--compact">
+    {{#if (gte this.failedAttempts 3)}}
+        <div class="sc-auth-notice sc-auth-notice--warning mt-5" role="alert">
+            <p>{{t "auth.login.failed-attempt.message" htmlSafe=true}}</p>
+            <button type="button" class="sc-auth-link mt-2" {{on "click" this.forgotPassword}}>
+                {{t "auth.login.failed-attempt.button-text"}}
+            </button>
         </div>
-        <Button
-            @text={{t "auth.login.failed-attempt.button-text"}}
-            @type="link"
-            class="text-yellow-100"
-            @wrapperClass="px-4 py-2 bg-gray-900 bg-opacity-25 hover:opacity-50"
-            @onClick={{this.forgotPassword}}
-        />
-    </div>
-{{/if}}
+    {{/if}}
 
-<form class="mt-8" {{on "submit" this.login}}>
-    <input type="hidden" name="remember" value="true" />
-    <div class="rounded-md shadow-sm">
-        <div>
+    <form class="sc-auth-form" {{on "submit" this.login}}>
+        <input type="hidden" name="remember" value="true" />
+
+        <Auth::Field @label={{t "auth.login.form.email-label"}} @icon="envelope-simple" @inputId="sc-login-email" as |field|>
             <Input
+                id="sc-login-email"
                 @value={{this.identity}}
-                aria-label={{t "auth.login.form.email-label"}}
-                name="email"
                 @type="email"
+                name="email"
                 autocomplete="username"
+                inputmode="email"
+                autocapitalize="none"
+                spellcheck="false"
                 required
-                class="relative block w-full px-3 py-2 text-gray-900 placeholder-gray-500 border border-gray-300 rounded-none appearance-none rounded-t-md focus:outline-none focus:shadow-outline-blue focus:border-blue-300 focus:z-10 sm:text-sm sm:leading-5 dark:text-white dark:bg-gray-700 dark:border-gray-900"
-                placeholder={{t "auth.login.form.email-label"}}
+                class={{field.inputClass}}
+                placeholder={{t "auth.login.form.email-placeholder"}}
                 disabled={{this.isLoading}}
             />
-        </div>
-        <div class="-mt-px">
+        </Auth::Field>
+
+        <Auth::Field @label={{t "auth.login.form.password-label"}} @icon="lock-simple" @inputId="sc-login-password" @reveal={{true}} as |field|>
             <Input
+                id="sc-login-password"
                 @value={{this.password}}
-                aria-label={{t "auth.login.form.password-label"}}
+                @type={{field.type}}
                 name="password"
-                @type="password"
                 autocomplete="current-password"
                 required
-                class="relative block w-full px-3 py-2 text-gray-900 placeholder-gray-500 border border-gray-300 rounded-none appearance-none rounded-b-md focus:outline-none focus:shadow-outline-blue focus:border-blue-300 focus:z-10 sm:text-sm sm:leading-5 dark:text-white dark:bg-gray-700 dark:border-gray-900"
-                placeholder={{t "auth.login.form.password-label"}}
+                class={{field.inputClass}}
                 disabled={{this.isLoading}}
             />
-        </div>
-    </div>
+        </Auth::Field>
 
-    <div class="flex items-center justify-between mt-6">
-        <div class="flex items-center">
-            <Input id="rememberMe" @type="checkbox" @checked={{this.rememberMe}} disabled={{this.isLoading}} class="w-4 h-4 transition duration-150 ease-in-out form-checkbox text-sky-500" />
-            <label for="rememberMe" class="block ml-2 text-sm leading-5 text-gray-900 dark:text-gray-100">
-                {{t "auth.login.form.remember-me-label"}}
+        <div class="sc-auth-row">
+            <label class="sc-auth-check" for="rememberMe">
+                <Input id="rememberMe" @type="checkbox" @checked={{this.rememberMe}} disabled={{this.isLoading}} />
+                <span>{{t "auth.login.form.remember-me-label"}}</span>
             </label>
-        </div>
-
-        <div class="text-sm leading-5">
-            <a
-                href="javascript:;"
-                {{on "click" this.forgotPassword}}
-                disabled={{this.isLoading}}
-                class="font-medium transition duration-150 ease-in-out text-sky-500 hover:text-sky-400 focus:outline-none focus:underline"
-            >
+            <button type="button" class="sc-auth-link" disabled={{this.isLoading}} {{on "click" this.forgotPassword}}>
                 {{t "auth.login.form.forgot-password-label"}}
-            </a>
+            </button>
         </div>
-    </div>
 
-    <div class="mt-6 space-y-4">
-        <Button
-            @buttonType="submit"
-            @type="primary"
-            @text={{t "auth.login.form.sign-in-button"}}
-            @icon="lock"
-            @wrapperClass="btn-block"
-            @isLoading={{this.isLoading}}
-            @onClick={{this.login}}
-        />
-        <Button @text={{t "auth.login.form.create-account-button"}} @icon="briefcase" @wrapperClass="btn-block" @disabled={{this.isLoading}} @onClick={{fn (transition-to "onboard")}} />
+        <button type="submit" class="sc-auth-primary" disabled={{this.isLoading}} data-test-sign-in>
+            {{#if this.isLoading}}
+                <Spinner class="sc-auth-spinner" />
+            {{/if}}
+            <span>{{t "auth.login.form.sign-in-button"}}</span>
+        </button>
 
-        {{!-- Provider buttons. Rendered only for providers the API reports as enabled,
-              so an install with no OAuth configured sees the form exactly as before. --}}
-        {{#if this.oauth.isEnabled}}
-            <div class="flex items-center py-2">
-                <div class="flex-grow border-t border-gray-300 dark:border-gray-700"></div>
-                <span class="px-3 text-xs font-medium text-gray-500 uppercase dark:text-gray-400">{{t "auth.login.oauth.divider"}}</span>
-                <div class="flex-grow border-t border-gray-300 dark:border-gray-700"></div>
-            </div>
+        {{#if this.showCreateAccount}}
+            {{! Upstream "Create a new Account", off by default (SHOW_CREATE_ACCOUNT, config/environment.js). }}
+            <button type="button" class="sc-auth-secondary w-full" disabled={{this.isLoading}} {{on "click" this.transitionToOnboard}} data-test-create-account>
+                <span>{{t "auth.login.form.create-account-button"}}</span>
+            </button>
+        {{/if}}
+    </form>
 
-            {{!-- Each provider's logo and colours on Fleetbase's button (see
-                  auth/oauth-provider-button); the sign-up page shows the same ones. --}}
+    {{!-- Provider buttons. Rendered only for providers the API reports as enabled,
+          so an install with no OAuth configured sees the form exactly as before. --}}
+    {{#if this.oauth.isEnabled}}
+        <div class="sc-auth-divider"><span>{{t "auth.login.oauth.divider"}}</span></div>
+        <div class="space-y-2">
             {{#each this.oauth.providers as |provider|}}
                 <Auth::OauthProviderButton
                     @provider={{provider}}
@@ -111,17 +79,22 @@
                     @onClick={{this.continueWithProvider}}
                 />
             {{/each}}
-        {{/if}}
-        <RegistryYield @type="menu" @registry="auth:login" as |menuItem|>
-            <Button
-                @text={{menuItem.title}}
-                @icon={{menuItem.icon}}
-                @type={{menuItem.type}}
-                @wrapperClass={{menuItem.wrapperClass}}
-                @disabled={{this.isLoading}}
-                @onClick={{menuItem.onClick}}
-                @permission={{menuItem.permission}}
-            />
-        </RegistryYield>
-    </div>
-</form>
+        </div>
+    {{/if}}
+
+    {{#if this.customerLinks.length}}
+        <div class="sc-auth-divider"><span>{{t "auth.login.customers.divider"}}</span></div>
+        <div class="sc-auth-secondary-grid">
+            {{#each this.customerLinks as |link|}}
+                <button type="button" class="sc-auth-secondary" disabled={{this.isLoading}} {{on "click" (fn this.openCustomerLink link.item)}} data-test-customer-link={{or link.item.slug link.item.route}}>
+                    {{#if link.phIcon}}
+                        <PhIcon @name={{link.phIcon}} />
+                    {{else if link.faIcon}}
+                        <FaIcon @icon={{link.faIcon}} />
+                    {{/if}}
+                    <span>{{link.label}}</span>
+                </button>
+            {{/each}}
+        </div>
+    {{/if}}
+</Auth::Card>

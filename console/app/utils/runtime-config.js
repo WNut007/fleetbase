@@ -16,6 +16,7 @@ const RUNTIME_CONFIG_MAP = {
     OSRM_HOST: 'osrm.host',
     EXTENSIONS: 'APP.extensions',
     IP_LOOKUP_ENABLED: 'location.ipLookup',
+    SHOW_CREATE_ACCOUNT: 'APP.showCreateAccount',
 };
 
 /**
@@ -39,6 +40,7 @@ function coerceValue(key, value) {
 
         case 'SOCKETCLUSTER_SECURE':
         case 'IP_LOOKUP_ENABLED':
+        case 'SHOW_CREATE_ACCOUNT':
             return toBoolean(value);
 
         case 'EXTENSIONS':
