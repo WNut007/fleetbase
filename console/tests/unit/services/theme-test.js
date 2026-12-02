@@ -71,6 +71,24 @@ module('Unit | Service | theme (Ship Code themes)', function (hooks) {
         assert.strictEqual(theme.uiTheme, 'light', 'Light Paper stays Light Paper');
     });
 
+    test('Slate survives the boot re-apply of its light mode (initialize / sync)', function (assert) {
+        this.options['ui-theme'] = 'slate';
+        const theme = this.owner.lookup('service:theme');
+
+        // What ember-core does on boot and after the user loads: re-apply activeTheme ('light') without persisting.
+        theme.applyTheme(theme.activeTheme, { persist: false });
+        assert.strictEqual(theme.uiTheme, 'slate');
+        assert.strictEqual(document.documentElement.dataset.theme, 'slate');
+
+        theme.syncThemeFromCurrentUser();
+        assert.strictEqual(theme.uiTheme, 'slate', 'still Slate after the user sync');
+        assert.strictEqual(document.body.dataset.theme, 'light', 'Fleetbase mode stays light');
+
+        // An explicit, persisted choice of 'light' is still Light Paper.
+        theme.setTheme('light');
+        assert.strictEqual(theme.uiTheme, 'light');
+    });
+
     test('callers written for the old dark-mode toggle still work', function (assert) {
         const theme = this.owner.lookup('service:theme');
         theme.setTheme('dark');

@@ -88,9 +88,14 @@ export default class AppThemeService extends ThemeService {
 
     /**
      * Accepts a UI theme name or a light / dark mode (callers written for Fleetbase's toggle).
+     *
+     * ember-core's initialize() and syncThemeFromCurrentUser() re-apply the current MODE without persisting
+     * (applyTheme(this.activeTheme, { persist: false })). For Slate that mode is 'light', which is also the Light
+     * Paper theme name, so such a re-apply must keep the current theme instead of reading 'light' as Light Paper.
      */
     applyTheme(theme = DEFAULT_UI_THEME, options = {}) {
-        const uiTheme = UI_THEMES.includes(theme) ? theme : theme === 'light' && options.persist === false ? this.uiTheme : resolveUiTheme(theme);
+        const reapply = options.persist === false && theme === MODE[this.uiTheme];
+        const uiTheme = reapply ? this.uiTheme : UI_THEMES.includes(theme) ? theme : resolveUiTheme(theme);
         const persist = options.persist !== false;
 
         this.uiTheme = uiTheme;
