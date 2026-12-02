@@ -105,7 +105,7 @@ export default class AdminWidgetKpiTileComponent extends Component {
             return 'border-emerald-200 bg-gradient-to-br from-emerald-50 via-white to-emerald-100/70 dark:border-emerald-900 dark:from-emerald-950/40 dark:via-gray-800 dark:to-emerald-900/20';
         }
 
-        return 'border-blue-100 bg-gradient-to-br from-blue-50 via-white to-indigo-50 dark:border-blue-900/70 dark:from-blue-950/30 dark:via-gray-800 dark:to-indigo-950/20';
+        return 'border-blue-100 bg-gradient-to-br from-blue-50 via-white to-blue-50 dark:border-blue-900/70 dark:from-blue-950/30 dark:via-gray-800 dark:to-blue-900/20';
     }
 
     get iconClass() {

@@ -5,6 +5,20 @@ import { action } from '@ember/object';
 import { task } from 'ember-concurrency';
 import { format, formatDistanceToNowStrict, parseISO } from 'date-fns';
 
+// Chart.js needs resolved colours: read the theme accent (ember-ui layout/themes.css) at render time.
+function accentColor(alpha = 1) {
+    let hex = '#3b82f6';
+    try {
+        hex = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || hex;
+    } catch {
+        // no document (tests): keep the fallback
+    }
+    const m = hex.match(/^#([0-9a-f]{6})$/i);
+    if (!m || alpha === 1) return hex;
+    const n = parseInt(m[1], 16);
+    return `rgba(${n >> 16}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
+}
+
 export const WINDOWS = [
     { value: 5, label: '5m' },
     { value: 15, label: '15m' },
@@ -224,8 +238,8 @@ export default class AdminApiConsumersComponent extends Component {
                     {
                         label: 'Requests',
                         data: series.map((point) => point.hits),
-                        borderColor: '#3b82f6',
-                        backgroundColor: 'rgba(59, 130, 246, 0.15)',
+                        borderColor: accentColor(),
+                        backgroundColor: accentColor(0.15),
                         fill: true,
                         tension: 0.3,
                         pointRadius: 0,
