@@ -36,7 +36,7 @@ export function initialize(appInstance) {
                 // Beside ledger's Recent Financial Activity (150), above the GitHub card;
                 // extensions place their widgets before these with lower `order` values.
                 order: 160,
-                default: true,
+                default: false,
             }),
             new Widget({
                 id: 'fleetbase-github-card',
@@ -48,7 +48,7 @@ export function initialize(appInstance) {
                 // Under the blog, beside ledger's Recent Financial Activity (h 19 = 13 + 6). Six
                 // rows fit the card without scrolling; it stretches to fill them.
                 order: 170,
-                default: true,
+                default: false,
             }),
         ];
 
