@@ -153,6 +153,23 @@ body[data-theme='dark'] .console-dashboard-title h1 {
     padding: 1rem 2.5rem;
 }
 
+/*
+ * The fleet-ops overview dashboard draws its own header (logo, title, filters and the dashboard menu), so the
+ * console bar above it goes; the page sits on the theme background with ~20px margins (gridstack insets each
+ * widget by 10px). Other dashboards keep the bar.
+ */
+.console-dashboard-page:has(+ .console-dashboard-create-wrapper .sc-ov-header) {
+    display: none;
+}
+
+.next-view-section-body:has(.sc-ov-header) {
+    background: var(--bg);
+}
+
+.console-dashboard-create-wrapper:has(.sc-ov-header) {
+    padding: 4px 10px 10px;
+}
+
 @media (width <= 767px) {
     .console-dashboard-page {
         align-items: flex-start;

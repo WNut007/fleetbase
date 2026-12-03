@@ -547,6 +547,7 @@ component:
     you-cannot-delete-this-dashboard: You cannot delete this dashboard.
     are-you-sure-you-want-delete-dashboard: Are you sure to delete this {dashboardName}?
     create-to-customize-hint: Create a dashboard to customize widgets.
+    more: More options
 
   dashboard-widget-panel:
     widget-name: >-

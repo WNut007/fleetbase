@@ -530,6 +530,7 @@ component:
     you-cannot-delete-this-dashboard: ลบ Dashboard นี้ไม่ได้
     are-you-sure-you-want-delete-dashboard: ต้องการลบ {dashboardName} ใช่หรือไม่?
     create-to-customize-hint: สร้าง Dashboard เพื่อปรับแต่ง Widget
+    more: ตัวเลือกเพิ่มเติม
   dashboard-widget-panel:
     widget-name: Widget {widgetName}
     select-widgets: เลือก Widget
