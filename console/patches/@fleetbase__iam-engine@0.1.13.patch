@@ -525,6 +525,46 @@ index 55904b87c2c85d436f17b621573ffcae618fd98a..e31e4733e5d68ecb404d7b3aeae5c09c
                  }
  
                  if (this.abilities.cannot(formPermission)) {
+diff --git a/addon/styles/iam-engine.css b/addon/styles/iam-engine.css
+index be216ea..7d3659c 100644
+--- a/addon/styles/iam-engine.css
++++ b/addon/styles/iam-engine.css
+@@ -141,7 +141,7 @@ body[data-theme='dark'] .iam-widget-subtitle {
+     flex-shrink: 0;
+     align-items: center;
+     justify-content: center;
+-    border-radius: 0.45rem;
++    border-radius: var(--radius);
+     color: #2563eb;
+     background-color: rgb(37 99 235 / 10%);
+ }
+@@ -222,7 +222,7 @@ body[data-theme='dark'] .iam-kpi-footer {
+     flex-direction: column;
+     align-items: center;
+     justify-content: center;
+-    border-radius: 0.5rem;
++    border-radius: var(--radius);
+     background-color: #f8fafc;
+     padding: 0.65rem;
+     text-align: center;
+@@ -272,7 +272,7 @@ body[data-theme='dark'] .iam-coverage-hero span {
+     flex-direction: column;
+     align-items: center;
+     justify-content: center;
+-    border-radius: 0.55rem;
++    border-radius: var(--radius);
+     background-color: #eff6ff;
+ }
+ 
+@@ -385,7 +385,7 @@ body[data-theme='dark'] .iam-risk-row strong {
+     min-width: 0;
+     align-items: center;
+     gap: 0.55rem;
+-    border-radius: 0.5rem;
++    border-radius: var(--radius);
+     border: 1px solid #e5e7eb;
+     padding: 0.75rem;
+     color: #374151;
 diff --git a/addon/templates/application.hbs b/addon/templates/application.hbs
 index 492f6bd3af336ecd51766ea9b530eb36d0229256..66b72024ac6e82d72174863a9264fd2dae4f362d 100644
 --- a/addon/templates/application.hbs
