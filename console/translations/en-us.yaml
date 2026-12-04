@@ -2,6 +2,7 @@ app:
   name: Ship Code TMS
 
 common:
+  more-actions: More actions
   reload-data: Reload data
   permissions-required-for-changes: You need permissions to make changes.
   unauthorized-access: Unauthorized access

@@ -1,6 +1,7 @@
 app:
   name: Ship Code TMS
 common:
+  more-actions: เพิ่มเติม
   reload-data: โหลดข้อมูลใหม่
   permissions-required-for-changes: ต้องมีสิทธิ์จึงจะแก้ไขได้
   unauthorized-access: ไม่มีสิทธิ์เข้าถึง
