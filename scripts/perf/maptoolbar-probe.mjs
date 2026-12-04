@@ -72,6 +72,8 @@ for (const theme of THEMES) {
                     if (a.el.contains(b.el) || b.el.contains(a.el)) continue;
                     const ix = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
                     const iy = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
+                    // a joined segmented group (chips, view switch): neighbours share their 1px border (≤2px with rounding)
+                    if (a.el.parentElement === b.el.parentElement && Math.min(ix, iy) <= 2) continue;
                     if (ix > 0 && iy > 0) overlaps.push(`${a.name} [${a.x},${a.y} ${a.w}x${a.h}] x ${b.name} [${b.x},${b.y} ${b.w}x${b.h}]`);
                 }
             const map = document.querySelector('.next-map-container .leaflet-container')?.getBoundingClientRect();

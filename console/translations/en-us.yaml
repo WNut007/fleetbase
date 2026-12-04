@@ -3,6 +3,10 @@ app:
 
 common:
   more-actions: More actions
+  priority-low: Low
+  priority-medium: Medium
+  priority-high: High
+  priority-critical: Critical
   reload-data: Reload data
   permissions-required-for-changes: You need permissions to make changes.
   unauthorized-access: Unauthorized access
@@ -362,6 +366,8 @@ common:
   reload: Reload
 
 resource:
+  template: Invoice Template
+  templates: Invoice Templates
   alert: Alert
   alerts: Alerts
   brand: Brand
@@ -977,6 +983,8 @@ layout:
         changelog: Changelog
 ember-ui:
     components:
+        detail-list:
+            not-specified: 'Not specified: {fields}'
         activity-log:
             attribute: Attribute
             attributes: '{changeCount} attributes'

@@ -2,6 +2,10 @@ app:
   name: Ship Code TMS
 common:
   more-actions: เพิ่มเติม
+  priority-low: ต่ำ
+  priority-medium: กลาง
+  priority-high: สูง
+  priority-critical: วิกฤต
   reload-data: โหลดข้อมูลใหม่
   permissions-required-for-changes: ต้องมีสิทธิ์จึงจะแก้ไขได้
   unauthorized-access: ไม่มีสิทธิ์เข้าถึง
@@ -277,7 +281,7 @@ common:
   download-file: ดาวน์โหลดไฟล์
   file-size: ขนาดไฟล์
   file-type: ประเภทไฟล์
-  confirm-delete: ยืนยันการลบ
+  confirm-delete: ลบ
   confirm-action: ยืนยันการดำเนินการ
   confirm-exit: ยืนยันการออก
   confirm-and-save-changes: ยืนยันและบันทึก
@@ -301,6 +305,8 @@ common:
   zoom-out: ซูมออก
   fullscreen: เต็มจอ
   exit-fullscreen: ออกจากเต็มจอ
+  yes: ใช่
+  no: ไม่ใช่
   ok: ตกลง
   none-available: ไม่มีให้เลือก
   default: ค่าเริ่มต้น
@@ -349,6 +355,8 @@ common:
   ledger: Ledger
   transactions: ธุรกรรม
 resource:
+  template: แม่แบบใบแจ้งหนี้
+  templates: แม่แบบใบแจ้งหนี้
   alert: การแจ้งเตือน
   alerts: การแจ้งเตือน
   brand: แบรนด์
@@ -4810,6 +4818,8 @@ vroom:
     api-key: VROOM API Key
 ember-ui:
     components:
+        detail-list:
+            not-specified: 'ยังไม่ระบุ: {fields}'
         activity-log:
             attribute: ฟิลด์
             attributes: '{changeCount} ฟิลด์'

@@ -45,7 +45,7 @@ index e56da313a123ef34ce4c5db0643d172598f83499..f85eadb90ce2abc9be14e351a1bb33c9
  
      parseProperty(str) {
 diff --git a/addon/services/crud.js b/addon/services/crud.js
-index b83a84c0dd82f4dc947e72b000183e29b22232d6..a5d61f6eb1b42c0cc316e98c169a89998c239df9 100644
+index b83a84c0dd82f4dc947e72b000183e29b22232d6..aab6ea347da76b2362e92e2d1aedde24f491f378 100644
 --- a/addon/services/crud.js
 +++ b/addon/services/crud.js
 @@ -21,6 +21,7 @@ function displayModelName(model, options) {
@@ -56,7 +56,7 @@ index b83a84c0dd82f4dc947e72b000183e29b22232d6..a5d61f6eb1b42c0cc316e98c169a8999
      @service fetch;
      @service modalsManager;
      @service notifications;
-@@ -36,12 +37,36 @@ export default class CrudService extends Service {
+@@ -36,12 +37,41 @@ export default class CrudService extends Service {
       * @param {Object} options
       * @void
       */
@@ -65,10 +65,15 @@ index b83a84c0dd82f4dc947e72b000183e29b22232d6..a5d61f6eb1b42c0cc316e98c169a8999
 +     * else the humanized name.
 +     */
 +    modelLabel(modelName, plural = false) {
-+        const name = String(modelName ?? '');
-+        const key = `resource.${dasherize((plural ? pluralize(name) : name).trim()).replace(/\s+/g, '-').toLowerCase()}`;
-+        if (this.intl?.exists?.(key)) {
-+            return this.intl.t(key);
++        const name = String(modelName ?? '').trim();
++        // keys are lowercase-dasherized whatever the model name looks like ("Part", "work_order", "Work Order")
++        const keyFor = (value) => `resource.${dasherize(plural ? pluralize(value) : value).replace(/[\s_]+/g, '-').toLowerCase()}`;
++        // engine models carry their engine's prefix (ledger-wallet): the shared label is resource.wallet
++        const unprefixed = name.replace(/^(ledger|fleet-ops|fleetops|storefront)[-_]/i, '');
++        for (const key of [...new Set([keyFor(name), keyFor(unprefixed)])]) {
++            if (this.intl?.exists?.(key)) {
++                return this.intl.t(key);
++            }
 +        }
 +
 +        return plural ? pluralize(smartHumanize(name)) : smartHumanize(name);
@@ -95,7 +100,7 @@ index b83a84c0dd82f4dc947e72b000183e29b22232d6..a5d61f6eb1b42c0cc316e98c169a8999
              args: ['model'],
              model,
              confirm: async (modal) => {
-@@ -138,8 +163,8 @@ export default class CrudService extends Service {
+@@ -138,8 +168,8 @@ export default class CrudService extends Service {
          }
  
          this.modalsManager.show(modalTemplate, {
@@ -106,7 +111,7 @@ index b83a84c0dd82f4dc947e72b000183e29b22232d6..a5d61f6eb1b42c0cc316e98c169a8999
              args: ['selected'],
              modelNamePath: 'name',
              verb,
-@@ -221,8 +246,8 @@ export default class CrudService extends Service {
+@@ -221,8 +251,8 @@ export default class CrudService extends Service {
          const exportEndpoint = options?.exportEndpoint ?? options?.actionPath ?? `${modelEndpoint}/export`;
  
          this.modalsManager.show('modals/export-form', {
@@ -117,7 +122,7 @@ index b83a84c0dd82f4dc947e72b000183e29b22232d6..a5d61f6eb1b42c0cc316e98c169a8999
              modalClass: 'modal-sm',
              format: 'xlsx',
              formatOptions: ['csv', 'xlsx', 'xls', 'html', 'pdf'],
-@@ -295,18 +320,18 @@ export default class CrudService extends Service {
+@@ -295,18 +325,18 @@ export default class CrudService extends Service {
          };
  
          this.modalsManager.show('modals/import-form', {
@@ -142,7 +147,7 @@ index b83a84c0dd82f4dc947e72b000183e29b22232d6..a5d61f6eb1b42c0cc316e98c169a8999
                  { name: '', valuePath: '', key: 'delete' },
              ],
              acceptedFileTypes: ['application/vnd.ms-excel', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'text/csv'],
-@@ -345,18 +370,18 @@ export default class CrudService extends Service {
+@@ -345,18 +375,18 @@ export default class CrudService extends Service {
                  };
  
                  if (!uploadQueue.length) {
