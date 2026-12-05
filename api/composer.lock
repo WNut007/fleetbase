@@ -2378,12 +2378,12 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/WNut007/fleetops.git",
-                "reference": "498e8ab63dc2bf31a9f3d737a907325607c5a298"
+                "reference": "b77750b2bd761ecaef13fe04f96449f25d40078f"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/WNut007/fleetops/zipball/498e8ab63dc2bf31a9f3d737a907325607c5a298",
-                "reference": "498e8ab63dc2bf31a9f3d737a907325607c5a298",
+                "url": "https://api.github.com/repos/WNut007/fleetops/zipball/b77750b2bd761ecaef13fe04f96449f25d40078f",
+                "reference": "b77750b2bd761ecaef13fe04f96449f25d40078f",
                 "shasum": ""
             },
             "require": {
@@ -2503,7 +2503,7 @@
             "support": {
                 "source": "https://github.com/WNut007/fleetops/tree/feat/thai-labels"
             },
-            "time": "2026-11-18T16:59:39+00:00"
+            "time": "2026-12-05T15:13:55+00:00"
         },
         {
             "name": "fleetbase/laravel-mysql-spatial",
