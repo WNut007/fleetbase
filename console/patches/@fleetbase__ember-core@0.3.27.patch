@@ -252,3 +252,15 @@ index a4ac5b2071b35016b40d58c6e9135193102b9b79..cec9ef6faebdf4032c75ad4e3d8fe1c6
                      resourceName: this.getRecordName(record),
                  })
              );
+@@ -569,7 +578,7 @@ export default class ResourceActionService extends Service {
+         } = event;
+-        if (!value) return (controller.query = null);
++        if (!value) return controller.set('query', null);
+ 
+-        yield timeout(250);
+-        if (controller.page > 1) controller.page = 1;
+-        controller.query = value;
++        yield timeout(300);
++        if (controller.page > 1) controller.set('page', 1);
++        controller.set('query', value);
+     }

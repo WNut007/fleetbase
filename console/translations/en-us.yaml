@@ -1123,6 +1123,13 @@ ember-ui:
             placeholder: dd/mm/yyyy hh:mm
             open-picker: Pick a date
             date-time: Date and time
+        loading-indicator:
+            loading: Loading…
+        search-input:
+            searching: Searching…
+            found-count: "{count} found"
+            no-results: No results
+            clear-search: Clear search
         docs-panel:
             close-documentation: Close documentation
             loading-documentation: Loading documentation...

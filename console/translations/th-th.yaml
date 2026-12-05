@@ -4958,6 +4958,13 @@ ember-ui:
             placeholder: วว/ดด/ปปปป ชช:นน
             open-picker: เลือกวันที่
             date-time: วันที่และเวลา
+        loading-indicator:
+            loading: กำลังโหลด…
+        search-input:
+            searching: กำลังค้นหา…
+            found-count: "พบ {count} รายการ"
+            no-results: ไม่พบรายการ
+            clear-search: ล้างคำค้น
         docs-panel:
             close-documentation: ปิดเอกสาร
             loading-documentation: กำลังโหลดเอกสาร...
