@@ -76,12 +76,28 @@ for (const theme of THEMES) {
                     if (a.el.parentElement === b.el.parentElement && Math.min(ix, iy) <= 2) continue;
                     if (ix > 0 && iy > 0) overlaps.push(`${a.name} [${a.x},${a.y} ${a.w}x${a.h}] x ${b.name} [${b.x},${b.y} ${b.w}x${b.h}]`);
                 }
-            const map = document.querySelector('.next-map-container .leaflet-container')?.getBoundingClientRect();
-            return { map: map && { x: Math.round(map.left), y: Math.round(map.top), w: Math.round(map.width), h: Math.round(map.height) }, boxes: boxes.map(({ el, ...b }) => b), overlaps };
+            // review fix 1.3: a badge / count overlaps nothing but its own button
+            const badges = [...document.querySelectorAll('.next-map-container .sc-map-count-chip, .next-map-container .sc-map-controls [class*="badge"], #map-topbar-container .sc-count-badge')].filter(vis);
+            for (const badge of badges) {
+                const b = badge.getBoundingClientRect();
+                for (const box of boxes) {
+                    if (box.el.contains(badge)) continue;
+                    const ix = Math.min(b.right, box.x + box.w) - Math.max(b.left, box.x);
+                    const iy = Math.min(b.bottom, box.y + box.h) - Math.max(b.top, box.y);
+                    if (ix > 0 && iy > 0) overlaps.push(`badge "${badge.innerText.trim()}" [${Math.round(b.left)},${Math.round(b.top)}] x ${box.name}`);
+                }
+            }
+            const mapEl = document.querySelector('.next-map-container .leaflet-container');
+            const map = mapEl?.getBoundingClientRect();
+            const bar = document.querySelector('.sc-ops-toolbar')?.getBoundingClientRect();
+            const gap = map && bar ? Math.round(map.top - bar.bottom) : null;
+            // review fix 1.1: the map's top edge = the toolbar's bottom edge (±1px)
+            if (gap === null || Math.abs(gap) > 1) overlaps.push(`map top ${map && Math.round(map.top)} vs toolbar bottom ${bar && Math.round(bar.bottom)} (gap ${gap})`);
+            return { map: map && { x: Math.round(map.left), y: Math.round(map.top), w: Math.round(map.width), h: Math.round(map.height) }, toolbar: bar && { y: Math.round(bar.top), h: Math.round(bar.height) }, badges: badges.length, boxes: boxes.map(({ el, ...b }) => b), overlaps };
         });
         if (r.overlaps.length) failed++;
         report.push({ theme, width, ...r });
-        console.log(`${theme} ${width}: controls ${r.boxes.length}, overlaps ${r.overlaps.length}`);
+        console.log(`${theme} ${width}: controls ${r.boxes.length}, badges ${r.badges}, toolbar ${JSON.stringify(r.toolbar)}, map top ${r.map?.y}, overlaps ${r.overlaps.length}`);
         r.overlaps.forEach((o) => console.log('  OVERLAP', o));
         await page.screenshot({ path: `/out/maptoolbar-${theme}-${width}.png` });
     }

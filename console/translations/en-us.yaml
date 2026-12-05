@@ -28,6 +28,10 @@ common:
   two-factor: Two Factor
   remove: Remove
   cancel: Cancel
+  discard-changes-title: Discard changes?
+  discard-changes-prompt: Your unsaved changes will be lost.
+  discard-changes: Discard changes
+  keep-editing: Keep editing
   confirm: Confirm
   close: Close
   open: Open
@@ -1116,6 +1120,9 @@ ember-ui:
         date-time-input:
             date-input: Date Input
             time-input: Time Input
+            placeholder: dd/mm/yyyy hh:mm
+            open-picker: Pick a date
+            date-time: Date and time
         docs-panel:
             close-documentation: Close documentation
             loading-documentation: Loading documentation...
@@ -1160,6 +1167,7 @@ ember-ui:
                 theme-picker:
                     title: Theme
                 smart-nav-menu:
+                    more: More
                     customise-navigation: Customise navigation
                     customizer:
                         add-extensions-from-the-list-on: Add extensions from the list on the right.
@@ -1373,6 +1381,8 @@ ember-ui:
             results: results
             showing: Showing
             to: to
+            summary: Showing {from}–{to} of {total} results
+            count: '{total} results'
         query-builder:
             actions:
                 actions: Actions

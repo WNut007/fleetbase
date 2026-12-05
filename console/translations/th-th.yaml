@@ -27,6 +27,10 @@ common:
   two-factor: ยืนยันตัวตน 2 ขั้นตอน
   remove: นำออก
   cancel: ยกเลิก
+  discard-changes-title: ยกเลิกการแก้ไข?
+  discard-changes-prompt: การแก้ไขที่ยังไม่ได้บันทึกจะหายไป
+  discard-changes: ทิ้งการแก้ไข
+  keep-editing: แก้ไขต่อ
   confirm: ยืนยัน
   close: ปิด
   open: เปิด
@@ -4951,6 +4955,9 @@ ember-ui:
         date-time-input:
             date-input: ช่องวันที่
             time-input: ช่องเวลา
+            placeholder: วว/ดด/ปปปป ชช:นน
+            open-picker: เลือกวันที่
+            date-time: วันที่และเวลา
         docs-panel:
             close-documentation: ปิดเอกสาร
             loading-documentation: กำลังโหลดเอกสาร...
@@ -4995,6 +5002,7 @@ ember-ui:
                 theme-picker:
                     title: ธีม
                 smart-nav-menu:
+                    more: เพิ่มเติม
                     customise-navigation: ปรับแต่งเมนูนำทาง
                     customizer:
                         add-extensions-from-the-list-on: เพิ่มส่วนขยายจากรายการด้านขวา
@@ -5208,6 +5216,8 @@ ember-ui:
             results: รายการ
             showing: แสดง
             to: ถึง
+            summary: แสดง {from}–{to} จาก {total} รายการ
+            count: '{total} รายการ'
         query-builder:
             actions:
                 actions: การดำเนินการ
