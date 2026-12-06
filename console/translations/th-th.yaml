@@ -4461,7 +4461,7 @@ storefront:
       enable-order-pickup: เปิดให้รับที่ร้าน
       enable-tips: เปิดใช้ทิป
       enable-delivery-tips: เปิดใช้ทิปค่าส่ง
-      enable-integrated-vendors: เปิดใช้ Vendor ที่เชื่อมต่อ
+      enable-integrated-vendors: เปิดใช้ผู้ให้บริการที่เชื่อมต่อ
       save-changes: บันทึกการเปลี่ยนแปลง
     locations:
       empty: ยังไม่มีสาขา เพิ่มสาขาเพื่อให้ลูกค้ารับสินค้าได้และตั้งเวลาเปิดได้
@@ -5831,7 +5831,7 @@ ember-ui:
                     place: สถานที่
                     purchase-rate: อัตราที่ซื้อ
                     vehicle: รถ
-                    vendor: Vendor
+                    vendor: ผู้ให้บริการ
                 toolbar:
                     barcode: บาร์โค้ด
                     image: รูปภาพ
