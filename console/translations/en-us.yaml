@@ -32,6 +32,10 @@ common:
   discard-changes-prompt: Your unsaved changes will be lost.
   discard-changes: Discard changes
   keep-editing: Keep editing
+  settings-saved: Saved
+  unsaved-changes-count: '{count, plural, one {# unsaved change} other {# unsaved changes}}'
+  unsaved-leave-title: Leave this page?
+  unsaved-leave-body: '{count, plural, one {# change is} other {# changes are}} not saved yet. Leaving now discards them.'
   confirm: Confirm
   close: Close
   open: Open

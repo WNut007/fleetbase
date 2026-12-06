@@ -31,6 +31,10 @@ common:
   discard-changes-prompt: การแก้ไขที่ยังไม่ได้บันทึกจะหายไป
   discard-changes: ทิ้งการแก้ไข
   keep-editing: แก้ไขต่อ
+  settings-saved: บันทึกแล้ว
+  unsaved-changes-count: มีการเปลี่ยนแปลง {count} รายการที่ยังไม่บันทึก
+  unsaved-leave-title: ออกจากหน้านี้?
+  unsaved-leave-body: มีการเปลี่ยนแปลง {count} รายการที่ยังไม่บันทึก ถ้าออกตอนนี้การเปลี่ยนแปลงจะหายไป
   confirm: ยืนยัน
   close: ปิด
   open: เปิด
