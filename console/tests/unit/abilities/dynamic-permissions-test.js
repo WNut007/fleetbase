@@ -1,6 +1,6 @@
 import { module, test } from 'qunit';
 import { setupTest } from '@fleetbase/console/tests/helpers';
-import { permissionNames } from '@fleetbase/ember-core/abilities/dynamic';
+import { permissionNames, resourceCandidates } from '@fleetbase/ember-core/abilities/dynamic';
 
 module('Unit | Ability | dynamic permissions (ember-core patch)', function (hooks) {
     setupTest(hooks);
@@ -28,5 +28,30 @@ module('Unit | Ability | dynamic permissions (ember-core patch)', function (hook
 
         currentUser.permissions = [];
         assert.false(abilities.can('fleet-ops view orders'), 'a new permissions list is picked up');
+    });
+
+    test('Part 10: plural permission names match as written (no forced singular)', function (assert) {
+        assert.deepEqual(resourceCandidates('map-settings'), ['map-settings', 'map-setting']);
+        assert.deepEqual(resourceCandidates('order'), ['order']);
+
+        const currentUser = this.owner.lookup('service:current-user');
+        currentUser.isAdmin = false;
+        currentUser.permissions = [
+            { name: 'fleet-ops view map-settings' },
+            { name: 'fleet-ops view analytics' },
+            { name: 'storefront view settings' },
+            { name: 'fleet-ops * routing-settings' },
+        ];
+        const abilities = this.owner.lookup('service:abilities');
+
+        assert.true(abilities.can('fleet-ops view map-settings'), 'map-settings (was singularized to map-setting)');
+        assert.true(abilities.can('fleet-ops view analytics'), 'analytics (was analytic)');
+        assert.true(abilities.can('storefront view settings'), 'storefront settings (was setting)');
+        assert.true(abilities.can('fleet-ops update routing-settings'), 'plural resource wildcard');
+        assert.false(abilities.can('fleet-ops update map-settings'), 'still refused without the permission');
+        assert.false(abilities.can('storefront view orders'));
+
+        currentUser.permissions = [];
+        assert.false(abilities.can('fleet-ops view map-settings'), 'refused without any permission');
     });
 });

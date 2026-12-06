@@ -1,0 +1,36 @@
+diff --git a/addon/routes/developers/payments/onboard.js b/addon/routes/developers/payments/onboard.js
+index 518c1bf28f09642ed5157ba7bef43bdac447b2f3..d489e5333dadde0ea7816d3da0d99f7629e23baa 100644
+--- a/addon/routes/developers/payments/onboard.js
++++ b/addon/routes/developers/payments/onboard.js
+@@ -18,11 +18,11 @@ export default class DevelopersPaymentsOnboardRoute extends Route {
+             const { hasStripeConnectAccount } = await this.fetch.get('payments/has-stripe-connect-account', {}, { namespace: '~registry/v1' });
+             if (hasStripeConnectAccount) {
+                 this.notifications.info('Your account is already enabled to accept payments.');
+-                this.hostRouter.transitionTo('console.extensions.payments');
++                this.hostRouter.transitionTo('console.extensions.developers.payments.index');
+             }
+         } catch (error) {
+             this.notifications.serverError(error);
+-            this.hostRouter.transitionTo('console.extensions.payments');
++            this.hostRouter.transitionTo('console.extensions.developers.payments.index');
+         }
+     }
+ }
+diff --git a/addon/routes/developers/payments/settings.js b/addon/routes/developers/payments/settings.js
+index 4f03b280923ff7da87c84c492009fb3aa5e70fe5..b06b2327c3094dc2d2dbda4e6c521a9ee38a038f 100644
+--- a/addon/routes/developers/payments/settings.js
++++ b/addon/routes/developers/payments/settings.js
+@@ -13,11 +13,11 @@ export default class DevelopersPaymentsSettingsRoute extends Route {
+             const { hasStripeConnectAccount } = await this.fetch.get('payments/has-stripe-connect-account', {}, { namespace: '~registry/v1' });
+             if (!hasStripeConnectAccount) {
+                 this.notifications.warning(this.intl.t('registry-bridge.developers.payments.no-account-warning'));
+-                return this.hostRouter.transitionTo('console.extensions.payments.onboard');
++                return this.hostRouter.transitionTo('console.extensions.developers.payments.onboard');
+             }
+         } catch (error) {
+             this.notifications.serverError(error);
+-            return this.hostRouter.transitionTo('console.extensions.payments');
++            return this.hostRouter.transitionTo('console.extensions.developers.payments.index');
+         }
+     }
+ }

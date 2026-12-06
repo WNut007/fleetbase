@@ -1,8 +1,8 @@
 diff --git a/addon/abilities/dynamic.js b/addon/abilities/dynamic.js
-index e56da313a123ef34ce4c5db0643d172598f83499..f85eadb90ce2abc9be14e351a1bb33c9e2b9c586 100644
+index e56da313a123ef34ce4c5db0643d172598f83499..e0c0f14ac24251e0715a153e585ca5fecf1fdcbb 100644
 --- a/addon/abilities/dynamic.js
 +++ b/addon/abilities/dynamic.js
-@@ -3,17 +3,36 @@ import { tracked } from '@glimmer/tracking';
+@@ -3,17 +3,52 @@ import { tracked } from '@glimmer/tracking';
  import { inject as service } from '@ember/service';
  import { singularize } from 'ember-inflector';
  
@@ -28,6 +28,21 @@ index e56da313a123ef34ce4c5db0643d172598f83499..f85eadb90ce2abc9be14e351a1bb33c9
 +    return names;
 +}
 +
++/**
++ * The resource names a permission check may match: the name as written and its singular form. Permission names are
++ * stored as the module defines them, plural ones included ("fleet-ops view map-settings", "fleet-ops view analytics",
++ * "storefront view settings"), so singularizing alone (map-setting, analytic, setting) refused them to everyone but
++ * admins. Singular names ("fleet-ops view order" for "view orders") keep working.
++ */
++export function resourceCandidates(resource) {
++    if (!resource) {
++        return [resource];
++    }
++
++    const singular = singularize(resource);
++    return singular === resource ? [resource] : [resource, singular];
++}
++
  export default class extends Ability {
      @service currentUser;
      @tracked service;
@@ -35,6 +50,7 @@ index e56da313a123ef34ce4c5db0643d172598f83499..f85eadb90ce2abc9be14e351a1bb33c9
      @tracked ability;
 -    /* istanbul ignore next -- the constructor assigns permissions unconditionally, so this default is never read */
 -    @tracked permissions = new Set();
++    @tracked resources = [];
  
 -    constructor() {
 -        super(...arguments);
@@ -44,6 +60,30 @@ index e56da313a123ef34ce4c5db0643d172598f83499..f85eadb90ce2abc9be14e351a1bb33c9
      }
  
      parseProperty(str) {
+@@ -22,6 +57,7 @@ export default class extends Ability {
+         this.service = service;
+         this.ability = ability;
+         this.resource = singularize(resource);
++        this.resources = resourceCandidates(resource);
+ 
+         return 'can';
+     }
+@@ -31,10 +67,12 @@ export default class extends Ability {
+             return true;
+         }
+ 
+-        const permission = [this.service, this.ability, this.resource].join(' ');
+-        const wilcardPermission = [this.service, '*', this.resource].join(' ');
+         const wildcardServicePermission = [this.service, '*'].join(' ');
++        if (this.permissions.has(wildcardServicePermission)) {
++            return true;
++        }
+ 
+-        return this.permissions.has(permission) || this.permissions.has(wilcardPermission) || this.permissions.has(wildcardServicePermission);
++        const resources = this.resources?.length ? this.resources : [this.resource];
++        return resources.some((resource) => this.permissions.has([this.service, this.ability, resource].join(' ')) || this.permissions.has([this.service, '*', resource].join(' ')));
+     }
+ }
 diff --git a/addon/services/crud.js b/addon/services/crud.js
 index b83a84c0dd82f4dc947e72b000183e29b22232d6..aab6ea347da76b2362e92e2d1aedde24f491f378 100644
 --- a/addon/services/crud.js
@@ -170,7 +210,7 @@ index b83a84c0dd82f4dc947e72b000183e29b22232d6..aab6ea347da76b2362e92e2d1aedde24
  
                  const files = uploadedFiles.map((file) => file.id);
 diff --git a/addon/services/resource-action.js b/addon/services/resource-action.js
-index a4ac5b2071b35016b40d58c6e9135193102b9b79..cec9ef6faebdf4032c75ad4e3d8fe1c6c6a6beb7 100644
+index a4ac5b2071b35016b40d58c6e9135193102b9b79..59e50aac5158cb0b6526f6cf573238d244b5da0a 100644
 --- a/addon/services/resource-action.js
 +++ b/addon/services/resource-action.js
 @@ -53,6 +53,15 @@ export default class ResourceActionService extends Service {
@@ -252,7 +292,9 @@ index a4ac5b2071b35016b40d58c6e9135193102b9b79..cec9ef6faebdf4032c75ad4e3d8fe1c6
                      resourceName: this.getRecordName(record),
                  })
              );
-@@ -569,7 +578,7 @@ export default class ResourceActionService extends Service {
+@@ -567,11 +576,11 @@ export default class ResourceActionService extends Service {
+         const {
+             target: { value },
          } = event;
 -        if (!value) return (controller.query = null);
 +        if (!value) return controller.set('query', null);
@@ -264,3 +306,5 @@ index a4ac5b2071b35016b40d58c6e9135193102b9b79..cec9ef6faebdf4032c75ad4e3d8fe1c6
 +        if (controller.page > 1) controller.set('page', 1);
 +        controller.set('query', value);
      }
+ 
+     /**
