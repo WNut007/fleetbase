@@ -440,11 +440,207 @@ index 212313d822ddf23a6bea67db0b800ad6e5401ff9..8f16e6b230fb740d2a8c7615c33afc84
              this.clearDeepLinkedResource();
          }
      }
+diff --git a/addon/controllers/users/details.js b/addon/controllers/users/details.js
+new file mode 100644
+index 0000000000000000000000000000000000000000..851f2fe113d06f8762b3a012ee2ea7a1b92ad609
+--- /dev/null
++++ b/addon/controllers/users/details.js
+@@ -0,0 +1,155 @@
++import Controller from '@ember/controller';
++import { tracked } from '@glimmer/tracking';
++import { inject as service } from '@ember/service';
++import { action } from '@ember/object';
++import { task } from 'ember-concurrency';
++import { initials, timelineItems, countActions, periodRanges } from '../../utils/user-activity';
++
++const FEED_LIMIT = 100;
++
++export default class UsersDetailsController extends Controller {
++    @service store;
++    @service fetch;
++    @service intl;
++    @service notifications;
++    @service modalsManager;
++    @service userActions;
++    @service hostRouter;
++    @service abilities;
++
++    @tracked activities = [];
++    @tracked showAllHistory = false;
++    @tracked period = 'week';
++
++    get user() {
++        return this.model;
++    }
++
++    get initials() {
++        return initials(this.user?.name);
++    }
++
++    get isActive() {
++        return String(this.user?.status ?? 'active').toLowerCase() === 'active';
++    }
++
++    get roleNames() {
++        const name = this.user?.role?.get?.('name') ?? this.user?.role_name;
++        return name ? [name] : [];
++    }
++
++    get roleText() {
++        return this.roleNames.join(', ');
++    }
++
++    periods = ['day', 'week', 'month'];
++
++    get policyCount() {
++        return this.user?.policies?.length ?? 0;
++    }
++
++    /** "ออนไลน์อยู่" / "ออนไลน์ล่าสุด <date>" from last_seen_at; nothing if never seen. */
++    get lastSeenAt() {
++        return this.user?.last_seen_at ?? this.user?.last_login ?? null;
++    }
++
++    get timeline() {
++        return timelineItems(this.activities, this.user, (key, options) => this.intl.t(key, options), this.showAllHistory ? null : 6);
++    }
++
++    get hasMoreHistory() {
++        return !this.showAllHistory && timelineItems(this.activities, this.user, (key) => key, null).length > 6;
++    }
++
++    /**
++     * Work overview cards, only from the user's own logged actions (activity causer = this user). Today the log records
++     * no causer at all, so the cards stay hidden and the section says so (no invented numbers).
++     */
++    get ownActions() {
++        const id = this.user?.uuid ?? this.user?.id;
++        return this.activities.filter((activity) => id && String(activity.causer_id ?? '') === String(id));
++    }
++
++    get workCards() {
++        if (!this.ownActions.length) return [];
++        const id = this.user?.uuid ?? this.user?.id;
++        const { current, previous } = periodRanges(this.period);
++        return [
++            { key: 'order-created', icon: 'package', label: this.intl.t('iam-ui.user-details.orders-created') },
++            { key: 'dispatch', icon: 'paper-plane', label: this.intl.t('iam-ui.user-details.jobs-dispatched') },
++        ].map((card) => {
++            const value = countActions(this.ownActions, id, card.key, ...current);
++            const before = countActions(this.ownActions, id, card.key, ...previous);
++            const change = before > 0 ? Math.round(((value - before) / before) * 100) : null;
++            return { ...card, value, change, hasChange: change !== null, up: change !== null && change >= 0, from: current[0], to: current[1] };
++        });
++    }
++
++    @task *loadActivity(user) {
++        const id = user?.uuid ?? user?.id;
++        if (!id) return;
++        try {
++            const [about, by] = yield Promise.all([
++                this.store.query('activity', { subject_id: id, sort: '-created_at', limit: FEED_LIMIT }),
++                this.store.query('activity', { causer_id: id, sort: '-created_at', limit: FEED_LIMIT }),
++            ]);
++            this.activities = [...about.toArray(), ...by.toArray()];
++        } catch (error) {
++            this.activities = [];
++            this.notifications.serverError(error);
++        }
++    }
++
++    @action setPeriod(period) {
++        this.period = period;
++    }
++
++    @action toggleHistory() {
++        this.showAllHistory = !this.showAllHistory;
++    }
++
++    @action editUser() {
++        return this.userActions.editUser(this.user);
++    }
++
++    /** Sends the user the standard reset-password email (same as the login page link); never shows or sets a password. */
++    @action resetPassword() {
++        const email = this.user?.email;
++        if (!email) return;
++        this.modalsManager.confirm({
++            title: this.intl.t('iam-ui.user-details.reset-password-title', { name: this.user.name }),
++            body: this.intl.t('iam-ui.user-details.reset-password-body', { email }),
++            acceptButtonText: this.intl.t('iam-ui.user-details.reset-password-send'),
++            confirm: async (modal) => {
++                modal.startLoading();
++                try {
++                    await this.fetch.post('auth/get-magic-reset-link', { email });
++                    this.notifications.success(this.intl.t('iam-ui.user-details.reset-password-sent', { email }));
++                    modal.done();
++                } catch (error) {
++                    this.notifications.serverError(error);
++                    modal.stopLoading();
++                }
++            },
++        });
++    }
++
++    @action deactivateUser() {
++        return this.userActions.deactivateUser(this.user);
++    }
++
++    @action activateUser() {
++        return this.userActions.activateUser(this.user);
++    }
++
++    /** Delete asks first (user-actions service); afterwards back to the list. */
++    @action deleteUser() {
++        return this.userActions.deleteUser(this.user, {
++            onSuccess: () => this.hostRouter.transitionTo('console.iam.users.index'),
++        });
++    }
++
++    @action backToList() {
++        return this.hostRouter.transitionTo('console.iam.users.index');
++    }
++}
 diff --git a/addon/controllers/users/index.js b/addon/controllers/users/index.js
-index e75e060d41caa6d3dad23ccc7c335970b0ac73c9..8b644a7cbf53f311c240cf778ed439e990ac5b0b 100644
+index e75e060d41caa6d3dad23ccc7c335970b0ac73c9..83a7b0a7aecc960d419e7b9dd7393ff38e5e2bca 100644
 --- a/addon/controllers/users/index.js
 +++ b/addon/controllers/users/index.js
-@@ -521,7 +521,7 @@ export default class UsersIndexController extends Controller {
+@@ -118,7 +118,8 @@ export default class UsersIndexController extends Controller {
+             cellComponent: 'table/cell/user-name',
+             permission: 'iam view user',
+             mediaPath: 'avatar_url',
+-            action: this.editUser,
++            // 9b-2: the name opens the user page (edit stays in the row menu)
++            action: this.viewUser,
+             resizable: true,
+             sortable: true,
+             filterable: true,
+@@ -276,6 +277,12 @@ export default class UsersIndexController extends Controller {
+             sticky: 'right',
+             width: 60,
+             actions: [
++                {
++                    id: 'view-user',
++                    label: this.intl.t('iam-ui.user-details.view-profile'),
++                    fn: this.viewUser,
++                    permission: 'iam view user',
++                },
+                 {
+                     id: 'edit-user',
+                     label: this.intl.t('iam.users.index.edit-user'),
+@@ -455,6 +462,11 @@ export default class UsersIndexController extends Controller {
+         this.crud.export('users', { params: { selections } });
+     }
+ 
++    /** IAM → ผู้ใช้ → <name> (users.details) */
++    @action viewUser(user) {
++        return this.hostRouter.transitionTo('console.iam.users.details', user.public_id ?? user.id);
++    }
++
+     // Dialog and lifecycle actions live in the user-actions service so other engines can open them too.
+     @action viewUserPermissions(...args) {
+         return this.userActions.viewUserPermissions(...args);
+@@ -521,7 +533,7 @@ export default class UsersIndexController extends Controller {
                  onFinish: this.clearDeepLinkedResource,
              });
          } catch (_) {
@@ -453,6 +649,67 @@ index e75e060d41caa6d3dad23ccc7c335970b0ac73c9..8b644a7cbf53f311c240cf778ed439e9
              this.clearDeepLinkedResource();
          }
      }
+diff --git a/addon/controllers/users.js b/addon/controllers/users.js
+index a883b1386d6577be8bdabe052261206655b02b15..e68cdfec49916375107ad5a10499f12d600ada02 100644
+--- a/addon/controllers/users.js
++++ b/addon/controllers/users.js
+@@ -5,6 +5,11 @@ import { getOwner } from '@ember/application';
+ export default class UsersController extends Controller {
+     @service hostRouter;
+ 
++    /** The list header (search, filters, create) belongs to the list; the user page has its own breadcrumb bar. */
++    get isListRoute() {
++        return !String(this.hostRouter.currentRouteName ?? '').endsWith('users.details');
++    }
++
+     get childController() {
+         const owner = getOwner(this);
+         const fullRouteName = this.hostRouter.currentRouteName;
+diff --git a/addon/routes/users/details.js b/addon/routes/users/details.js
+new file mode 100644
+index 0000000000000000000000000000000000000000..4b0a3c442fadedee195299498f082c158543be18
+--- /dev/null
++++ b/addon/routes/users/details.js
+@@ -0,0 +1,27 @@
++import Route from '@ember/routing/route';
++import { inject as service } from '@ember/service';
++
++/** IAM → ผู้ใช้ → <name> (9b-2 iamuser.png). Read-only page; edits go through the existing user modals. */
++export default class UsersDetailsRoute extends Route {
++    @service store;
++    @service abilities;
++    @service notifications;
++    @service hostRouter;
++    @service intl;
++
++    beforeModel() {
++        if (this.abilities.cannot('iam view user')) {
++            this.notifications.warning(this.intl.t('common.unauthorized-access'));
++            return this.hostRouter.transitionTo('console.iam.users.index');
++        }
++    }
++
++    model({ public_id }) {
++        return this.store.findRecord('user', public_id);
++    }
++
++    setupController(controller, model) {
++        super.setupController(...arguments);
++        controller.loadActivity.perform(model);
++    }
++}
+diff --git a/addon/routes.js b/addon/routes.js
+index d5f58c31aa8099e1230a6bf194d24ffa54efc705..9db5e0dcbe95a6ccf9339d897d319d5f43dac9b7 100644
+--- a/addon/routes.js
++++ b/addon/routes.js
+@@ -4,6 +4,7 @@ export default buildRoutes(function () {
+     this.route('home', { path: '/' }, function () {});
+     this.route('users', function () {
+         this.route('index', { path: '/' });
++        this.route('details', { path: '/:public_id' });
+     });
+     this.route('groups', function () {});
+     this.route('roles', function () {});
 diff --git a/addon/services/iam.js b/addon/services/iam.js
 index 9086fb16a50b4e3beb003adf0ae765cc822715ca..a5552eab8582df9d48d2a845eaa11edb5127683e 100644
 --- a/addon/services/iam.js
@@ -525,8 +782,33 @@ index 55904b87c2c85d436f17b621573ffcae618fd98a..e31e4733e5d68ecb404d7b3aeae5c09c
                  }
  
                  if (this.abilities.cannot(formPermission)) {
+diff --git a/addon/services/user-actions.js b/addon/services/user-actions.js
+index bdfc5988d5bd7b48e3e77c0b86c6ba400d41c80b..be59ab97fa2e4f441de49a330eac146a8175cc93 100644
+--- a/addon/services/user-actions.js
++++ b/addon/services/user-actions.js
+@@ -242,7 +242,7 @@ export default class UserActionsService extends ResourceActionService {
+      *
+      * @void
+      */
+-    @action deleteUser(user) {
++    @action deleteUser(user, options = {}) {
+         if (user.id === this.currentUser.id) {
+             return this.notifications.error(this.intl.t('iam.users.index.error-you-cant-delete-yourself'));
+         }
+@@ -256,6 +256,11 @@ export default class UserActionsService extends ResourceActionService {
+                 try {
+                     await user.removeFromCurrentCompany();
+                     this.notifications.success(this.intl.t('iam.users.index.delete-user-success-message', { userName: user.get('name') }));
++                    // the user page goes back to the list instead of reloading a removed user
++                    if (typeof options.onSuccess === 'function') {
++                        modal.done();
++                        return options.onSuccess();
++                    }
+                     this.hostRouter.refresh();
+                 } catch (error) {
+                     this.notifications.serverError(error);
 diff --git a/addon/styles/iam-engine.css b/addon/styles/iam-engine.css
-index be216ea..7d3659c 100644
+index be216ead01025a0cc2313fde4abd98940d9c1949..8dbc8e4b98fa55aedd3050bf28794d45dafec9ec 100644
 --- a/addon/styles/iam-engine.css
 +++ b/addon/styles/iam-engine.css
 @@ -141,7 +141,7 @@ body[data-theme='dark'] .iam-widget-subtitle {
@@ -565,6 +847,364 @@ index be216ea..7d3659c 100644
      border: 1px solid #e5e7eb;
      padding: 0.75rem;
      color: #374151;
+@@ -438,3 +438,357 @@ body[data-theme='dark'] .iam-action-link:hover {
+         grid-template-columns: repeat(1, minmax(0, 1fr));
+     }
+ }
++
++/* ── 9b-2 IAM user page (docs/ui-mockups/iamuser.png) ─────────────────────────────────────────────────────── */
++.sc-iam-user {
++    display: flex;
++    flex-direction: column;
++    gap: 10px;
++    padding: 10px;
++}
++
++.sc-iam-user-crumbs {
++    display: flex;
++    align-items: center;
++    gap: 8px;
++    min-height: 52px;
++    padding: 0 18px;
++    font-size: 14px;
++    color: var(--text-dim);
++    background: var(--surface);
++    border: 1px solid var(--border);
++    border-radius: var(--radius);
++}
++
++.sc-iam-user-crumb-sep {
++    color: var(--text-muted);
++}
++
++.sc-iam-user-crumb-link {
++    color: var(--text-dim);
++}
++
++.sc-iam-user-crumb-link:hover {
++    color: var(--accent);
++    text-decoration: underline;
++}
++
++.sc-iam-user-crumb-current {
++    font-weight: 600;
++    color: var(--text);
++}
++
++.sc-iam-user-card {
++    padding: 20px 22px 24px;
++    background: var(--surface);
++    border: 1px solid var(--border);
++    border-radius: var(--radius);
++}
++
++.sc-iam-user-head {
++    display: flex;
++    align-items: center;
++    gap: 16px;
++}
++
++.sc-iam-user-avatar {
++    position: relative;
++    display: flex;
++    flex: 0 0 64px;
++    align-items: center;
++    justify-content: center;
++    width: 64px;
++    height: 64px;
++    font-size: 22px;
++    font-weight: 600;
++    color: var(--accent);
++    background: var(--accent-bg);
++    border-radius: 50%;
++}
++
++.sc-iam-user-online {
++    position: absolute;
++    right: 2px;
++    bottom: 2px;
++    width: 14px;
++    height: 14px;
++    background: var(--complete);
++    border: 2px solid var(--surface);
++    border-radius: 50%;
++}
++
++.sc-iam-user-id {
++    flex: 1;
++    min-width: 0;
++}
++
++.sc-iam-user-name-row {
++    display: flex;
++    flex-wrap: wrap;
++    align-items: center;
++    gap: 8px;
++}
++
++.sc-iam-user-name {
++    margin: 0;
++    font-size: 21px;
++    font-weight: 600;
++    color: var(--text);
++}
++
++.sc-iam-user-role,
++.sc-iam-user-status,
++.sc-iam-user-event-tag {
++    display: inline-flex;
++    align-items: center;
++    padding: 1px 7px;
++    font-size: 11.5px;
++    font-weight: 600;
++    line-height: 18px;
++    border: 1px solid var(--border-bright);
++    border-radius: 2px;
++}
++
++.sc-iam-user-role {
++    color: var(--accent);
++    background: var(--accent-bg);
++    border-color: color-mix(in srgb, var(--accent) 30%, transparent);
++    text-transform: uppercase;
++}
++
++.sc-iam-user-status.is-active {
++    color: var(--complete);
++    background: var(--complete-bg);
++    border-color: var(--complete-border);
++}
++
++.sc-iam-user-status.is-suspended {
++    color: var(--over);
++    background: color-mix(in srgb, var(--over) 10%, transparent);
++    border-color: color-mix(in srgb, var(--over) 35%, transparent);
++}
++
++.sc-iam-user-sub {
++    margin-top: 4px;
++    font-size: 13.5px;
++    color: var(--text-dim);
++}
++
++.sc-iam-user-actions {
++    display: flex;
++    flex-shrink: 0;
++    align-items: center;
++    gap: 8px;
++}
++
++.sc-iam-user-cols {
++    display: grid;
++    grid-template-columns: repeat(3, minmax(0, 1fr));
++    gap: 24px;
++    max-width: 1000px;
++    margin-top: 22px;
++}
++
++.sc-iam-user-h2 {
++    margin: 0 0 10px;
++    font-size: 15px;
++    font-weight: 600;
++    color: var(--text);
++}
++
++.sc-iam-user-section {
++    margin-top: 26px;
++}
++
++.sc-iam-user-line {
++    display: flex;
++    align-items: center;
++    gap: 8px;
++    margin-bottom: 8px;
++    font-size: 13.5px;
++    color: var(--text-dim);
++}
++
++.sc-iam-user-line > svg,
++.sc-iam-user-line > .ph-icon {
++    flex-shrink: 0;
++    color: var(--text-muted);
++}
++
++.sc-iam-user-line b {
++    font-weight: 600;
++    color: var(--text);
++}
++
++.sc-iam-user-muted {
++    margin: 0;
++    font-size: 13.5px;
++    color: var(--text-muted);
++}
++
++.sc-iam-user-kpis {
++    display: grid;
++    grid-template-columns: repeat(3, minmax(0, 1fr));
++    gap: 12px;
++}
++
++.sc-iam-user-kpi {
++    padding: 14px 16px;
++    border: 1px solid var(--border);
++    border-radius: var(--radius);
++}
++
++.sc-iam-user-kpi-head {
++    display: flex;
++    align-items: center;
++    gap: 8px;
++    font-size: 14px;
++    font-weight: 600;
++    color: var(--text);
++}
++
++.sc-iam-user-kpi-label {
++    flex: 1;
++}
++
++.sc-iam-user-kpi-value {
++    margin-top: 12px;
++    font-size: 30px;
++    font-weight: 700;
++    font-variant-numeric: tabular-nums;
++    color: var(--text);
++}
++
++.sc-iam-user-kpi-change {
++    margin-left: 8px;
++    font-size: 13px;
++    font-weight: 600;
++}
++
++.sc-iam-user-kpi-change.is-up {
++    color: var(--complete);
++}
++
++.sc-iam-user-kpi-change.is-down {
++    color: var(--over);
++}
++
++.sc-iam-user-kpi-range {
++    font-size: 12.5px;
++    color: var(--text-muted);
++}
++
++/* history: icon box + dashed connector, title + type tag, one muted line, date right */
++.sc-iam-user-timeline {
++    margin: 0;
++    padding: 0;
++    list-style: none;
++}
++
++.sc-iam-user-event {
++    position: relative;
++    display: flex;
++    gap: 14px;
++    padding-bottom: 18px;
++}
++
++.sc-iam-user-event:not(:last-child)::before {
++    content: '';
++    position: absolute;
++    top: 44px;
++    bottom: 2px;
++    left: 21px;
++    border-left: 1px dashed var(--border-bright);
++}
++
++.sc-iam-user-event-icon {
++    display: flex;
++    flex: 0 0 44px;
++    align-items: center;
++    justify-content: center;
++    width: 44px;
++    height: 44px;
++    color: var(--text-dim);
++    background: var(--surface);
++    border: 1px solid var(--border-bright);
++    border-radius: var(--radius);
++}
++
++.sc-iam-user-event.is-access .sc-iam-user-event-icon {
++    color: var(--pending);
++}
++
++.sc-iam-user-event.is-order .sc-iam-user-event-icon,
++.sc-iam-user-event.is-dispatch .sc-iam-user-event-icon {
++    color: var(--complete);
++}
++
++.sc-iam-user-event-body {
++    flex: 1;
++    min-width: 0;
++    padding-top: 2px;
++}
++
++.sc-iam-user-event-title {
++    display: flex;
++    flex-wrap: wrap;
++    align-items: center;
++    gap: 8px;
++    font-size: 14.5px;
++    font-weight: 600;
++    color: var(--text);
++}
++
++.sc-iam-user-event-tag {
++    font-size: 11px;
++    line-height: 16px;
++    color: var(--text-dim);
++    background: var(--surface-2);
++}
++
++.sc-iam-user-event-tag.is-access {
++    color: var(--pending);
++    background: var(--pending-bg);
++    border-color: var(--pending-border);
++}
++
++.sc-iam-user-event-tag.is-order,
++.sc-iam-user-event-tag.is-dispatch {
++    color: var(--complete);
++    background: var(--complete-bg);
++    border-color: var(--complete-border);
++}
++
++.sc-iam-user-event-detail {
++    margin-top: 3px;
++    font-size: 13px;
++    color: var(--text-dim);
++}
++
++.sc-iam-user-event-time {
++    flex-shrink: 0;
++    padding-top: 2px;
++    font-size: 12.5px;
++    color: var(--text-muted);
++    white-space: nowrap;
++}
++
++.sc-iam-user-more-link {
++    display: inline-flex;
++    align-items: center;
++    gap: 6px;
++    font-size: 13.5px;
++    font-weight: 600;
++    color: var(--accent);
++}
++
++@media (max-width: 1100px) {
++    .sc-iam-user-cols,
++    .sc-iam-user-kpis {
++        grid-template-columns: minmax(0, 1fr);
++    }
++
++    .sc-iam-user-head {
++        flex-wrap: wrap;
++    }
++}
 diff --git a/addon/templates/application.hbs b/addon/templates/application.hbs
 index 492f6bd3af336ecd51766ea9b530eb36d0229256..66b72024ac6e82d72174863a9264fd2dae4f362d 100644
 --- a/addon/templates/application.hbs
@@ -589,3 +1229,354 @@ index ed0c56569da5ab85cd2cf7d67f62f207dfd69c64..7af17020ce268c78e09552540a56a4eb
          @extension="iam"
          @leftHeaderWrapperClass="iam-dashboard-title"
          @rightHeaderWrapperClass="iam-dashboard-actions"
+diff --git a/addon/templates/users/details.hbs b/addon/templates/users/details.hbs
+new file mode 100644
+index 0000000000000000000000000000000000000000..d916a84b7f2e4d0712ed7fb6ef23c938b4112c3e
+--- /dev/null
++++ b/addon/templates/users/details.hbs
+@@ -0,0 +1,182 @@
++{{! 9b-2 iamuser.png: IAM → ผู้ใช้ → <name>. Breadcrumb toolbar + one card: profile header, about / access / contact, work
++    overview (only from logged actions), account history timeline. Personal data stays in the console. }}
++<div class="sc-iam-user" data-test-iam-user>
++    <nav class="sc-iam-user-crumbs" aria-label={{t "iam-ui.user-details.breadcrumb-label"}}>
++        <PhIcon @name="squares-four" @size="16" />
++        <span>IAM</span>
++        <span class="sc-iam-user-crumb-sep">/</span>
++        <button type="button" class="sc-iam-user-crumb-link" {{on "click" this.backToList}} data-test-iam-user-back>{{t "iam-ui.user-details.users"}}</button>
++        <span class="sc-iam-user-crumb-sep">/</span>
++        <span class="sc-iam-user-crumb-current">{{this.user.name}}</span>
++    </nav>
++
++    <section class="sc-iam-user-card">
++        <header class="sc-iam-user-head">
++            <div class="sc-iam-user-avatar" aria-hidden="true">
++                {{this.initials}}
++                {{#if this.user.is_online}}<span class="sc-iam-user-online"></span>{{/if}}
++            </div>
++            <div class="sc-iam-user-id">
++                <div class="sc-iam-user-name-row">
++                    <h1 class="sc-iam-user-name" data-test-iam-user-name>{{this.user.name}}</h1>
++                    {{#each this.roleNames as |role|}}
++                        <span class="sc-iam-user-role" data-test-iam-user-role>{{role}}</span>
++                    {{/each}}
++                    <span class="sc-iam-user-status {{if this.isActive 'is-active' 'is-suspended'}}" data-test-iam-user-status>
++                        {{if this.isActive (t "iam-ui.user-details.status-active") (t "iam-ui.user-details.status-suspended")}}
++                    </span>
++                </div>
++                <div class="sc-iam-user-sub">
++                    {{this.user.email}}
++                    {{#if this.user.is_online}}
++                        ·
++                        {{t "iam-ui.user-details.online-now"}}
++                    {{else if this.lastSeenAt}}
++                        ·
++                        {{t "iam-ui.user-details.last-seen" date=(format-table-date this.lastSeenAt)}}
++                    {{/if}}
++                </div>
++            </div>
++            <div class="sc-iam-user-actions">
++                {{#if (can "iam update user")}}
++                    <Button @icon="key" @text={{t "iam-ui.user-details.reset-password"}} @onClick={{this.resetPassword}} @disabled={{not this.user.email}} data-test-iam-user-reset />
++                    <Button @type="primary" @icon="pencil" @text={{t "iam-ui.user-details.edit-user"}} @onClick={{this.editUser}} data-test-iam-user-edit />
++                {{/if}}
++                {{#if (or (can "iam deactivate user") (can "iam delete user"))}}
++                    <DropdownButton @icon="ellipsis-h" @helpText={{t "common.more-actions"}} @renderInPlace={{true}} @horizontalPosition="right" @buttonClass="sc-iam-user-more" as |dd|>
++                        <div class="next-dd-menu mt-1 mx-0" data-test-iam-user-menu>
++                            <div class="px-1">
++                                {{#if (can "iam deactivate user")}}
++                                    {{#if this.isActive}}
++                                        <a href="javascript:;" class="next-dd-item" {{on "click" (dropdown-fn dd this.deactivateUser)}} data-test-iam-user-suspend>
++                                            <PhIcon @name="prohibit" @size="16" class="mr-2" />{{t "iam-ui.user-details.suspend-user"}}
++                                        </a>
++                                    {{else}}
++                                        <a href="javascript:;" class="next-dd-item" {{on "click" (dropdown-fn dd this.activateUser)}} data-test-iam-user-activate>
++                                            <PhIcon @name="check-circle" @size="16" class="mr-2" />{{t "iam-ui.user-details.activate-user"}}
++                                        </a>
++                                    {{/if}}
++                                {{/if}}
++                                {{#if (can "iam delete user")}}
++                                    <div class="next-dd-menu-seperator"></div>
++                                    <a href="javascript:;" class="next-dd-item sc-dd-item-danger" {{on "click" (dropdown-fn dd this.deleteUser)}} data-test-iam-user-delete>
++                                        <PhIcon @name="trash" @size="16" class="mr-2" />{{t "iam-ui.user-details.delete-user"}}
++                                    </a>
++                                {{/if}}
++                            </div>
++                        </div>
++                    </DropdownButton>
++                {{/if}}
++            </div>
++        </header>
++
++        <div class="sc-iam-user-cols">
++            <div class="sc-iam-user-col" data-test-iam-user-about>
++                <h2 class="sc-iam-user-h2">{{t "iam-ui.user-details.about"}}</h2>
++                <div class="sc-iam-user-line">
++                    <PhIcon @name="calendar-blank" @size="16" />
++                    <span><b>{{t "iam-ui.user-details.joined"}}:</b> {{format-table-date this.user.created_at dateOnly=true}}</span>
++                </div>
++                {{#if this.user.timezone}}
++                    <div class="sc-iam-user-line">
++                        <PhIcon @name="globe" @size="16" />
++                        <span>{{this.user.timezone}}</span>
++                    </div>
++                {{/if}}
++            </div>
++            <div class="sc-iam-user-col" data-test-iam-user-access>
++                <h2 class="sc-iam-user-h2">{{t "iam-ui.user-details.access"}}</h2>
++                <div class="sc-iam-user-line">
++                    <PhIcon @name="shield-check" @size="16" />
++                    <span><b>{{t "iam-ui.user-details.roles"}}:</b> {{or this.roleText "—"}}</span>
++                </div>
++                <div class="sc-iam-user-line">
++                    <PhIcon @name="lock-key" @size="16" />
++                    <span><b>{{t "iam-ui.user-details.policies"}}:</b> {{t "iam-ui.user-details.policy-count" count=this.policyCount}}</span>
++                </div>
++            </div>
++            <div class="sc-iam-user-col" data-test-iam-user-contact>
++                <h2 class="sc-iam-user-h2">{{t "iam-ui.user-details.contact"}}</h2>
++                {{#if this.user.phone}}
++                    <div class="sc-iam-user-line">
++                        <PhIcon @name="phone" @size="16" />
++                        <span>{{this.user.phone}}</span>
++                    </div>
++                {{/if}}
++                <div class="sc-iam-user-line">
++                    <PhIcon @name="envelope-simple" @size="16" />
++                    <span>{{or this.user.email "—"}}</span>
++                </div>
++                <div class="sc-iam-user-line">
++                    <PhIcon @name="check-circle" @size="16" />
++                    <span>
++                        {{if this.user.email_verified_at (t "iam-ui.user-details.email-verified") (t "iam-ui.user-details.email-not-verified")}}
++                        ·
++                        {{if this.user.two_factor_enabled (t "iam-ui.user-details.two-fa-on") (t "iam-ui.user-details.two-fa-off")}}
++                    </span>
++                </div>
++            </div>
++        </div>
++
++        <h2 class="sc-iam-user-h2 sc-iam-user-section">{{t "iam-ui.user-details.work-overview"}}</h2>
++        {{#if this.workCards.length}}
++            <div class="sc-iam-user-kpis" data-test-iam-user-kpis>
++                {{#each this.workCards as |card|}}
++                    <div class="sc-iam-user-kpi" data-test-iam-user-kpi={{card.key}}>
++                        <div class="sc-iam-user-kpi-head">
++                            <PhIcon @name={{card.icon}} @size="18" />
++                            <span class="sc-iam-user-kpi-label">{{card.label}}</span>
++                            <div class="sc-seg sc-seg--track" role="group">
++                                {{#each this.periods as |period|}}
++                                    <button type="button" class="sc-seg-btn" aria-pressed={{if (eq this.period period) "true" "false"}} {{on "click" (fn this.setPeriod period)}}>{{t
++                                            (concat "iam-ui.user-details.period-" period)
++                                        }}</button>
++                                {{/each}}
++                            </div>
++                        </div>
++                        <div class="sc-iam-user-kpi-value">
++                            {{card.value}}
++                            {{#if card.hasChange}}
++                                <span class="sc-iam-user-kpi-change {{if card.up 'is-up' 'is-down'}}">{{if card.up "▲" "▼"}} {{card.change}}%</span>
++                            {{/if}}
++                        </div>
++                        <div class="sc-iam-user-kpi-range">{{format-table-date card.from dateOnly=true}} – {{format-table-date card.to dateOnly=true}}</div>
++                    </div>
++                {{/each}}
++            </div>
++        {{else}}
++            <p class="sc-iam-user-muted" data-test-iam-user-no-kpis>{{t "iam-ui.user-details.no-work-data"}}</p>
++        {{/if}}
++
++        <h2 class="sc-iam-user-h2 sc-iam-user-section">{{t "iam-ui.user-details.history"}}</h2>
++        {{#if this.loadActivity.isRunning}}
++            <div class="sc-iam-user-muted"><Spinner @size="sm" /></div>
++        {{else if this.timeline.length}}
++            <ol class="sc-iam-user-timeline" data-test-iam-user-timeline>
++                {{#each this.timeline as |item|}}
++                    <li class="sc-iam-user-event is-{{item.kind}}" data-test-iam-user-event={{item.kind}}>
++                        <span class="sc-iam-user-event-icon"><PhIcon @name={{item.icon}} @size="16" /></span>
++                        <div class="sc-iam-user-event-body">
++                            <div class="sc-iam-user-event-title">
++                                {{item.title}}
++                                <span class="sc-iam-user-event-tag is-{{item.kind}}">{{t (concat "iam-ui.user-details.kinds." item.kind)}}</span>
++                            </div>
++                            {{#if item.detail}}
++                                <div class="sc-iam-user-event-detail">{{item.detail}}</div>
++                            {{/if}}
++                        </div>
++                        <time class="sc-iam-user-event-time">{{format-table-date item.at}}</time>
++                    </li>
++                {{/each}}
++            </ol>
++            {{#if (or this.hasMoreHistory this.showAllHistory)}}
++                <button type="button" class="sc-iam-user-more-link" {{on "click" this.toggleHistory}} data-test-iam-user-history-toggle>
++                    {{if this.showAllHistory (t "iam-ui.user-details.show-less") (t "iam-ui.user-details.show-all-history")}}
++                    <PhIcon @name="arrow-right" @size="14" />
++                </button>
++            {{/if}}
++        {{else}}
++            <p class="sc-iam-user-muted" data-test-iam-user-no-history>{{t "iam-ui.user-details.no-history"}}</p>
++        {{/if}}
++    </section>
++</div>
+\ No newline at end of file
+diff --git a/addon/templates/users.hbs b/addon/templates/users.hbs
+index 2a91aaaa35d0400d3d4683cdb4b2ad7742b94478..9c65da08d7d5d813d37577b0fee28044249cca55 100644
+--- a/addon/templates/users.hbs
++++ b/addon/templates/users.hbs
+@@ -1,15 +1,17 @@
+-<Layout::Section::Header @title={{t "iam.common.user"}} @actionsWrapperClass="flex flex-row items-center space-x-1">
+-    <Layout::Resource::TabularActions
+-        @registry="iam:user:table"
+-        @columns={{this.childController.columns}}
+-        @actionButtons={{this.childController.actionButtons}}
+-        @bulkActions={{this.childController.bulkActions}}
+-        @searchQuery={{this.childController.query}}
+-        @onSearch={{perform this.childController.search}}
+-        @table={{this.childController.table}}
+-        @bulkActionIconOnly={{true}}
+-        @controller={{this.childController}}
+-    />
+-</Layout::Section::Header>
++{{#if this.isListRoute}}
++    <Layout::Section::Header @title={{t "iam.common.user"}} @actionsWrapperClass="flex flex-row items-center space-x-1">
++        <Layout::Resource::TabularActions
++            @registry="iam:user:table"
++            @columns={{this.childController.columns}}
++            @actionButtons={{this.childController.actionButtons}}
++            @bulkActions={{this.childController.bulkActions}}
++            @searchQuery={{this.childController.query}}
++            @onSearch={{perform this.childController.search}}
++            @table={{this.childController.table}}
++            @bulkActionIconOnly={{true}}
++            @controller={{this.childController}}
++        />
++    </Layout::Section::Header>
++{{/if}}
+ 
+ {{outlet}}
+\ No newline at end of file
+diff --git a/addon/utils/user-activity.js b/addon/utils/user-activity.js
+new file mode 100644
+index 0000000000000000000000000000000000000000..e59c7d9118683f6e7e02caf47254e1ba84ec71df
+--- /dev/null
++++ b/addon/utils/user-activity.js
+@@ -0,0 +1,120 @@
++/**
++ * IAM user page (9b-2 iamuser.png): turns activity-log rows into timeline items, from data that exists today.
++ *
++ * What the log holds (checked 6 Dec): changes TO the user account (subject = user; `properties.attributes` lists the
++ * changed fields on a few of them) and model events with NO causer (nobody is recorded as the one who acted). So the
++ * timeline shows the account's own history and, once causers are recorded, the user's own actions; updates that name no
++ * field carry no information and are left out. Logins are not logged: the latest login comes from `user.last_login`.
++ */
++
++/** Fields that change on their own or say nothing to a reader. */
++const NOISE_FIELDS = new Set(['updated_at', 'created_at', 'last_seen_at', 'session_status', 'remember_token', 'password', 'meta']);
++
++/** Roles / access: changes to these are "สิทธิ์" items. */
++const ACCESS_TYPES = ['role', 'policy', 'permission', 'group', 'company_user'];
++const ACCESS_FIELDS = new Set(['role_uuid', 'role_name', 'type', 'status', 'is_admin']);
++
++const baseName = (type) =>
++    String(type ?? '')
++        .split('\\')
++        .pop()
++        .replace(/([a-z])([A-Z])/g, '$1_$2')
++        .toLowerCase();
++
++/** "สก" style initials: first letter of the first two words (Thai or Latin), upper-cased. */
++export function initials(name) {
++    const words = String(name ?? '')
++        .trim()
++        .split(/\s+/)
++        .filter(Boolean);
++    if (!words.length) return '?';
++    const letters = words.slice(0, 2).map((word) => Array.from(word)[0]);
++    return letters.join('').toUpperCase();
++}
++
++export function changedFields(activity) {
++    const attributes = activity?.properties?.attributes;
++    if (!attributes || typeof attributes !== 'object') return [];
++    return Object.keys(attributes).filter((field) => !NOISE_FIELDS.has(field));
++}
++
++/** ออเดอร์ / จ่ายงาน / สิทธิ์ / บัญชี / อื่นๆ */
++export function activityKind(activity) {
++    const subject = baseName(activity?.subject_type);
++    const fields = changedFields(activity);
++    if (subject === 'order') {
++        const status = String(activity?.properties?.attributes?.status ?? '').toLowerCase();
++        return status === 'dispatched' || fields.includes('dispatched_at') ? 'dispatch' : 'order';
++    }
++    if (ACCESS_TYPES.includes(subject)) return 'access';
++    if (subject === 'user') return fields.some((field) => ACCESS_FIELDS.has(field)) ? 'access' : 'account';
++    return 'other';
++}
++
++/** Keep: created / deleted / restored, and updates that name at least one real field. */
++export function isInformative(activity) {
++    const event = String(activity?.event ?? activity?.description ?? '').toLowerCase();
++    if (event !== 'updated') return true;
++    return changedFields(activity).length > 0;
++}
++
++const KIND_ICON = { order: 'package', dispatch: 'paper-plane', access: 'shield-check', account: 'user', other: 'clock-counter-clockwise', login: 'sign-in' };
++
++/**
++ * Timeline items, newest first.
++ *
++ * @param {Array} activities    activity records (subject = the user, or causer = the user)
++ * @param {Object} user         { last_login }
++ * @param {Function} t          intl.t
++ * @param {Number} limit
++ */
++export function timelineItems(activities = [], user = {}, t = (key) => key, limit = 6) {
++    const seen = new Set();
++    const items = (activities ?? [])
++        .filter((activity) => activity && !seen.has(activity.id) && seen.add(activity.id) && isInformative(activity))
++        .map((activity) => {
++            const kind = activityKind(activity);
++            const event = String(activity.event ?? activity.description ?? 'updated').toLowerCase();
++            const subject = baseName(activity.subject_type);
++            const name = activity.subject?.tracking ?? activity.subject?.public_id ?? activity.subject?.name ?? '';
++            const fields = changedFields(activity);
++            const subjectLabel = t(`iam-ui.user-details.subjects.${subject}`, { default: `iam-ui.user-details.subjects.other` });
++            return {
++                key: `activity:${activity.id}`,
++                kind,
++                icon: KIND_ICON[kind],
++                title: t(`iam-ui.user-details.events.${['created', 'deleted', 'restored'].includes(event) ? event : 'updated'}`, { subject: subjectLabel, name }).trim(),
++                detail: fields.length ? t('iam-ui.user-details.changed-fields', { fields: fields.slice(0, 4).join(' · ') }) : null,
++                at: activity.created_at ?? null,
++            };
++        });
++
++    if (user?.last_login) {
++        items.push({ key: 'login:last', kind: 'login', icon: KIND_ICON.login, title: t('iam-ui.user-details.last-login-title'), detail: null, at: user.last_login });
++    }
++
++    const time = (value) => (value ? new Date(value).getTime() || 0 : 0);
++    items.sort((a, b) => time(b.at) - time(a.at));
++    return typeof limit === 'number' ? items.slice(0, limit) : items;
++}
++
++/** Number of the user's own actions (causer = user) of one kind inside [from, to). */
++export function countActions(activities = [], userId, kind, from, to) {
++    return (activities ?? []).filter((activity) => {
++        if (!activity || String(activity.causer_id ?? '') !== String(userId ?? '') || !userId) return false;
++        const at = new Date(activity.created_at).getTime();
++        if (!(at >= from.getTime() && at < to.getTime())) return false;
++        if (kind === 'order-created') return baseName(activity.subject_type) === 'order' && String(activity.event).toLowerCase() === 'created';
++        if (kind === 'dispatch') return activityKind(activity) === 'dispatch';
++        return false;
++    }).length;
++}
++
++/** [from, to) of the current and the previous period ending now. */
++export function periodRanges(period, now = new Date()) {
++    const days = period === 'day' ? 1 : period === 'month' ? 30 : 7;
++    const span = days * 24 * 60 * 60 * 1000;
++    const to = new Date(now.getTime());
++    const from = new Date(to.getTime() - span);
++    return { current: [from, to], previous: [new Date(from.getTime() - span), from] };
++}
