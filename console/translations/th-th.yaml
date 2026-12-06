@@ -1660,6 +1660,8 @@ developers:
       dashboard:
         name: Dashboard นักพัฒนา
         period: 30 วัน
+        vs-previous: "{delta}% เทียบช่วงก่อน"
+        no-comparison: ยังไม่มีข้อมูลเปรียบเทียบ
         empty: ไม่มีข้อมูล
         kpi:
           api-requests: คำขอ API

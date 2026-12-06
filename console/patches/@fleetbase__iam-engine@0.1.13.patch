@@ -127,6 +127,81 @@ index cc534e9eaff3a22d94ebbcf141efc3423f9f5e19..45b25a503afff2e879a949f5fda0485f
      </div>
      <div class="iam-row-list mt-3">
          {{#each data.buckets as |bucket|}}
+diff --git a/addon/components/widget/iam-kpi-tile.hbs b/addon/components/widget/iam-kpi-tile.hbs
+index e0fbc77f77fe2800ca09d64958b3dfe5aa4b275a..9e1e97aab943aa1adbfda4ebac78e0c50abd7338 100644
+--- a/addon/components/widget/iam-kpi-tile.hbs
++++ b/addon/components/widget/iam-kpi-tile.hbs
+@@ -1,21 +1,16 @@
+-<div class="iam-dashboard-widget iam-kpi-tile {{this.accentClass}} flex h-full min-h-0 flex-col justify-between overflow-hidden rounded-md border shadow-sm p-3" ...attributes>
+-    <div class="flex items-start justify-between gap-3">
+-        <div class="min-w-0">
+-            <div class="iam-kpi-title">{{@title}}</div>
+-            {{#if this.error}}
+-                <div class="mt-2 truncate text-xs font-semibold text-rose-600 dark:text-rose-300">{{this.error}}</div>
+-            {{else if this.load.isRunning}}
+-                <div class="mt-3"><Spinner /></div>
+-            {{else}}
+-                <div class="iam-kpi-value mt-2 truncate">{{this.value}}</div>
+-            {{/if}}
+-        </div>
+-        <div class="iam-kpi-icon">
+-            <FaIcon @icon={{@icon}} @prefix={{or @iconPrefix "fas"}} />
+-        </div>
++{{! 9b.4 kpis.png: plain surface card, label (no caps) + icon tile coloured by meaning, plain 24px number, one muted line.
++    No tinted/gradient background and no "Current" pill. }}
++<div class="iam-dashboard-widget iam-kpi-tile sc-kpi-card relative flex h-full min-h-0 flex-col overflow-hidden rounded-md p-3" data-test-iam-kpi-tile={{@metric}} ...attributes>
++    <div class="flex min-w-0 items-start pr-10">
++        <span class="sc-widget-label truncate">{{@title}}</span>
++        <span class="sc-icon-tile absolute right-3 top-3 sc-icon-tile--{{this.tone}}" data-test-iam-kpi-tone={{this.tone}}><FaIcon @icon={{@icon}} @prefix={{or @iconPrefix "fas"}} /></span>
+     </div>
+-
+-    <div class="iam-kpi-footer">
+-        <span class="truncate">{{this.footnote}}</span>
+-    </div>
+-</div>
++    {{#if this.error}}
++        <div class="sc-widget-sub mt-2 truncate">{{this.error}}</div>
++    {{else if this.load.isRunning}}
++        <div class="mt-2"><Spinner /></div>
++    {{else}}
++        <div class="sc-kpi-value mt-2 shrink-0 truncate text-2xl font-bold leading-none tabular-nums" data-sc-tooltip-overflow>{{this.value}}</div>
++        <div class="sc-widget-sub mt-auto shrink-0 truncate pt-1">{{this.footnote}}</div>
++    {{/if}}
++</div>
+\ No newline at end of file
+diff --git a/addon/components/widget/iam-kpi-tile.js b/addon/components/widget/iam-kpi-tile.js
+index 3bcc4d604e101d1895967b2fb55f75311736efd3..95c231e6747de1b9da38dcaba91babd4e6945471 100644
+--- a/addon/components/widget/iam-kpi-tile.js
++++ b/addon/components/widget/iam-kpi-tile.js
+@@ -3,6 +3,11 @@ import { tracked } from '@glimmer/tracking';
+ import { inject as service } from '@ember/service';
+ import { task } from 'ember-concurrency';
+ 
++/** Counts that need attention when above zero. */
++const WARNING_METRICS = ['dormant_users', 'pending_invites'];
++/** Counts of switched-off things: never a highlight colour. */
++const CLOSED_METRICS = ['inactive_users'];
++
+ export default class WidgetIamKpiTileComponent extends Component {
+     @service fetch;
+ 
+@@ -38,6 +43,16 @@ export default class WidgetIamKpiTileComponent extends Component {
+         return this.args.footnote ?? this.metric.format ?? 'Current';
+     }
+ 
++    /** Icon tone by meaning (9b.4): empty / unavailable / disabled = closed, a non-zero warning count = pending, else accent. */
++    get tone() {
++        const unavailable = this.metric.format === 'unavailable' || this.metric.available === false;
++        const value = Number(this.metric.value ?? 0);
++        if (unavailable || !value) return 'closed';
++        if (WARNING_METRICS.includes(this.args.metric)) return 'pending';
++        if (CLOSED_METRICS.includes(this.args.metric)) return 'closed';
++        return 'accent';
++    }
++
+     get accentClass() {
+         return `iam-kpi-accent-${this.args.accent ?? 'blue'}`;
+     }
 diff --git a/addon/components/widget/identity-health.hbs b/addon/components/widget/identity-health.hbs
 index 8218c1131ca552b267610a685ea2314e10eb539f..b94e40842b71317a474c49f7d5df028b45d6ff22 100644
 --- a/addon/components/widget/identity-health.hbs

@@ -51,6 +51,110 @@ index e3dde0151b7350ddd099df4c1e33ece6c7b0084e..ea33d10b7ac5bfdab3743ad2a75f5793
                  {
                      label: this.intl.t('developers.component.webhook.attempts.copy-event-id'),
                      fn: this.copyEventIdToClipboard,
+diff --git a/addon/components/widget/developers-kpi-tile.hbs b/addon/components/widget/developers-kpi-tile.hbs
+index b77d8fd716ee9a37d068fd0ef30b02846c849fea..a9b94216e3268249de33cf1d85e591773ceb5d1b 100644
+--- a/addon/components/widget/developers-kpi-tile.hbs
++++ b/addon/components/widget/developers-kpi-tile.hbs
+@@ -1,24 +1,29 @@
+-<div class="developers-dashboard-widget developers-kpi-tile {{this.accentClass}} h-full rounded-md border shadow-sm overflow-hidden" ...attributes>
+-    <div class="flex h-full flex-col justify-between p-3">
+-        <div class="flex items-start justify-between gap-2">
+-            <div class="min-w-0">
+-                <div class="developers-kpi-label truncate">{{this.title}}</div>
+-                {{#if this.error}}
+-                    <div class="mt-2 text-xs font-semibold text-rose-600 dark:text-rose-300 truncate">{{this.error}}</div>
+-                {{else if this.load.isRunning}}
+-                    <div class="mt-3"><Spinner /></div>
+-                {{else}}
+-                    <div class="developers-kpi-value mt-2 truncate">{{this.value}}</div>
+-                {{/if}}
+-            </div>
+-            <button type="button" class="developers-kpi-icon flex items-center justify-center rounded-md" {{on "click" this.refresh}} title={{t "developers.common.reload"}}>
+-                <FaIcon @icon={{@icon}} @prefix={{or @iconPrefix "fas"}} class={{if this.load.isRunning "animate-spin"}} />
+-            </button>
+-        </div>
+-
+-        <div class="mt-3 flex items-center justify-between gap-2 text-[11px]">
+-            <span class="text-gray-500 dark:text-gray-400 truncate">{{or @footnote (t "developers.component.widget.dashboard.period")}}</span>
+-            <Badge @status={{this.deltaStatus}} @text={{this.deltaText}} @hideIcon={{true}} @disableHumanize={{true}} @wrapperClass="developers-kpi-delta text-[10px] px-2 py-0.5 font-bold" />
+-        </div>
++{{! 9b.4 kpis.png: plain surface card, label (no caps) + icon tile coloured by meaning, plain 24px number, then the
++    comparison line (▲/▼ x% เทียบช่วงก่อน only with previous-period data, else a muted "no comparison yet"). No tint,
++    no "Current" pill. }}
++<div class="developers-dashboard-widget developers-kpi-tile sc-kpi-card relative flex h-full flex-col overflow-hidden rounded-md p-3" data-test-developers-kpi-tile={{@metric}} ...attributes>
++    <div class="flex min-w-0 items-start pr-10">
++        <span class="sc-widget-label truncate">{{this.title}}</span>
++        <span class="sc-icon-tile absolute right-3 top-3 sc-icon-tile--{{this.tone}}" data-test-developers-kpi-tone={{this.tone}}><FaIcon
++                @icon={{@icon}}
++                @prefix={{or @iconPrefix "fas"}}
++            /></span>
+     </div>
+-</div>
++    {{#if this.error}}
++        <div class="sc-widget-sub mt-2 truncate">{{this.error}}</div>
++    {{else if this.load.isRunning}}
++        <div class="mt-2"><Spinner /></div>
++    {{else}}
++        <div class="sc-kpi-value mt-2 shrink-0 truncate text-2xl font-bold leading-none tabular-nums" data-sc-tooltip-overflow>{{this.value}}</div>
++        <div class="sc-widget-sub mt-auto shrink-0 truncate pt-1">
++            {{#if this.hasDelta}}
++                <span class={{if this.deltaGood "sc-text-complete" "sc-text-over"}}>{{if this.deltaUp "▲" "▼"}}
++                    {{t "developers.component.widget.dashboard.vs-previous" delta=this.deltaAbs}}</span>
++            {{else}}
++                {{t "developers.component.widget.dashboard.no-comparison"}}
++            {{/if}}
++            ·
++            {{or @footnote (t "developers.component.widget.dashboard.period")}}
++        </div>
++    {{/if}}
++</div>
+\ No newline at end of file
+diff --git a/addon/components/widget/developers-kpi-tile.js b/addon/components/widget/developers-kpi-tile.js
+index 1e6628b46f8edbb05c1ed97826f51ada773d8452..bcfb27191f765c7d6ff110d1af8aba34018d381a 100644
+--- a/addon/components/widget/developers-kpi-tile.js
++++ b/addon/components/widget/developers-kpi-tile.js
+@@ -4,6 +4,9 @@ import { inject as service } from '@ember/service';
+ import { action } from '@ember/object';
+ import { task } from 'ember-concurrency';
+ 
++/** Counts where anything above zero is a problem. */
++const PROBLEM_METRICS = ['api_error_rate', 'webhook_failures'];
++
+ export default class WidgetDevelopersKpiTileComponent extends Component {
+     @service fetch;
+ 
+@@ -60,6 +63,31 @@ export default class WidgetDevelopersKpiTileComponent extends Component {
+         return isGood ? 'success' : 'danger';
+     }
+ 
++    get hasDelta() {
++        return typeof this.metric.delta_percent === 'number';
++    }
++
++    get deltaUp() {
++        return this.metric.delta_percent >= 0;
++    }
++
++    get deltaAbs() {
++        return Math.abs(this.metric.delta_percent ?? 0);
++    }
++
++    /** Up is good unless the metric is inverse (errors, latency). */
++    get deltaGood() {
++        return this.metric.inverse ? !this.deltaUp : this.deltaUp;
++    }
++
++    /** Icon tone by meaning (9b.4): zero = closed, a non-zero problem count (errors, failures) = over, else accent. */
++    get tone() {
++        const value = Number(this.metric.value ?? 0);
++        if (!value) return 'closed';
++        if (PROBLEM_METRICS.includes(this.args.metric)) return 'over';
++        return 'accent';
++    }
++
+     get accentClass() {
+         return `developers-kpi-accent-${this.args.accent ?? 'blue'}`;
+     }
 diff --git a/addon/components/widget/endpoint-health.hbs b/addon/components/widget/endpoint-health.hbs
 index 4db9ccd11c6acec1b5692ac6f77a7181d654e8bd..61cc3339d6f1a99b0786cc5e1eac4d94f2b2a07a 100644
 --- a/addon/components/widget/endpoint-health.hbs
@@ -64,6 +168,22 @@ index 4db9ccd11c6acec1b5692ac6f77a7181d654e8bd..61cc3339d6f1a99b0786cc5e1eac4d94
                      </div>
                      <div class="developers-list-metric {{this.statusClass item}}">{{item.success_rate}}%</div>
                  </div>
+diff --git a/addon/components/widget/kpi-webhook-failures.hbs b/addon/components/widget/kpi-webhook-failures.hbs
+index 816a4b2056211bfcdbb7bcf5ade62a8d09cb2519..b7f5c66bb597b891c2f0d16e8c88a4a6b25f7d6c 100644
+--- a/addon/components/widget/kpi-webhook-failures.hbs
++++ b/addon/components/widget/kpi-webhook-failures.hbs
+@@ -1 +1 @@
+-<Widget::DevelopersKpiTile @metric="webhook_failures" @title={{t "developers.component.widget.dashboard.kpi.webhook-failures"}} @icon="webhook" @accent="rose" />
++<Widget::DevelopersKpiTile @metric="webhook_failures" @title={{t "developers.component.widget.dashboard.kpi.webhook-failures"}} @icon="circle-xmark" @accent="rose" />
+\ No newline at end of file
+diff --git a/addon/components/widget/kpi-webhook-success.hbs b/addon/components/widget/kpi-webhook-success.hbs
+index ec8c4275a4037b5d54a79f7049f0c6454299503c..d6be5a54212e82f0457165d8afb4ae2395a1f258 100644
+--- a/addon/components/widget/kpi-webhook-success.hbs
++++ b/addon/components/widget/kpi-webhook-success.hbs
+@@ -1 +1 @@
+-<Widget::DevelopersKpiTile @metric="webhook_success_rate" @title={{t "developers.component.widget.dashboard.kpi.webhook-success"}} @icon="webhook" @accent="emerald" />
++<Widget::DevelopersKpiTile @metric="webhook_success_rate" @title={{t "developers.component.widget.dashboard.kpi.webhook-success"}} @icon="circle-check" @accent="emerald" />
+\ No newline at end of file
 diff --git a/addon/components/widget/quick-resources.js b/addon/components/widget/quick-resources.js
 index 6d75b8bfe5571f22f3a6c6588ddb49e7c96c831c..6b3267aee7101d7fd0447fb3fb0a6a123524ce8f 100644
 --- a/addon/components/widget/quick-resources.js
@@ -157,6 +277,28 @@ index b4a16cc07fb0ffbd09f8cf011494b5075bbec19c..1deec94106b04a7df36c585e5a5fdced
                  icon: 'calendar-day',
                  route: 'console.developers.events',
                  permission: 'developers list event',
+diff --git a/addon/styles/dev-engine.css b/addon/styles/dev-engine.css
+index 4a665992b19fd79c55ff826fed2a220d11a92384..456446c76c367feeadbd80a81ca07b9245298b32 100644
+--- a/addon/styles/dev-engine.css
++++ b/addon/styles/dev-engine.css
+@@ -281,7 +281,7 @@ body[data-theme='dark'] .developers-kpi-value {
+     min-width: 0;
+     align-items: center;
+     gap: 0.65rem;
+-    border-radius: 0.375rem;
++    border-radius: var(--radius, 4px);
+     padding: 0.5rem;
+ }
+ 
+@@ -342,7 +342,7 @@ body[data-theme='dark'] .developers-list-title {
+     flex: 0 0 1.75rem;
+     align-items: center;
+     justify-content: center;
+-    border-radius: 0.375rem;
++    border-radius: var(--radius, 4px);
+     background-color: #eff6ff;
+     color: #2563eb;
+     font-size: 0.75rem;
 diff --git a/addon/templates/api-keys/index.hbs b/addon/templates/api-keys/index.hbs
 index 0099311f7e838e8be79b74f491338f6fbe93a669..b899ead23d4c2f1e2cba462ca4edfc4f80ce2740 100644
 --- a/addon/templates/api-keys/index.hbs
@@ -181,25 +323,16 @@ index c4cc71f88ff19dceb285c139631abfb763c08ec8..6fd37ac336d237099f054f20231528ae
  </EmberWormhole>
  
  <Layout::Section::Container>
-diff --git a/addon/styles/dev-engine.css b/addon/styles/dev-engine.css
-index 4a665992b19fd79c55ff826fed2a220d11a92384..456446c76c367feeadbd80a81ca07b9245298b32 100644
---- a/addon/styles/dev-engine.css
-+++ b/addon/styles/dev-engine.css
-@@ -281,7 +281,7 @@ body[data-theme='dark'] .developers-kpi-value {
-     min-width: 0;
-     align-items: center;
-     gap: 0.65rem;
--    border-radius: 0.375rem;
-+    border-radius: var(--radius, 4px);
-     padding: 0.5rem;
- }
- 
-@@ -342,7 +342,7 @@ body[data-theme='dark'] .developers-list-title {
-     flex: 0 0 1.75rem;
-     align-items: center;
-     justify-content: center;
--    border-radius: 0.375rem;
-+    border-radius: var(--radius, 4px);
-     background-color: #eff6ff;
-     color: #2563eb;
-     font-size: 0.75rem;
+diff --git a/translations/en-us.yaml b/translations/en-us.yaml
+index 602725557c38d21e4e5d87979e0a9206e4e7627e..b81c2c0b583954352ad4d937c42900fa1fea44c4 100644
+--- a/translations/en-us.yaml
++++ b/translations/en-us.yaml
+@@ -141,6 +141,8 @@ developers:
+       dashboard:
+         name: Developers Dashboard
+         period: 30d
++        vs-previous: "{delta}% vs previous period"
++        no-comparison: No comparison data yet
+         empty: No data available
+         kpi:
+           api-requests: API Requests
