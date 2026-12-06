@@ -16,7 +16,7 @@ patchedDependencies:
   '@fleetbase/iam-engine@0.1.13': 5ac72baa343a1266f2990c07f2e7c5bb7d51144c9cf8d40017a13263de9a2e61
   '@fleetbase/registry-bridge-engine@0.2.0': 31cddea45ea91c60c6e905310ca186955579721f7c11f81da6bcd48a74a64e81
   '@fleetbase/storefront-engine@0.5.0': a94088e5a3dab0c8746ca831309902611c6f6b0b789d5b7309184402c7a46bdf
-  '@fleetbase/valhalla-engine@0.1.0': 7a7a34f2c3f569b2a841d87ba52519029f05d508bff95c62f1262b43521d9fd4
+  '@fleetbase/valhalla-engine@0.1.0': 3ad8e5f9cf75ce87edb336cea422b6b667a715bca0a55ac20b760f48d8439b9c
   '@fortawesome/ember-fontawesome@2.0.0': 5c66fa29b60dd34deb983f1e28e3ac7a72bd16764e0a572e956342de00adb4f6
   ember-responsive@5.0.0: 9e0f6a15241b33c17d5b8e61b367da44af3b1e3679d82fdcabba5147a6585cdf
 
@@ -47,7 +47,7 @@ importers:
         version: 0.2.4(patch_hash=32453af0b0a643ef0ea0bb71bef3a65d939bd3b5bf803f34431d5c5332331e36)(@ember/string@3.1.1)(@ember/test-helpers@3.3.1(@babel/core@7.29.7)(ember-source@5.4.1(@babel/core@7.29.7)(@glimmer/component@1.1.2(@babel/core@7.29.7))(rsvp@4.8.5)(webpack@5.109.2(postcss@8.5.26)))(webpack@5.109.2(postcss@8.5.26)))(ember-resolver@11.0.1(ember-source@5.4.1(@babel/core@7.29.7)(@glimmer/component@1.1.2(@babel/core@7.29.7))(rsvp@4.8.5)(webpack@5.109.2(postcss@8.5.26))))(ember-source@5.4.1(@babel/core@7.29.7)(@glimmer/component@1.1.2(@babel/core@7.29.7))(rsvp@4.8.5)(webpack@5.109.2(postcss@8.5.26)))(eslint@8.57.1)(webpack@5.109.2(postcss@8.5.26))
       '@fleetbase/fleetops-engine':
         specifier: github:WNut007/fleetops#feat/thai-labels
-        version: https://codeload.github.com/WNut007/fleetops/tar.gz/bd0f4f6cb656656f7f856f06c7ee76d8d1c2e49b(bffd95f1ee8fa5c6dc085f568b2e0221)
+        version: https://codeload.github.com/WNut007/fleetops/tar.gz/454e4049e9f5972df544e064244e61fed5ef06df(bffd95f1ee8fa5c6dc085f568b2e0221)
       '@fleetbase/iam-engine':
         specifier: ^0.1.13
         version: 0.1.13(patch_hash=5ac72baa343a1266f2990c07f2e7c5bb7d51144c9cf8d40017a13263de9a2e61)(bffd95f1ee8fa5c6dc085f568b2e0221)
@@ -56,7 +56,7 @@ importers:
         version: 3.2.17
       '@fleetbase/ledger-engine':
         specifier: github:WNut007/ledger#feat/thai-labels
-        version: https://codeload.github.com/WNut007/ledger/tar.gz/07add7760959cd1ddab4c1e5ac4908c9401f9f42(bffd95f1ee8fa5c6dc085f568b2e0221)
+        version: https://codeload.github.com/WNut007/ledger/tar.gz/842c85891ff8af2a3a0b58ff8b98595d0235bd25(bffd95f1ee8fa5c6dc085f568b2e0221)
       '@fleetbase/registry-bridge-engine':
         specifier: ^0.2.0
         version: 0.2.0(patch_hash=31cddea45ea91c60c6e905310ca186955579721f7c11f81da6bcd48a74a64e81)(bffd95f1ee8fa5c6dc085f568b2e0221)
@@ -65,7 +65,7 @@ importers:
         version: 0.5.0(patch_hash=a94088e5a3dab0c8746ca831309902611c6f6b0b789d5b7309184402c7a46bdf)(bffd95f1ee8fa5c6dc085f568b2e0221)
       '@fleetbase/valhalla-engine':
         specifier: ^0.1.0
-        version: 0.1.0(patch_hash=7a7a34f2c3f569b2a841d87ba52519029f05d508bff95c62f1262b43521d9fd4)(bffd95f1ee8fa5c6dc085f568b2e0221)
+        version: 0.1.0(patch_hash=3ad8e5f9cf75ce87edb336cea422b6b667a715bca0a55ac20b760f48d8439b9c)(bffd95f1ee8fa5c6dc085f568b2e0221)
       '@fleetbase/vroom-engine':
         specifier: ^0.1.0
         version: 0.1.0(bffd95f1ee8fa5c6dc085f568b2e0221)
@@ -1598,8 +1598,8 @@ packages:
     resolution: {integrity: sha512-9kW9/mfHLnWFq93//AHQHxHasx/zxe4zLQxPGnyC9L3JKzTNauRGiXzqJJReQS6q5W+cRM+/MvE8sOQvFqOavw==}
     engines: {node: '>= 18'}
 
-  '@fleetbase/fleetops-engine@https://codeload.github.com/WNut007/fleetops/tar.gz/bd0f4f6cb656656f7f856f06c7ee76d8d1c2e49b':
-    resolution: {gitHosted: true, integrity: sha512-grIlCpvs5//lRlldArT5B85ncdClV+Kin/dQuQ4t8wMBpLiTlbTxexSS28HgSW+JuCxCGQWd9/rJiql9TpvePA==, tarball: https://codeload.github.com/WNut007/fleetops/tar.gz/bd0f4f6cb656656f7f856f06c7ee76d8d1c2e49b}
+  '@fleetbase/fleetops-engine@https://codeload.github.com/WNut007/fleetops/tar.gz/454e4049e9f5972df544e064244e61fed5ef06df':
+    resolution: {gitHosted: true, integrity: sha512-NBuF6fpFhmH84gqeIIWyf/oa0qjioscHxOYk8C4n3WlMcZJ0dCMBrFmO+Zu8+NUxuv2Wmv1cfzKZuW3RoxMy9g==, tarball: https://codeload.github.com/WNut007/fleetops/tar.gz/454e4049e9f5972df544e064244e61fed5ef06df}
     version: 0.7.1
     engines: {node: '>= 18'}
     peerDependencies:
@@ -1618,8 +1618,8 @@ packages:
   '@fleetbase/leaflet-routing-machine@3.2.17':
     resolution: {integrity: sha512-2S/XLPzf25ZKV7cFJwfeu4voYQboF9JiDfpRUTrif4XCfgdrQ2Zim7O5iTpoNv2l8Ne8D+Ed7BGJsKWjJFLcsw==}
 
-  '@fleetbase/ledger-engine@https://codeload.github.com/WNut007/ledger/tar.gz/07add7760959cd1ddab4c1e5ac4908c9401f9f42':
-    resolution: {gitHosted: true, integrity: sha512-m7TM4WktXsk8useHCbqDBhItIhoyA3rPcMLondY8K8T2sIq4DZ//ehzj4GMdMlH4o5j+H1w2tdgN4OIobZNKkw==, tarball: https://codeload.github.com/WNut007/ledger/tar.gz/07add7760959cd1ddab4c1e5ac4908c9401f9f42}
+  '@fleetbase/ledger-engine@https://codeload.github.com/WNut007/ledger/tar.gz/842c85891ff8af2a3a0b58ff8b98595d0235bd25':
+    resolution: {gitHosted: true, integrity: sha512-UIzvKqFsHuVq6Q/129UzTYoaXPwqjhzDW/pQYKQssOwLw6hfUfgbpnWWTtz6+i8W8f9dc/JWbQjdH9SwT1An+A==, tarball: https://codeload.github.com/WNut007/ledger/tar.gz/842c85891ff8af2a3a0b58ff8b98595d0235bd25}
     version: 0.1.0
     engines: {node: '>= 18'}
     peerDependencies:
@@ -11273,7 +11273,7 @@ snapshots:
       - utf-8-validate
       - webpack
 
-  '@fleetbase/fleetops-engine@https://codeload.github.com/WNut007/fleetops/tar.gz/bd0f4f6cb656656f7f856f06c7ee76d8d1c2e49b(bffd95f1ee8fa5c6dc085f568b2e0221)':
+  '@fleetbase/fleetops-engine@https://codeload.github.com/WNut007/fleetops/tar.gz/454e4049e9f5972df544e064244e61fed5ef06df(bffd95f1ee8fa5c6dc085f568b2e0221)':
     dependencies:
       '@babel/core': 7.29.7
       '@fleetbase/ember-core': 0.3.27(patch_hash=9200bdb153941f97f77e4f1e16beb0999b8302411ce9e3d5c53a7512c3d227fd)(@ember/string@3.1.1)(@ember/test-helpers@3.3.1(@babel/core@7.29.7)(ember-source@5.4.1(@babel/core@7.29.7)(@glimmer/component@1.1.2(@babel/core@7.29.7))(rsvp@4.8.5)(webpack@5.109.2(postcss@8.5.26)))(webpack@5.109.2(postcss@8.5.26)))(ember-resolver@11.0.1(ember-source@5.4.1(@babel/core@7.29.7)(@glimmer/component@1.1.2(@babel/core@7.29.7))(rsvp@4.8.5)(webpack@5.109.2(postcss@8.5.26))))(ember-source@5.4.1(@babel/core@7.29.7)(@glimmer/component@1.1.2(@babel/core@7.29.7))(rsvp@4.8.5)(webpack@5.109.2(postcss@8.5.26)))(eslint@8.57.1)(webpack@5.109.2(postcss@8.5.26))
@@ -11410,7 +11410,7 @@ snapshots:
       '@mapbox/polyline': 0.2.0
       osrm-text-instructions: 0.13.4
 
-  '@fleetbase/ledger-engine@https://codeload.github.com/WNut007/ledger/tar.gz/07add7760959cd1ddab4c1e5ac4908c9401f9f42(bffd95f1ee8fa5c6dc085f568b2e0221)':
+  '@fleetbase/ledger-engine@https://codeload.github.com/WNut007/ledger/tar.gz/842c85891ff8af2a3a0b58ff8b98595d0235bd25(bffd95f1ee8fa5c6dc085f568b2e0221)':
     dependencies:
       '@babel/core': 7.29.7
       '@fleetbase/ember-core': 0.3.27(patch_hash=9200bdb153941f97f77e4f1e16beb0999b8302411ce9e3d5c53a7512c3d227fd)(@ember/string@3.1.1)(@ember/test-helpers@3.3.1(@babel/core@7.29.7)(ember-source@5.4.1(@babel/core@7.29.7)(@glimmer/component@1.1.2(@babel/core@7.29.7))(rsvp@4.8.5)(webpack@5.109.2(postcss@8.5.26)))(webpack@5.109.2(postcss@8.5.26)))(ember-resolver@11.0.1(ember-source@5.4.1(@babel/core@7.29.7)(@glimmer/component@1.1.2(@babel/core@7.29.7))(rsvp@4.8.5)(webpack@5.109.2(postcss@8.5.26))))(ember-source@5.4.1(@babel/core@7.29.7)(@glimmer/component@1.1.2(@babel/core@7.29.7))(rsvp@4.8.5)(webpack@5.109.2(postcss@8.5.26)))(eslint@8.57.1)(webpack@5.109.2(postcss@8.5.26))
@@ -11568,7 +11568,7 @@ snapshots:
       - webpack-command
       - yaml
 
-  '@fleetbase/valhalla-engine@0.1.0(patch_hash=7a7a34f2c3f569b2a841d87ba52519029f05d508bff95c62f1262b43521d9fd4)(bffd95f1ee8fa5c6dc085f568b2e0221)':
+  '@fleetbase/valhalla-engine@0.1.0(patch_hash=3ad8e5f9cf75ce87edb336cea422b6b667a715bca0a55ac20b760f48d8439b9c)(bffd95f1ee8fa5c6dc085f568b2e0221)':
     dependencies:
       '@babel/core': 7.29.7
       '@fleetbase/ember-core': 0.3.27(patch_hash=9200bdb153941f97f77e4f1e16beb0999b8302411ce9e3d5c53a7512c3d227fd)(@ember/string@3.1.1)(@ember/test-helpers@3.3.1(@babel/core@7.29.7)(ember-source@5.4.1(@babel/core@7.29.7)(@glimmer/component@1.1.2(@babel/core@7.29.7))(rsvp@4.8.5)(webpack@5.109.2(postcss@8.5.26)))(webpack@5.109.2(postcss@8.5.26)))(ember-resolver@11.0.1(ember-source@5.4.1(@babel/core@7.29.7)(@glimmer/component@1.1.2(@babel/core@7.29.7))(rsvp@4.8.5)(webpack@5.109.2(postcss@8.5.26))))(ember-source@5.4.1(@babel/core@7.29.7)(@glimmer/component@1.1.2(@babel/core@7.29.7))(rsvp@4.8.5)(webpack@5.109.2(postcss@8.5.26)))(eslint@8.57.1)(webpack@5.109.2(postcss@8.5.26))

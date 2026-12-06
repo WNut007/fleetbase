@@ -792,6 +792,7 @@ console:
     config:
       database:
         title: Database Configuration
+        server-managed: "The database connection is set in the server environment (DB_* variables) and cannot be changed from the console."
       filesystem:
         title: Filesystem Configuration
       oauth:

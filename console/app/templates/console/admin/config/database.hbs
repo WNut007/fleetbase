@@ -4,7 +4,9 @@
 <Layout::Section::Body class="overflow-y-scroll h-full">
     <div class="container mx-auto h-screen">
         <div class="max-w-3xl my-10 mx-auto space-y-6">
-            <Configure::Database />
+            {{! Part 10: rendered <Configure::Database />, a component that does not exist (the page crashed). The
+                database connection is environment-only, so the page says so instead. }}
+            <p class="text-sm text-gray-600 dark:text-gray-300" data-test-admin-database-server-managed>{{t "console.admin.config.database.server-managed"}}</p>
         </div>
     </div>
     <Spacer @height="300px" />

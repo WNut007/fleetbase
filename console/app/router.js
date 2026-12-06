@@ -60,6 +60,7 @@ Router.map(function () {
             this.route('branding');
             this.route('two-fa-settings');
             this.route('oauth-settings');
+            this.route('oauth-apps'); // Part 10: the admin menu links here; route file, template and component existed but the route was never registered
             this.route('platform-api-token');
             this.route('api-consumers');
             this.route('rate-limits');

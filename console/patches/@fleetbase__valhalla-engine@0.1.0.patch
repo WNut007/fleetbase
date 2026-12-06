@@ -1,12 +1,74 @@
+diff --git a/addon/instance-initializers/register-valhalla-routing-control.js b/addon/instance-initializers/register-valhalla-routing-control.js
+index 1d0be40901b4f6b42c575ad7b8d8f34bb706d390..7671fd7b0f2be79310399099e09bf701105dc6c0 100644
+--- a/addon/instance-initializers/register-valhalla-routing-control.js
++++ b/addon/instance-initializers/register-valhalla-routing-control.js
+@@ -1,20 +1,44 @@
+-import { RoutingControl } from '@fleetbase/fleetops-engine/services/leaflet-routing-control';
++// Part 10: this used to `import { RoutingControl } from '@fleetbase/fleetops-engine/services/leaflet-routing-control'`.
++// Fleet-Ops is a lazy engine: opening /valhalla before Fleet-Ops has loaded threw "Could not find module" and the page
++// never rendered. The control is now registered once Fleet-Ops has loaded, with the class resolved at that moment.
++const FLEETOPS = '@fleetbase/fleetops-engine';
++const ROUTING_CONTROL_MODULE = `${FLEETOPS}/services/leaflet-routing-control`;
++
++function resolveRoutingControl() {
++    const loader = window.require;
++    if (typeof loader?.has === 'function' && !loader.has(ROUTING_CONTROL_MODULE)) {
++        return null;
++    }
++    try {
++        return loader(ROUTING_CONTROL_MODULE).RoutingControl ?? null;
++    } catch {
++        return null;
++    }
++}
++
++export function registerValhallaRoutingControl(app) {
++    const L = window.L ?? {};
++    const RoutingControl = resolveRoutingControl();
++    const leafletRoutingControl = app?.lookup('service:leaflet-routing-control');
++    if (!RoutingControl || !leafletRoutingControl || !L.Routing?.Valhalla) {
++        return false;
++    }
++
++    leafletRoutingControl.register(
++        'valhalla',
++        new RoutingControl({
++            name: 'Valhalla',
++            router: new L.Routing.Valhalla(),
++            formatter: new L.Routing.Valhalla.Formatter(),
++        })
++    );
++    return true;
++}
+ 
+-const L = window.L ?? {};
+ export function initialize(owner) {
+     const universe = owner.lookup('service:universe');
+     const app = universe.getApplicationInstance();
+-    const leafletRoutingControl = app.lookup('service:leaflet-routing-control');
+-    if (leafletRoutingControl) {
+-        leafletRoutingControl.register(
+-            'valhalla',
+-            new RoutingControl({
+-                name: 'Valhalla',
+-                router: new L.Routing.Valhalla(),
+-                formatter: new L.Routing.Valhalla.Formatter(),
+-            })
+-        );
+-    }
++    universe.whenEngineLoaded(FLEETOPS, () => registerValhallaRoutingControl(app));
+ }
+ 
+ export default {
 diff --git a/addon/services/valhalla-routing.js b/addon/services/valhalla-routing.js
-index a7afe73567a4fc4c08a4425d91cc618b194911d3..974762654376a0a4a2978c37f87ab4cf36f3eeaf 100644
+index a7afe73567a4fc4c08a4425d91cc618b194911d3..7e7e1e806b3ec9e30e2e5b1343e5e6e8ef6d04a3 100644
 --- a/addon/services/valhalla-routing.js
 +++ b/addon/services/valhalla-routing.js
 @@ -3,6 +3,7 @@ import Routing from '@fleetbase/leaflet-routing-machine';
  import corslite from '@fleetbase/ember-core/utils/corslite';
  import polyline from '@fleetbase/ember-core/utils/polyline';
  import { later, cancel } from '@ember/runloop';
-+import { toMeters } from './valhalla';
++import { toMeters } from '../utils/to-meters';
  
  const L = window.L ?? {};
  export default class ValhallaRoutingService extends Service {
@@ -21,15 +83,40 @@ index a7afe73567a4fc4c08a4425d91cc618b194911d3..974762654376a0a4a2978c37f87ab4cf
                  };
              },
 diff --git a/addon/services/valhalla.js b/addon/services/valhalla.js
-index 8626ca972cf43bfa5939fec32366aa3e947a82b8..e917bbe7917926ba2da8c7d9215672c1aec69375 100644
+index 8626ca972cf43bfa5939fec32366aa3e947a82b8..beb4f041f8401370e677c386f41e403ebfc23287 100644
 --- a/addon/services/valhalla.js
 +++ b/addon/services/valhalla.js
-@@ -3,6 +3,20 @@ import { isArray } from '@ember/array';
+@@ -3,6 +3,10 @@ import { isArray } from '@ember/array';
  import { debug } from '@ember/debug';
  import polyline from '@fleetbase/ember-core/utils/polyline';
  
++import { toMeters } from '../utils/to-meters';
++
++export { toMeters };
++
+ export default class ValhallaService extends RouteOptimizationInterfaceService {
+     name = 'Valhalla';
+ 
+@@ -88,7 +92,8 @@ export default class ValhallaService extends RouteOptimizationInterfaceService {
+             coordinates,
+             bounds: this.#boundsFromCoordinates(coordinates),
+             summary: {
+-                totalDistance: result?.trip?.summary?.length ?? 0,
++                // Valhalla reports length in the request's units (km by default); the rest of the platform uses meters.
++                totalDistance: toMeters(result?.trip?.summary?.length, result?.trip?.units),
+                 totalTime: result?.trip?.summary?.time ?? 0,
+             },
+             legs,
+diff --git a/addon/utils/to-meters.js b/addon/utils/to-meters.js
+new file mode 100644
+index 0000000000000000000000000000000000000000..3023c6971f98defd195ab185528452a0d65813c2
+--- /dev/null
++++ b/addon/utils/to-meters.js
+@@ -0,0 +1,15 @@
 +/**
 + * Valhalla distances are in the request's units ("kilometers" by default, or "miles"); convert to meters.
++ * Part 10: lives here (was in services/valhalla) so valhalla-routing can use it without loading services/valhalla,
++ * which extends a Fleet-Ops class and fails while the lazy Fleet-Ops engine is not loaded yet (e.g. opening /valhalla).
 + */
 +export function toMeters(length, units = 'kilometers') {
 +    const value = Number(length ?? 0);
@@ -41,17 +128,3 @@ index 8626ca972cf43bfa5939fec32366aa3e947a82b8..e917bbe7917926ba2da8c7d9215672c1
 +
 +    return Math.round(value * perUnit);
 +}
-+
- export default class ValhallaService extends RouteOptimizationInterfaceService {
-     name = 'Valhalla';
- 
-@@ -88,7 +102,8 @@ export default class ValhallaService extends RouteOptimizationInterfaceService {
-             coordinates,
-             bounds: this.#boundsFromCoordinates(coordinates),
-             summary: {
--                totalDistance: result?.trip?.summary?.length ?? 0,
-+                // Valhalla reports length in the request's units (km by default); the rest of the platform uses meters.
-+                totalDistance: toMeters(result?.trip?.summary?.length, result?.trip?.units),
-                 totalTime: result?.trip?.summary?.time ?? 0,
-             },
-             legs,
