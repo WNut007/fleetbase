@@ -1,5 +1,6 @@
 import { module, test } from 'qunit';
 import { hiddenExtensionIds, extensionId, isHiddenExtension, hiddenModuleForRoute } from '@fleetbase/console/utils/hidden-extensions';
+import { filterHiddenOnAssign } from '@fleetbase/console/instance-initializers/load-extensions';
 
 // cc-review-1 §10: Storefront is hidden until it is used; HIDDEN_EXTENSIONS="" brings it back.
 module('Unit | Utility | hidden-extensions', function () {
@@ -29,5 +30,26 @@ module('Unit | Utility | hidden-extensions', function () {
         assert.strictEqual(hiddenModuleForRoute('console.module-disabled', ['storefront']), null);
         assert.strictEqual(hiddenModuleForRoute('console.storefront.products', []), null);
         assert.strictEqual(hiddenModuleForRoute(undefined, ['storefront']), null);
+    });
+});
+
+module('Unit | Instance Initializer | load-extensions (hidden modules)', function () {
+    test('a hidden module is dropped when the list is assigned, before anyone reads it', function (assert) {
+        const application = {};
+        filterHiddenOnAssign(application, ['storefront']);
+        application.extensions = [{ name: '@fleetbase/fleetops-engine' }, { name: '@fleetbase/storefront-engine' }];
+
+        assert.deepEqual(
+            application.extensions.map((e) => e.name),
+            ['@fleetbase/fleetops-engine']
+        );
+    });
+
+    test('nothing hidden leaves the list alone', function (assert) {
+        const application = {};
+        filterHiddenOnAssign(application, []);
+        application.extensions = [{ name: '@fleetbase/storefront-engine' }];
+
+        assert.strictEqual(application.extensions.length, 1);
     });
 });
