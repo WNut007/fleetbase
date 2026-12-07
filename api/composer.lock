@@ -2378,12 +2378,12 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/WNut007/fleetops.git",
-                "reference": "a90647ec7bf790b30f6c02c6f163684efe843751"
+                "reference": "9b43feee3add16758beddd0920e41bf26625e781"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/WNut007/fleetops/zipball/a90647ec7bf790b30f6c02c6f163684efe843751",
-                "reference": "a90647ec7bf790b30f6c02c6f163684efe843751",
+                "url": "https://api.github.com/repos/WNut007/fleetops/zipball/9b43feee3add16758beddd0920e41bf26625e781",
+                "reference": "9b43feee3add16758beddd0920e41bf26625e781",
                 "shasum": ""
             },
             "require": {
