@@ -60,6 +60,40 @@ export default class ConsoleSettingsIndexController extends Controller {
      *
      * @memberof ConsoleSettingsIndexController
      */
+    /** What the form tracks (uploads included: a new logo / backdrop shows the bar until saved). */
+    get formValues() {
+        const m = this.model ?? {};
+        return {
+            name: m.name,
+            description: m.description,
+            phone: m.phone,
+            currency: m.currency,
+            timezone: m.timezone,
+            logo_uuid: m.logo_uuid,
+            backdrop_uuid: m.backdrop_uuid,
+        };
+    }
+
+    /** Layout::Settings::Form: true = saved (the form shows "บันทึกแล้ว"); false keeps the bar. */
+    @action async save() {
+        if (!this.model.currency) {
+            this.model.currency = this.currentUser.getOption('whois')?.currency?.code ?? 'USD';
+        }
+        try {
+            await this.model.save();
+            return true;
+        } catch (error) {
+            debug(`Unable to save organization settings : ${error.message}`);
+            this.notifications.serverError(error);
+            return false;
+        }
+    }
+
+    /** ยกเลิก: back to the stored organization (uploads not saved are dropped from the form). */
+    @action reset() {
+        this.model?.rollbackAttributes?.();
+    }
+
     @task *saveSettings(event) {
         event?.preventDefault();
 

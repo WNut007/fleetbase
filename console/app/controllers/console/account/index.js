@@ -42,6 +42,32 @@ export default class ConsoleAccountIndexController extends Controller {
      */
     @tracked timezones = [];
 
+    /** What the settings form tracks (the photo saves on upload, so it is not here). */
+    get formValues() {
+        const u = this.user ?? {};
+        return { name: u.name, phone: u.phone, date_of_birth: u.date_of_birth, timezone: u.timezone };
+    }
+
+    @action setDateOfBirth(value) {
+        this.user.date_of_birth = value || null;
+    }
+
+    /** Layout::Settings::Form: true = saved (the form shows "บันทึกแล้ว"); false keeps the bar. */
+    @action async save() {
+        try {
+            const user = await this.user.save();
+            this.currentUser.set('user', user);
+            return true;
+        } catch (error) {
+            this.notifications.serverError(error);
+            return false;
+        }
+    }
+
+    @action reset() {
+        this.user?.rollbackAttributes?.();
+    }
+
     constructor() {
         super(...arguments);
         this.loadTimezones.perform();

@@ -1,118 +1,129 @@
-{{page-title "Account Auth"}}
-<Layout::Section::Header @title="Account Auth" />
-
+{{page-title (t "console.account.security.title")}}
+{{! cc-review-1 §9: action sections (no sticky bar — each acts on its own button). The email / password forms used to
+    run twice (submit + click); now only submit. }}
+<Layout::Section::Header @title={{t "console.account.security.title"}} @subtitle={{t "console.account.security.subtitle"}} @subtitleClass="sc-page-subtitle" />
 <Layout::Section::Body class="overflow-y-scroll h-full">
-    <div class="container mx-auto h-screen">
-        <div class="max-w-3xl my-10 mx-auto space-y-6">
-            <ContentPanel @title="Change Email" @open={{true}} @wrapperClass="bordered-classic">
-                <form id="change-email-form" aria-label="change-email" {{on "submit" (perform this.changeEmail)}}>
-                    <legend class="mb-3">Change Email</legend>
-                    <p class="text-sm text-gray-700 dark:text-gray-300 mb-4">
-                        Enter a new email address and your current password. Your login email changes only after you confirm the verification email sent to the new address.
-                    </p>
-                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-2">
-                        <InputGroup @name="Current Email" @type="email" @value={{this.currentUser.user.email}} @disabled={{true}} />
-                        <InputGroup @name="New Email" @type="email" @value={{this.newEmail}} />
-                        <InputGroup @name="Current Password" @type="password" @value={{this.currentPassword}} @wrapperClass="lg:col-span-2" />
-                    </div>
-                    <div class="mt-3">
-                        <Button
-                            @type="primary"
-                            @buttonType="submit"
-                            @text="Send Verification Email"
-                            @icon="envelope"
-                            @disabled={{not (and this.newEmail this.currentPassword)}}
-                            @isLoading={{this.changeEmail.isRunning}}
-                            {{on "click" (perform this.changeEmail)}}
-                        />
-                    </div>
-                </form>
-            </ContentPanel>
-
-            <Account::ConnectedAccounts />
-
-            <Account::ConnectedApps />
-
-            <ContentPanel @title="Change Password" @open={{true}} @wrapperClass="bordered-classic">
-                {{#if this.canChangePassword}}
-                    <form id="change-password-form" aria-label="change-password" {{on "submit" (perform this.changePassword)}}>
-                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                            <InputGroup @name="Current Password" @type="password" @value={{this.changePasswordCurrentPassword}} @wrapperClass="lg:col-span-2" />
-                            <InputGroup @name="Enter new Password" @type="password" @value={{this.newPassword}} />
-                            <InputGroup @name="Confirm Password" @type="password" @value={{this.newConfirmPassword}} />
-                        </div>
-                        <div class="mt-3">
-                            <Button
-                                @type="primary"
-                                @buttonType="submit"
-                                @text="Confirm & Change Password"
-                                @icon="save"
-                                @disabled={{not (and this.changePasswordCurrentPassword this.newPassword this.newConfirmPassword)}}
-                                @isLoading={{this.changePassword.isRunning}}
-                                {{on "click" (perform this.changePassword)}}
-                            />
-                        </div>
-                    </form>
-                {{else}}
-                    <p class="text-sm text-gray-700 dark:text-gray-300">
-                        Your organization does not allow you to change your own password. Ask an administrator to change it for you.
-                    </p>
-                {{/if}}
-            </ContentPanel>
-
-            {{#if this.isSystemTwoFaEnabled}}
-                <ContentPanel @title="2FA Settings" @open={{true}} @wrapperClass="bordered-classic">
-                    <div class="mb-3">
-                        {{#if (and this.loadUserTwoFaSettings.isIdle this.loadAuthenticator.isIdle)}}
-                            {{! Redrawn when the settings change outside this form }}
-                            {{#each (array this.twoFaSettingsRevision) key="@identity"}}
-                                <TwoFaSettings
-                                    @twoFaMethods={{this.methods}}
-                                    @twoFaSettings={{this.twoFaSettings}}
-                                    @onTwoFaToggled={{this.onTwoFaToggled}}
-                                    @onTwoFaMethodSelected={{this.onTwoFaMethodSelected}}
-                                    @beforeTwoFaMethodSelected={{this.beforeTwoFaMethodSelected}}
-                                />
-                            {{/each}}
-                        {{else}}
-                            <div class="flex items-center justify-center p-4">
-                                <Spinner @loadingMessage="Loading User 2FA Settings..." @wrapperClass="flex flex-row" @iconClass="mr-2" />
-                            </div>
-                        {{/if}}
-                    </div>
+    <div class="sc-settings-column">
+        <Layout::Settings::Section @icon="envelope" @title={{t "console.account.security.email-title"}} @description={{t "console.account.security.email-desc"}}>
+            <form id="change-email-form" aria-label={{t "console.account.security.email-title"}} {{on "submit" (perform this.changeEmail)}}>
+                <Layout::Settings::Row @label={{t "console.account.security.current-email"}}>
+                    <Input @type="email" @value={{this.currentUser.user.email}} disabled={{true}} class="form-input w-full" aria-label={{t "console.account.security.current-email"}} />
+                </Layout::Settings::Row>
+                <Layout::Settings::Row @label={{t "console.account.security.new-email"}}>
+                    <Input @type="email" @value={{this.newEmail}} autocomplete="email" class="form-input w-full" aria-label={{t "console.account.security.new-email"}} data-test-new-email />
+                </Layout::Settings::Row>
+                <Layout::Settings::Row @label={{t "console.account.security.current-password"}} @help={{t "console.account.security.current-password-help"}}>
+                    <Input
+                        @type="password"
+                        @value={{this.currentPassword}}
+                        autocomplete="current-password"
+                        class="form-input w-full"
+                        aria-label={{t "console.account.security.current-password"}}
+                    />
+                </Layout::Settings::Row>
+                <div class="flex justify-end">
                     <Button
                         @type="primary"
                         @buttonType="submit"
-                        @text="Save 2FA Settings"
+                        @text={{t "console.account.security.send-verification"}}
+                        @icon="envelope"
+                        @disabled={{not (and this.newEmail this.currentPassword)}}
+                        @isLoading={{this.changeEmail.isRunning}}
+                    />
+                </div>
+            </form>
+        </Layout::Settings::Section>
+
+        <Layout::Settings::Section @icon="key" @title={{t "console.account.security.password-title"}} @description={{t "console.account.security.password-desc"}}>
+            {{#if this.canChangePassword}}
+                <form id="change-password-form" aria-label={{t "console.account.security.password-title"}} {{on "submit" (perform this.changePassword)}}>
+                    <Layout::Settings::Row @label={{t "console.account.security.current-password"}}>
+                        <Input
+                            @type="password"
+                            @value={{this.changePasswordCurrentPassword}}
+                            autocomplete="current-password"
+                            class="form-input w-full"
+                            aria-label={{t "console.account.security.current-password"}}
+                        />
+                    </Layout::Settings::Row>
+                    <Layout::Settings::Row @label={{t "console.account.security.new-password"}}>
+                        <Input @type="password" @value={{this.newPassword}} autocomplete="new-password" class="form-input w-full" aria-label={{t "console.account.security.new-password"}} />
+                    </Layout::Settings::Row>
+                    <Layout::Settings::Row @label={{t "console.account.security.confirm-password"}}>
+                        <Input
+                            @type="password"
+                            @value={{this.newConfirmPassword}}
+                            autocomplete="new-password"
+                            class="form-input w-full"
+                            aria-label={{t "console.account.security.confirm-password"}}
+                        />
+                    </Layout::Settings::Row>
+                    <div class="flex justify-end">
+                        <Button
+                            @type="primary"
+                            @buttonType="submit"
+                            @text={{t "console.account.security.change-password"}}
+                            @icon="save"
+                            @disabled={{not (and this.changePasswordCurrentPassword this.newPassword this.newConfirmPassword)}}
+                            @isLoading={{this.changePassword.isRunning}}
+                        />
+                    </div>
+                </form>
+            {{else}}
+                <p class="sc-settings-note pb-4">{{t "console.account.security.password-not-allowed"}}</p>
+            {{/if}}
+        </Layout::Settings::Section>
+
+        {{#if this.isSystemTwoFaEnabled}}
+            <Layout::Settings::Section @icon="shield-check" @title={{t "console.account.security.two-fa-title"}} @description={{t "console.account.security.two-fa-desc"}}>
+                <div class="sc-settings-pad">
+                    {{#if (and this.loadUserTwoFaSettings.isIdle this.loadAuthenticator.isIdle)}}
+                        {{! Redrawn when the settings change outside this form }}
+                        {{#each (array this.twoFaSettingsRevision) key="@identity"}}
+                            <TwoFaSettings
+                                @twoFaMethods={{this.methods}}
+                                @twoFaSettings={{this.twoFaSettings}}
+                                @onTwoFaToggled={{this.onTwoFaToggled}}
+                                @onTwoFaMethodSelected={{this.onTwoFaMethodSelected}}
+                                @beforeTwoFaMethodSelected={{this.beforeTwoFaMethodSelected}}
+                            />
+                        {{/each}}
+                    {{else}}
+                        <div class="flex items-center justify-center p-4"><Spinner /></div>
+                    {{/if}}
+                </div>
+                <div class="flex justify-end">
+                    <Button
+                        @type="primary"
+                        @text={{t "console.account.security.save-two-fa"}}
                         @icon="save"
                         @onClick={{this.saveTwoFactorAuthSettings}}
                         @isLoading={{this.saveUserTwoFaSettings.isRunning}}
                     />
-                </ContentPanel>
+                </div>
+            </Layout::Settings::Section>
 
-                <ContentPanel @title="Authenticator App" @open={{true}} @wrapperClass="bordered-classic">
+            <Layout::Settings::Section @icon="device-mobile" @title={{t "console.account.security.authenticator-title"}} @description={{t "console.account.security.authenticator-desc"}}>
+                <Layout::Settings::Row @label={{t "console.account.security.authenticator-status"}}>
                     {{#if this.authenticator.enabled}}
-                        <p class="text-sm text-gray-700 dark:text-gray-300">
-                            Your authenticator app is set up.
-                            {{this.authenticator.recovery_codes_remaining}}
-                            recovery codes left.
-                        </p>
-                        <div class="flex flex-row space-x-2 mt-3">
-                            <Button @icon="key" @text="Get new recovery codes" @onClick={{fn this.manageAuthenticator "recovery-codes"}} />
-                            <Button @type="danger" @icon="trash" @text="Remove authenticator app" @onClick={{fn this.manageAuthenticator "disable"}} />
-                        </div>
+                        <span data-test-authenticator-on>{{t "console.account.security.authenticator-on" count=this.authenticator.recovery_codes_remaining}}</span>
                     {{else}}
-                        <p class="text-sm text-gray-700 dark:text-gray-300">
-                            Use an app like Google Authenticator, Microsoft Authenticator, Authy or 1Password to get sign-in codes, even without signal.
-                        </p>
-                        <div class="mt-3">
-                            <Button @type="primary" @icon="mobile-screen" @text="Set up authenticator app" @onClick={{fn this.manageAuthenticator "setup"}} />
-                        </div>
+                        <span class="text-gray-500 dark:text-gray-400">{{t "console.account.security.authenticator-off"}}</span>
                     {{/if}}
-                </ContentPanel>
-            {{/if}}
+                </Layout::Settings::Row>
+                <div class="flex flex-wrap justify-end gap-2">
+                    {{#if this.authenticator.enabled}}
+                        <Button @icon="key" @text={{t "console.account.security.new-recovery-codes"}} @onClick={{fn this.manageAuthenticator "recovery-codes"}} />
+                        <Button @type="danger" @icon="trash" @text={{t "console.account.security.remove-authenticator"}} @onClick={{fn this.manageAuthenticator "disable"}} />
+                    {{else}}
+                        <Button @type="primary" @icon="mobile-screen" @text={{t "console.account.security.setup-authenticator"}} @onClick={{fn this.manageAuthenticator "setup"}} />
+                    {{/if}}
+                </div>
+            </Layout::Settings::Section>
+        {{/if}}
 
-            <Spacer @height="200px" />
-        </div>
+        <Account::ConnectedAccounts />
+        <Account::ConnectedApps />
     </div>
+    <Spacer @height="200px" />
 </Layout::Section::Body>

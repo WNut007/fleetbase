@@ -4,7 +4,7 @@ import loadRuntimeConfig, { applyRuntimeConfig, clearRuntimeConfigCache } from '
 import config from '@fleetbase/console/config/environment';
 import { get, set } from '@ember/object';
 
-const TOUCHED_PATHS = ['API.host', 'API.namespace', 'socket.path', 'socket.hostname', 'socket.secure', 'socket.port', 'osrm.host', 'APP.extensions'];
+const TOUCHED_PATHS = ['API.host', 'API.namespace', 'socket.path', 'socket.hostname', 'socket.secure', 'socket.port', 'osrm.host', 'APP.extensions', 'APP.hiddenExtensions'];
 
 const CACHE_KEY = 'fleetbase_runtime_config';
 const CACHE_VERSION_KEY = 'fleetbase_runtime_config_version';
@@ -115,6 +115,15 @@ module('Unit | Utility | runtime-config', function (hooks) {
 
         applyRuntimeConfig({ EXTENSIONS: ['fleet-ops'] });
         assert.deepEqual(get(config, 'APP.extensions'), ['fleet-ops'], 'an existing array is copied');
+    });
+
+    // cc-review-1 §10
+    test('hidden modules are coerced to a trimmed lower-case list; an empty value hides nothing', function (assert) {
+        applyRuntimeConfig({ HIDDEN_EXTENSIONS: 'Storefront, ledger ' });
+        assert.deepEqual(get(config, 'APP.hiddenExtensions'), ['storefront', 'ledger']);
+
+        applyRuntimeConfig({ HIDDEN_EXTENSIONS: '' });
+        assert.deepEqual(get(config, 'APP.hiddenExtensions'), [], '"" shows every module again');
     });
 
     test('unmapped keys are ignored rather than written', function (assert) {

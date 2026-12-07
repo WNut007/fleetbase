@@ -713,6 +713,10 @@ auth:
       submit-button: ยืนยัน
       back-button: ย้อนกลับ
 console:
+  module-disabled:
+    title: โมดูลนี้ยังไม่เปิดใช้งาน
+    body: ผู้ดูแลระบบปิดโมดูล {name} ไว้สำหรับระบบนี้ ติดต่อผู้ดูแลระบบหากต้องการใช้งาน
+    home: กลับหน้าหลัก
   create-or-join-organization:
     modal-title: สร้างหรือเข้าร่วมองค์กร
     join-success-notification: เข้าร่วมองค์กรใหม่แล้ว!
@@ -728,6 +732,42 @@ console:
       phone: เบอร์โทรศัพท์ของคุณ
       photos: รูปภาพ
       timezone: เลือกเขตเวลาของคุณ
+      subtitle: ข้อมูลส่วนตัวที่ผู้อื่นในองค์กรเห็น
+      section-desc: ชื่อ ช่องทางติดต่อ และเขตเวลาของคุณ
+      photo-help: อัปโหลดแล้วบันทึกทันที
+      name-help: ชื่อที่แสดงในระบบ
+      email-help: เปลี่ยนอีเมลได้ที่ ความปลอดภัย
+      dob-help: ไม่บังคับ
+      menu-profile: โปรไฟล์
+      menu-security: ความปลอดภัย
+      menu-organizations: องค์กร
+    security:
+      title: ความปลอดภัย
+      subtitle: อีเมลเข้าสู่ระบบ รหัสผ่าน และการยืนยันตัวตน 2 ขั้นตอนของคุณ
+      email-title: เปลี่ยนอีเมล
+      email-desc: อีเมลจะเปลี่ยนหลังจากคุณยืนยันลิงก์ที่ส่งไปยังอีเมลใหม่
+      current-email: อีเมลปัจจุบัน
+      new-email: อีเมลใหม่
+      current-password: รหัสผ่านปัจจุบัน
+      current-password-help: เพื่อยืนยันว่าเป็นคุณ
+      send-verification: ส่งอีเมลยืนยัน
+      password-title: เปลี่ยนรหัสผ่าน
+      password-desc: ใช้รหัสผ่านใหม่ในการเข้าสู่ระบบครั้งถัดไป
+      new-password: รหัสผ่านใหม่
+      confirm-password: ยืนยันรหัสผ่านใหม่
+      change-password: เปลี่ยนรหัสผ่าน
+      password-not-allowed: องค์กรของคุณไม่อนุญาตให้เปลี่ยนรหัสผ่านเอง ติดต่อผู้ดูแลระบบให้เปลี่ยนให้
+      two-fa-title: ยืนยันตัวตน 2 ขั้นตอน
+      two-fa-desc: ขอรหัสเพิ่มเมื่อเข้าสู่ระบบ
+      save-two-fa: บันทึกการยืนยัน 2 ขั้นตอน
+      authenticator-title: แอปยืนยันตัวตน
+      authenticator-desc: 'รับรหัสเข้าสู่ระบบจากแอป เช่น Google Authenticator, Microsoft Authenticator, Authy หรือ 1Password แม้ไม่มีสัญญาณ'
+      authenticator-on: 'ตั้งค่าแอปยืนยันตัวตนแล้ว เหลือรหัสกู้คืน {count} รหัส'
+      authenticator-off: ยังไม่ได้ตั้งค่าแอปยืนยันตัวตน
+      authenticator-status: สถานะ
+      new-recovery-codes: ขอรหัสกู้คืนใหม่
+      remove-authenticator: ลบแอปยืนยันตัวตน
+      setup-authenticator: ตั้งค่าแอปยืนยันตัวตน
   admin:
     menu:
       overview: ภาพรวม
@@ -841,6 +881,51 @@ console:
       upload-new-backdrop: อัปโหลดภาพพื้นหลังใหม่
       organization-timezone: เลือกเขตเวลาเริ่มต้นขององค์กร
       select-timezone: เลือกเขตเวลา
+      subtitle: ข้อมูล แบรนด์ และค่าเริ่มต้นขององค์กรนี้
+      section-details-desc: ชื่อ ช่องทางติดต่อ และค่าเริ่มต้นที่ใช้ทั่วทั้งองค์กร
+      section-branding-desc: โลโก้และภาพที่แสดงในหน้าต่าง ๆ ขององค์กร
+      id-help: ใช้อ้างอิงเมื่อเชื่อมต่อระบบอื่นหรือติดต่อฝ่ายสนับสนุน
+      name-help: ชื่อที่ผู้ใช้และลูกค้าเห็น
+      description-help: ข้อความสั้น ๆ เกี่ยวกับองค์กร
+      phone-help: เบอร์ติดต่อหลักขององค์กร
+      currency-help: สกุลเงินเริ่มต้นของราคาและเอกสาร
+      timezone-help: เวลาที่ใช้แสดงและคำนวณกำหนดการ
+    two-fa:
+      title: ยืนยันตัวตน 2 ขั้นตอน
+      subtitle: ความปลอดภัยในการเข้าสู่ระบบของผู้ใช้ในองค์กรนี้
+      section-desc: ขอรหัสยืนยันเพิ่มเมื่อเข้าสู่ระบบ
+      enable: เปิดการยืนยันตัวตน 2 ขั้นตอน
+      enable-help: ผู้ใช้ในองค์กรนี้ตั้งค่าการยืนยัน 2 ขั้นตอนของตัวเองได้
+      enforce: บังคับให้ผู้ใช้ทุกคนตั้งค่า
+      enforce-help: ผู้ใช้ต้องตั้งค่าการยืนยัน 2 ขั้นตอนก่อนใช้งานต่อ
+      system-off: การยืนยัน 2 ขั้นตอนถูกปิดในระดับระบบ ตั้งค่าที่นี่จะยังไม่มีผลจนกว่าผู้ดูแลระบบจะเปิด
+    auth:
+      title: การยืนยันตัวตน
+      subtitle: สิทธิ์ของผู้ใช้เกี่ยวกับรหัสผ่าน
+      section-title: รหัสผ่าน
+      section-desc: ใครเปลี่ยนรหัสผ่านของตัวเองได้
+      allow-change: ให้ผู้ใช้เปลี่ยนรหัสผ่านเองได้
+      allow-change-help: เมื่อปิด เฉพาะผู้ดูแลและผู้ที่มีสิทธิ์ iam change-password เท่านั้นที่เปลี่ยนรหัสผ่านของตัวเองได้ ผู้ใช้ที่ได้รับเชิญตั้งรหัสผ่านครั้งแรกได้เสมอ
+    notifications:
+      title: การแจ้งเตือน
+      subtitle: ใครได้รับแจ้งเมื่อเกิดเหตุการณ์ และชื่อผู้ส่ง SMS ขององค์กร
+      group-desc: 'เหตุการณ์จาก {name} และผู้รับ'
+      packages:
+        fleet-ops: Fleet-Ops
+        core: ระบบ
+        ledger: บัญชีและการเงิน
+        iam: ผู้ใช้และสิทธิ์
+      add-recipient: + เพิ่ม
+      remove-recipient: ลบ
+      search-recipients: ค้นหาผู้รับ
+      no-recipients: ไม่พบผู้รับ
+      sms-title: SMS
+      sms-desc: ชื่อผู้ส่งที่ลูกค้าและคนขับเห็นใน SMS
+      sender-enable: ใช้ชื่อผู้ส่งแบบตัวอักษร
+      sender-enable-help: แสดงชื่อองค์กรแทนเบอร์โทรในทุก SMS ที่ระบบส่ง เช่น อัปเดตออเดอร์และรหัสยืนยัน
+      sender-id: ชื่อผู้ส่ง
+      sender-id-help: ตัวอักษรหรือตัวเลขไม่เกิน 11 ตัว เช่น ShipCode
+      sender-note: บางประเทศหรือบางเครือข่ายไม่รองรับหรือบล็อกชื่อผู้ส่งแบบตัวอักษร จึงรับประกันการส่งไม่ได้ องค์กรต้องปฏิบัติตามกฎการส่ง SMS ของแต่ละประเทศเอง
   extensions:
     title: ส่วนขยายกำลังจะมาเร็วๆ นี้!
     message: โปรดติดตามในเวอร์ชันถัดไป ระหว่างที่เราเตรียมเปิดคลังและ Marketplace ส่วนขยาย

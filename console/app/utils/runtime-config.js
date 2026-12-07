@@ -17,6 +17,8 @@ const RUNTIME_CONFIG_MAP = {
     EXTENSIONS: 'APP.extensions',
     IP_LOOKUP_ENABLED: 'location.ipLookup',
     SHOW_CREATE_ACCOUNT: 'APP.showCreateAccount',
+    // cc-review-1 §10: modules to hide (comma list, e.g. "storefront"); "" shows every module again
+    HIDDEN_EXTENSIONS: 'APP.hiddenExtensions',
 };
 
 /**
@@ -42,6 +44,9 @@ function coerceValue(key, value) {
         case 'IP_LOOKUP_ENABLED':
         case 'SHOW_CREATE_ACCOUNT':
             return toBoolean(value);
+
+        case 'HIDDEN_EXTENSIONS':
+            return (typeof value === 'string' ? value.split(',') : Array.from(value ?? [])).map((v) => String(v).trim().toLowerCase()).filter(Boolean);
 
         case 'EXTENSIONS':
             return typeof value === 'string' ? value.split(',') : Array.from(value);

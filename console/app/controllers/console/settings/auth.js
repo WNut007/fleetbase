@@ -16,6 +16,9 @@ export default class ConsoleSettingsAuthController extends Controller {
      */
     @tracked allowUsersChangePassword = true;
 
+    /** True once the stored setting is loaded (the settings form baselines then). */
+    @tracked settingsLoaded = false;
+
     /**
      * Load the organization's authentication settings. Called by the route on entry,
      * see `ConsoleSettingsTwoFaController.load` for why this is not in the constructor.
@@ -23,7 +26,18 @@ export default class ConsoleSettingsAuthController extends Controller {
      * @method load
      */
     @action load() {
-        this.loadAuthSettings.perform();
+        return this.loadAuthSettings.perform();
+    }
+
+    /** Layout::Settings::Form: true = saved (the form shows "บันทึกแล้ว"); false keeps the bar. */
+    @action async save() {
+        try {
+            await this.fetch.post('companies/auth-settings', { allow_users_change_password: this.allowUsersChangePassword });
+            return true;
+        } catch (error) {
+            this.notifications.serverError(error);
+            return false;
+        }
     }
 
     @action onAllowUsersChangePasswordToggled(allowed) {
@@ -39,6 +53,7 @@ export default class ConsoleSettingsAuthController extends Controller {
         } catch (error) {
             this.notifications.serverError(error);
         }
+        this.settingsLoaded = true;
     }
 
     @task *saveAuthSettings() {

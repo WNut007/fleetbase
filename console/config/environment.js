@@ -30,6 +30,12 @@ module.exports = function (environment) {
             // Account". Set SHOW_CREATE_ACCOUNT=true at build time, or "SHOW_CREATE_ACCOUNT": true in
             // fleetbase.config.json (runtime), to show it again. The upstream button and /onboard stay intact.
             showCreateAccount: toBoolean(getenv('SHOW_CREATE_ACCOUNT', false)),
+            // cc-review-1 §10: Ship Code does not use Storefront yet, so it is hidden from the nav, "เพิ่มเติม", the
+            // dashboard widgets and settings; /storefront URLs show "โมดูลนี้ยังไม่เปิดใช้งาน". Show it again with
+            // HIDDEN_EXTENSIONS= at build time or "HIDDEN_EXTENSIONS": "" in fleetbase.config.json (runtime).
+            hiddenExtensions: asArray(getenv('HIDDEN_EXTENSIONS', 'storefront'))
+                .map((v) => String(v).trim().toLowerCase())
+                .filter(Boolean),
         },
 
         API: {

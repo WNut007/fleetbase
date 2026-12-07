@@ -62,6 +62,14 @@ export default class ConsoleSettingsTwoFaController extends Controller {
      */
     @tracked methods = getTwoFaMethods();
 
+    /** True once the organization's settings are loaded (the settings form baselines then). */
+    @tracked settingsLoaded = false;
+
+    /** The system-wide switch is off: the page says this setting has no effect yet. */
+    get systemTwoFaOff() {
+        return this.twoFaConfig?.enabled === false;
+    }
+
     /**
      * Load the 2FA settings this page shows. Called by the route on entry.
      *
@@ -74,8 +82,9 @@ export default class ConsoleSettingsTwoFaController extends Controller {
      */
     @action load() {
         this.loadSystemTwoFaConfig.perform();
-        this.loadCompanyTwoFaSettings.perform();
-        this.loadUserTwoFaSettings.perform();
+        // cc-review-1 §9: only the organization's settings feed the form. The user's own settings used to load in
+        // parallel and overwrite twoFaSettings when they answered last (load race).
+        return this.loadCompanyTwoFaSettings.perform();
     }
 
     /**
@@ -88,6 +97,8 @@ export default class ConsoleSettingsTwoFaController extends Controller {
         this.twoFaSettings = {
             ...this.twoFaSettings,
             enabled,
+            // enforcing needs 2FA on
+            enforced: enabled ? this.twoFaSettings.enforced === true : false,
         };
     }
 
@@ -132,12 +143,29 @@ export default class ConsoleSettingsTwoFaController extends Controller {
      * @method loadUserTwoFaSettings
      */
     @task *loadCompanyTwoFaSettings() {
-        const twoFaSettings = yield this.fetch.get('companies/two-fa');
-        if (twoFaSettings) {
-            this.twoFaSettings = twoFaSettings;
-            this.isTwoFaEnforced = twoFaSettings.enforced;
+        let twoFaSettings = null;
+        try {
+            twoFaSettings = yield this.fetch.get('companies/two-fa');
+            if (twoFaSettings) {
+                this.twoFaSettings = { ...twoFaSettings, enabled: twoFaSettings.enabled === true, enforced: twoFaSettings.enforced === true };
+                this.isTwoFaEnforced = this.twoFaSettings.enforced;
+            }
+        } catch (error) {
+            this.notifications.serverError(error);
         }
+        this.settingsLoaded = true;
         return twoFaSettings;
+    }
+
+    /** Layout::Settings::Form: true = saved (the form shows "บันทึกแล้ว"); false keeps the bar. */
+    @action async save() {
+        try {
+            await this.fetch.post('companies/two-fa', { twoFaSettings: this.twoFaSettings });
+            return true;
+        } catch (error) {
+            this.notifications.serverError(error);
+            return false;
+        }
     }
 
     /**

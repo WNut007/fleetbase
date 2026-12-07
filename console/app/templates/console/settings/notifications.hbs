@@ -1,48 +1,60 @@
-{{page-title "Notifications"}}
-<Layout::Section::Header @title={{t "common.notifications"}}>
-     <Button @type="primary" @size="sm" @icon="save" @text={{t "common.save-changes"}} @onClick={{perform this.saveSettings}} @disabled={{this.saveSettings.isRunning}} @isLoading={{or this.saveSettings.isRunning this.getSettings.isRunning}} />
-</Layout::Section::Header>
-
+{{page-title (t "console.settings.notifications.title")}}
+{{! cc-review-1 §9 (notify.png): one section per module, Thai event names, recipients as chips; SMS sender name last.
+    Per-event channels are not offered — the server fixes them per notification (docs/progress.md §9). }}
+<Layout::Section::Header @title={{t "console.settings.notifications.title"}} @subtitle={{t "console.settings.notifications.subtitle"}} @subtitleClass="sc-page-subtitle" />
 <Layout::Section::Body class="overflow-y-scroll h-full">
-    <div class="container mx-auto h-screen">
-        <div class="max-w-3xl my-10 mx-auto space-y-4">
-            {{#each-in this.groupedNotifications as |groupName notifications|}}
-                <ContentPanel @title={{concat (smart-humanize groupName) " " (t "console.admin.notifications.notification-settings") }} @open={{true}} @wrapperClass="bordered-classic">
-                    {{#each notifications as |notification|}}
-                        <InputGroup @name={{titleize notification.name}} @helpText={{notification.description}}>
-                            <div class="fleetbase-model-select fleetbase-power-select ember-model-select">
-                                <PowerSelectMultiple
-                                    @searchEnabled={{true}}
-                                    @options={{this.notifiables}}
-                                    @selected={{get this.notificationSettings (concat (get-notification-key notification.definition notification.name) ".notifiables")}}
-                                    @onChange={{fn this.onSelectNotifiable notification}}
-                                    @placeholder="Select notifiables..."
-                                    @triggerClass="form-select form-input flex-1"
-                                    as |notifiable|
-                                >
-                                    {{notifiable.label}}
-                                </PowerSelectMultiple>
-                            </div>
-                        </InputGroup>
+    {{#if this.settingsLoaded}}
+        <Layout::Settings::Form @values={{this.formValues}} @ready={{not this.getSettings.isRunning}} @onSave={{this.save}} @onReset={{this.reset}} data-test-console-notification-settings>
+            {{#each this.groups as |group|}}
+                <Layout::Settings::Section @icon="bell" @title={{group.title}} @description={{group.description}} data-test-notification-group={{group.key}}>
+                    {{#each group.events as |event|}}
+                        <Layout::Settings::Row @label={{event.name}} @help={{event.help}} @wide={{true}}>
+                            <Layout::Settings::RecipientSelect
+                                @options={{this.notifiables}}
+                                @selected={{this.recipientsOf event.key}}
+                                @onChange={{fn this.onSelectNotifiable event.notification}}
+                                @labelFor={{this.recipientLabel}}
+                                @hintFor={{this.recipientHint}}
+                                @addLabel={{t "console.settings.notifications.add-recipient"}}
+                                @removeLabel={{t "console.settings.notifications.remove-recipient"}}
+                                @searchPlaceholder={{t "console.settings.notifications.search-recipients"}}
+                                @noMatchesMessage={{t "console.settings.notifications.no-recipients"}}
+                                @name={{event.key}}
+                            />
+                        </Layout::Settings::Row>
                     {{/each}}
-                </ContentPanel>
-            {{/each-in}}
-
-            <ContentPanel @title="SMS Notification Settings" @open={{true}} @wrapperClass="bordered-classic">
-                <Toggle @isToggled={{this.company.options.alpha_numeric_sender_id_enabled}} @onToggle={{this.toggleAlphaNumericSenderId}} @label="Enable Alpha-Numeric Sender ID" @wrapperClass="mb-4" />
-                <InputGroup @name="Alpha-Numeric Sender ID" @value={{this.company.options.alpha_numeric_sender_id}} @helpText="Set the custom alphanumeric name that will appear as the sender for all SMS sent by your organization. Up to 11 letters or numbers. Not supported in all countries." @disabled={{not this.company.options.alpha_numeric_sender_id_enabled}} />
-                <div class="space-y-2 mb-3">
-                    <InfoBlock>
-                        <p>Alphanumeric Sender IDs allow your organization to replace a traditional phone number with a custom text-based sender name when sending SMS notifications (e.g., Fleetbase, MyStore, DispatchHQ). This can improve brand recognition, increase message trust, and enhance deliverability in regions where numeric senders are restricted by local carriers.</p>
-                        <p>When enabled, Fleetbase will use this sender ID for all outbound SMS messages sent on behalf of your organization, including order updates, verification codes, driver notifications, and other automated alerts. Sender IDs can contain up to 11 characters using letters and numbers.</p>
-                        <p>Some countries require or enforce specific messaging rules, and certain carriers may only support alphanumeric senders. Using a Sender ID can significantly improve message delivery in these regions.</p>
-                    </InfoBlock>
-                    <InfoBlock @type="warning">
-                        <p>Delivery of SMS using Alphanumeric Sender IDs depends on local carrier policies. Some regions may restrict or block numeric senders or require the use of alphanumeric senders for successful delivery. While Fleetbase will attempt to deliver all messages using your configured Sender ID, message delivery cannot be guaranteed in countries with carrier-level filtering or regulatory restrictions. Your organization is responsible for ensuring compliance with local messaging regulations in the countries you send SMS to.</p>
-                    </InfoBlock>
-                </div>
-            </ContentPanel>
+                </Layout::Settings::Section>
+            {{/each}}
+            {{#if this.company}}
+                <Layout::Settings::Section @icon="chat-text" @title={{t "console.settings.notifications.sms-title"}} @description={{t "console.settings.notifications.sms-desc"}}>
+                    <Layout::Settings::Row @label={{t "console.settings.notifications.sender-enable"}} @help={{t "console.settings.notifications.sender-enable-help"}}>
+                        <Toggle
+                            @isToggled={{this.company.options.alpha_numeric_sender_id_enabled}}
+                            @onToggle={{this.toggleAlphaNumericSenderId}}
+                            aria-label={{t "console.settings.notifications.sender-enable"}}
+                            data-test-sender-enable
+                        />
+                    </Layout::Settings::Row>
+                    <Layout::Settings::Row @label={{t "console.settings.notifications.sender-id"}} @help={{t "console.settings.notifications.sender-id-help"}}>
+                        <input
+                            type="text"
+                            maxlength="11"
+                            class="form-input w-full"
+                            value={{this.company.options.alpha_numeric_sender_id}}
+                            disabled={{not this.company.options.alpha_numeric_sender_id_enabled}}
+                            aria-label={{t "console.settings.notifications.sender-id"}}
+                            {{on "input" this.setAlphaNumericSenderId}}
+                            data-test-sender-id
+                        />
+                    </Layout::Settings::Row>
+                    <p class="sc-settings-note pb-4">{{t "console.settings.notifications.sender-note"}}</p>
+                </Layout::Settings::Section>
+            {{/if}}
+        </Layout::Settings::Form>
+    {{else}}
+        <div class="flex items-center justify-center py-12">
+            <Spinner />
         </div>
-    </div>
-    <Spacer @height="300px" />
+    {{/if}}
+    <Spacer @height="200px" />
 </Layout::Section::Body>

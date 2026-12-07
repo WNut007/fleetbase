@@ -39,6 +39,8 @@ Router.map(function () {
     this.route('console', { path: '/' }, function () {
         this.route('home', { path: '/' });
         this.route('notifications');
+        // cc-review-1 §10: a module hidden by APP.hiddenExtensions (e.g. /storefront) lands here
+        this.route('module-disabled', { path: '/module-disabled/:id' });
         this.route('account', function () {
             this.route('virtual', { path: '/:slug' });
             this.route('auth');

@@ -4,15 +4,110 @@ import { action } from '@ember/object';
 import { inject as service } from '@ember/service';
 import createNotificationKey from '@fleetbase/ember-core/utils/create-notification-key';
 import { task } from 'ember-concurrency';
+import { hiddenExtensionIds } from '../../../utils/hidden-extensions';
 
 export default class ConsoleSettingsNotificationsController extends Controller {
     @service notifications;
     @service fetch;
     @service store;
     @service currentUser;
+    @service intl;
     @tracked notificationSettings = {};
     @tracked notificationTransportMethods = ['email', 'sms'];
     @tracked company;
+
+    /** Set by the route: { package: [notification…] } and who can receive them. */
+    @tracked groupedNotifications = {};
+    @tracked notifiables = [];
+
+    /** True once the stored settings are loaded (the settings form baselines then). */
+    @tracked settingsLoaded = false;
+
+    /** What the settings form tracks. */
+    get formValues() {
+        const options = this.company?.options ?? {};
+        return {
+            notificationSettings: this.notificationSettings,
+            senderEnabled: options.alpha_numeric_sender_id_enabled === true,
+            senderId: options.alpha_numeric_sender_id ?? '',
+        };
+    }
+
+    /**
+     * cc-review-1 §9 (notify.png): one section per package, Thai event names where the engine has them
+     * (settings.notifications.events.*), hidden modules (§10, e.g. Storefront) left out.
+     */
+    get groups() {
+        const hidden = hiddenExtensionIds();
+        return Object.entries(this.groupedNotifications ?? {})
+            .filter(([pkg]) => !hidden.some((id) => String(pkg).toLowerCase().includes(id)))
+            .map(([pkg, list]) => {
+                const pkgKey = `console.settings.notifications.packages.${pkg}`;
+                const name = this.intl.exists(pkgKey) ? this.intl.t(pkgKey) : pkg;
+                return {
+                    key: pkg,
+                    title: name,
+                    description: this.intl.t('console.settings.notifications.group-desc', { name }),
+                    events: (list ?? []).map((notification) => this.eventView(notification)),
+                };
+            });
+    }
+
+    eventView(notification) {
+        const cls = String(notification?.definition ?? '')
+            .split(/[\\/]/)
+            .pop();
+        const slug = cls.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase();
+        const base = `settings.notifications.events.${slug}`;
+        const known = slug && this.intl.exists(`${base}.name`);
+        return {
+            notification,
+            key: createNotificationKey(notification.definition, notification.name),
+            name: known ? this.intl.t(`${base}.name`) : notification.name,
+            help: known ? this.intl.t(`${base}.help`) : notification.description,
+        };
+    }
+
+    @action recipientsOf(key) {
+        return this.notificationSettings?.[key]?.notifiables ?? [];
+    }
+
+    /** Recipient names: Thai for the order-dependent ("dynamic") recipients when the engine has them. */
+    @action recipientLabel(option) {
+        const value = String(option?.value ?? '');
+        if (!value.startsWith('dynamic:')) return null;
+        const key = `settings.notifications.recipients.${value.slice(8)}`;
+        return this.intl.exists(key) ? this.intl.t(key) : null;
+    }
+
+    @action recipientHint(option) {
+        const value = String(option?.value ?? '');
+        const type = value.startsWith('dynamic:')
+            ? 'dynamic'
+            : String(option?.definition ?? '')
+                  .split(/[\\/]/)
+                  .pop()
+                  .toLowerCase();
+        const key = `settings.notifications.recipient-types.${type}`;
+        return this.intl.exists(key) ? this.intl.t(key) : null;
+    }
+
+    /** Layout::Settings::Form: true = saved (the form shows "บันทึกแล้ว"); false keeps the bar. */
+    @action async save() {
+        try {
+            await this.fetch.post('notifications/save-settings', { notificationSettings: this.notificationSettings ?? {} });
+            if (this.company) await this.company.save();
+            return true;
+        } catch (error) {
+            this.notifications.serverError(error);
+            return false;
+        }
+    }
+
+    @action reset() {
+        this.company?.rollbackAttributes?.();
+        return this.getSettings.perform();
+    }
 
     /**
      * Creates an instance of ConsoleSettingsNotificationsController.
@@ -67,10 +162,8 @@ export default class ConsoleSettingsNotificationsController extends Controller {
     @action onSelectNotifiable(notification, notifiables) {
         const notificationKey = createNotificationKey(notification.definition, notification.name);
         const _notificationSettings = { ...this.notificationSettings };
-
-        if (!_notificationSettings[notificationKey]) {
-            _notificationSettings[notificationKey] = {};
-        }
+        // a new object per change, so the settings form sees the edit
+        _notificationSettings[notificationKey] = { ...(_notificationSettings[notificationKey] ?? {}) };
 
         _notificationSettings[notificationKey].notifiables = notifiables;
         _notificationSettings[notificationKey].definition = notification.definition;
@@ -122,10 +215,11 @@ export default class ConsoleSettingsNotificationsController extends Controller {
     @task *getSettings() {
         try {
             const { notificationSettings } = yield this.fetch.get('notifications/get-settings');
-            this.notificationSettings = notificationSettings;
+            this.notificationSettings = notificationSettings ?? {};
         } catch (error) {
             this.notifications.serverError(error);
         }
+        this.settingsLoaded = true;
     }
 
     /**

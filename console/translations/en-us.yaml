@@ -739,6 +739,10 @@ auth:
       back-button: Back
 
 console:
+  module-disabled:
+    title: This module is not enabled
+    body: An administrator has turned off {name} for this system. Contact your administrator if you need it.
+    home: Back to home
   create-or-join-organization:
     modal-title: Create or join a organization
     join-success-notification: You have joined a new organization!
@@ -756,7 +760,43 @@ console:
       phone: Your phone number.
       photos: photos
       timezone: Select your timezone.
+      subtitle: Your details as others in the organization see them
+      section-desc: 'Your name, contact details and timezone'
+      photo-help: Saved as soon as it is uploaded
+      name-help: The name shown across the system
+      email-help: Change your email under Security
+      dob-help: Optional
+      menu-profile: Profile
+      menu-security: Security
+      menu-organizations: Organizations
 
+    security:
+      title: Security
+      subtitle: 'Your sign-in email, password and two-factor authentication'
+      email-title: Change email
+      email-desc: Your email changes after you confirm the link sent to the new address
+      current-email: Current email
+      new-email: New email
+      current-password: Current password
+      current-password-help: To confirm it is you
+      send-verification: Send verification email
+      password-title: Change password
+      password-desc: Use the new password the next time you sign in
+      new-password: New password
+      confirm-password: Confirm new password
+      change-password: Change password
+      password-not-allowed: Your organization does not allow you to change your own password. Ask an administrator to change it for you.
+      two-fa-title: Two-factor authentication
+      two-fa-desc: Ask for an extra code at sign-in
+      save-two-fa: Save two-factor settings
+      authenticator-title: Authenticator app
+      authenticator-desc: 'Get sign-in codes from an app like Google Authenticator, Microsoft Authenticator, Authy or 1Password, even without signal'
+      authenticator-on: 'Your authenticator app is set up. {count} recovery codes left.'
+      authenticator-off: No authenticator app set up yet
+      authenticator-status: Status
+      new-recovery-codes: Get new recovery codes
+      remove-authenticator: Remove authenticator app
+      setup-authenticator: Set up authenticator app
   admin:
     menu:
       overview: Overview
@@ -872,7 +912,52 @@ console:
       upload-new-backdrop: Upload new backdrop
       organization-timezone: Select the default timezone for your organization.
       select-timezone: Select timezone.
+      subtitle: 'This organization''s details, branding and defaults'
+      section-details-desc: 'Name, contact details and defaults used across the organization'
+      section-branding-desc: 'The logo and images shown on the organization''s pages'
+      id-help: Use it when connecting other systems or contacting support
+      name-help: The name users and customers see
+      description-help: A short line about the organization
+      phone-help: 'The organization''s main contact number'
+      currency-help: The default currency for prices and documents
+      timezone-help: Used to show and calculate schedules
 
+    two-fa:
+      title: Two-factor authentication
+      subtitle: Sign-in security for users in this organization
+      section-desc: Ask for an extra code at sign-in
+      enable: Enable two-factor authentication
+      enable-help: Users in this organization can set up their own two-factor sign-in
+      enforce: Require every user to set it up
+      enforce-help: Users must set up two-factor sign-in before they continue
+      system-off: 'Two-factor authentication is turned off system-wide: this has no effect until an administrator turns it on'
+    auth:
+      title: Authentication
+      subtitle: What users may do with their passwords
+      section-title: Passwords
+      section-desc: Who can change their own password
+      allow-change: Allow users to change their own password
+      allow-change-help: 'When off, only administrators and users with the iam change-password permission can change their own password. Invited users can always set their first password.'
+    notifications:
+      title: Notifications
+      subtitle: 'Who is notified about events, and the organization''s SMS sender name'
+      group-desc: 'Events from {name} and who receives them'
+      packages:
+        fleet-ops: Fleet-Ops
+        core: System
+        ledger: Accounting
+        iam: Users and permissions
+      add-recipient: + Add
+      remove-recipient: Remove
+      search-recipients: Search recipients
+      no-recipients: No recipients found
+      sms-title: SMS
+      sms-desc: The sender name customers and drivers see on SMS
+      sender-enable: Use an alphanumeric sender name
+      sender-enable-help: 'Show the organization''s name instead of a phone number on every SMS, e.g. order updates and verification codes'
+      sender-id: Sender name
+      sender-id-help: 'Up to 11 letters or numbers, e.g. ShipCode'
+      sender-note: 'Some countries and carriers do not support or block alphanumeric senders, so delivery cannot be guaranteed. Your organization is responsible for following each country''s SMS rules.'
   extensions:
     title: Extensions are coming soon!
     message: Please check back in the upcoming versions as we prepare to launch the Extensions repository and marketplace.

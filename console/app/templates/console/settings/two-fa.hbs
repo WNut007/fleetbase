@@ -1,37 +1,37 @@
-{{page-title "TwoFa"}}
-<Layout::Section::Header @title="2FA" />
-
+{{page-title (t "console.settings.two-fa.title")}}
+{{! cc-review-1 §9: shared settings form. The organization's own 2FA settings only (the user's are not loaded here). }}
+<Layout::Section::Header @title={{t "console.settings.two-fa.title"}} @subtitle={{t "console.settings.two-fa.subtitle"}} @subtitleClass="sc-page-subtitle" />
 <Layout::Section::Body class="overflow-y-scroll h-full">
-    <div class="container mx-auto h-screen">
-        <div class="max-w-3xl my-10 mx-auto space-y-6">
-            <ContentPanel @title="2FA Settings" @open={{true}} @wrapperClass="bordered-classic">
-                <div class="mb-3">
-                    {{#if this.loadCompanyTwoFaSettings.isIdle}}
-                        <TwoFaSettings
-                            @showEnforceOption={{true}}
-                            @showMethodSelection={{false}}
-                            @twoFaMethods={{this.methods}}
-                            @twoFaSettings={{this.twoFaSettings}}
-                            @onTwoFaToggled={{this.onTwoFaToggled}}
-                            @onTwoFaMethodSelected={{this.onTwoFaMethodSelected}}
-                            @onTwoFaEnforcedToggled={{this.onTwoFaEnforceToggled}}
-                        />
-                    {{else}}
-                        <div class="flex items-center justify-center p-4">
-                            <Spinner @loadingMessage="Loading User 2FA Settings..." @wrapperClass="flex flex-row" @iconClass="mr-2" />
-                        </div>
-                    {{/if}}
-                </div>
-                <Button
-                    @type="primary"
-                    @buttonType="submit"
-                    @text="Save 2FA Settings"
-                    @icon="save"
-                    @onClick={{this.saveTwoFactor}}
-                    @isLoading={{this.enforceTwoFaForCompanyUsers.isRunning}}
-                />
-            </ContentPanel>
+    {{#if this.settingsLoaded}}
+        <Layout::Settings::Form
+            @values={{hash enabled=this.twoFaSettings.enabled enforced=this.twoFaSettings.enforced}}
+            @ready={{not this.loadCompanyTwoFaSettings.isRunning}}
+            @onSave={{this.save}}
+            @onReset={{this.load}}
+            data-test-two-fa-settings
+        >
+            <Layout::Settings::Section @icon="shield-check" @title={{t "console.settings.two-fa.title"}} @description={{t "console.settings.two-fa.section-desc"}}>
+                {{#if this.systemTwoFaOff}}
+                    <p class="sc-settings-note" data-test-two-fa-system-off>{{t "console.settings.two-fa.system-off"}}</p>
+                {{/if}}
+                <Layout::Settings::Row @label={{t "console.settings.two-fa.enable"}} @help={{t "console.settings.two-fa.enable-help"}}>
+                    <Toggle @isToggled={{this.twoFaSettings.enabled}} @onToggle={{this.onTwoFaToggled}} aria-label={{t "console.settings.two-fa.enable"}} data-test-two-fa-enable />
+                </Layout::Settings::Row>
+                <Layout::Settings::Row @label={{t "console.settings.two-fa.enforce"}} @help={{t "console.settings.two-fa.enforce-help"}}>
+                    <Toggle
+                        @isToggled={{this.twoFaSettings.enforced}}
+                        @onToggle={{this.onTwoFaEnforceToggled}}
+                        @disabled={{not this.twoFaSettings.enabled}}
+                        aria-label={{t "console.settings.two-fa.enforce"}}
+                        data-test-two-fa-enforce
+                    />
+                </Layout::Settings::Row>
+            </Layout::Settings::Section>
+        </Layout::Settings::Form>
+    {{else}}
+        <div class="flex items-center justify-center py-12">
+            <Spinner />
         </div>
-    </div>
-    <Spacer @height="300px" />
+    {{/if}}
+    <Spacer @height="200px" />
 </Layout::Section::Body>

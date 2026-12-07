@@ -1,0 +1,9 @@
+{{page-title (t "console.module-disabled.title")}}
+<div class="flex h-full w-full items-center justify-center p-8" data-test-module-disabled={{@model.id}}>
+    <div class="max-w-md text-center">
+        <PhIcon @name="lock-simple" @size="32" class="mx-auto mb-3 text-gray-400" />
+        <h1 class="text-lg font-semibold text-gray-900 dark:text-gray-100">{{t "console.module-disabled.title"}}</h1>
+        <p class="mt-2 text-sm text-gray-500 dark:text-gray-400">{{t "console.module-disabled.body" name=@model.name}}</p>
+        <LinkTo @route="console.home" class="sc-btn sc-btn--34 mt-4 inline-flex" data-test-module-disabled-home>{{t "console.module-disabled.home"}}</LinkTo>
+    </div>
+</div>
