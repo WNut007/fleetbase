@@ -1151,17 +1151,22 @@ ember-ui:
         chart:
             loading: Loading...
         driver-chat:
+            staff-tag: Team
+            members: '{count} people'
+            online-count: '{count} online'
             open: Open driver chat
             title: Driver chat
             close: Close
             subtitle: '{unread} unread · {online} drivers online'
             search: Search driver, plate, order no.
             tabs:
+                staff: Team
                 all: All
                 unread: Unread
                 active: On a job
                 recipient: Recipients
             groups:
+                staff: Team
                 reply: Needs a reply
                 active: On a job
                 other: Other
@@ -1177,6 +1182,7 @@ ember-ui:
             recipient-of: '{name} · {stop}'
             pick-room: Pick a chat on the left to start
             preview:
+                you-prefix: 'You:'
                 none: No messages yet
                 photo: 'Sent {count} photo'
                 location: Shared a location

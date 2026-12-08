@@ -5064,17 +5064,22 @@ ember-ui:
         chart:
             loading: กำลังโหลด...
         driver-chat:
+            staff-tag: ทีมงาน
+            members: '{count} คน'
+            online-count: 'ออนไลน์ {count} คน'
             open: เปิดแชทคนขับ
             title: แชทคนขับ
             close: ปิด
             subtitle: 'ยังไม่อ่าน {unread} ห้อง · คนขับออนไลน์ {online}'
             search: ค้นหาคนขับ ทะเบียน เลขออเดอร์
             tabs:
+                staff: ทีมงาน
                 all: ทั้งหมด
                 unread: ยังไม่อ่าน
                 active: มีงานวิ่ง
                 recipient: ผู้รับ
             groups:
+                staff: ทีมงาน
                 reply: ต้องตอบ
                 active: กำลังวิ่งงาน
                 other: อื่นๆ
@@ -5090,6 +5095,7 @@ ember-ui:
             recipient-of: '{name} · {stop}'
             pick-room: เลือกห้องแชททางซ้ายเพื่อเริ่มคุย
             preview:
+                you-prefix: 'คุณ:'
                 none: ยังไม่มีข้อความ
                 photo: 'ส่งรูป {count} รูป'
                 location: แชร์ตำแหน่ง
