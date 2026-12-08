@@ -4,39 +4,41 @@
             {{#if @options.hasOtherMembers}}
                 <p>
                     <div class="text-base mb-2">
-                        As the owner of
-                        <strong>{{@options.organization.name}}</strong>, leaving the organization requires you to nominate a new owner.
+                        {{t "console.account.organizations.owner-leave-before"}}
+                        <strong>{{@options.organization.name}}</strong>{{t "console.account.organizations.owner-leave-after"}}
                     </div>
-                    <div>Please select a member from the dropdown below to transfer ownership before you can proceed.</div>
+                    <div>{{t "console.account.organizations.pick-owner-help"}}</div>
                 </p>
-                <InputGroup @name="Select a New Owner" @wrapperClass="mt-2 mb-0i">
-                    <Select
+                <InputGroup @name={{t "console.account.organizations.new-owner"}} @wrapperClass="mt-2 mb-0i">
+                    <Layout::Settings::Select
                         @options={{@options.organization.users}}
                         @value={{@options.newOwnerId}}
                         @onSelect={{@options.selectNewOwner}}
                         @optionLabel="name"
                         @optionValue="id"
-                        @placeholder="Select a member"
+                        @placeholder={{t "console.account.organizations.pick-member"}}
+                        @ariaLabel={{t "console.account.organizations.new-owner"}}
+                        @name="new-owner"
                     />
                 </InputGroup>
             {{else if @options.willBeDeleted}}
                 <p>
                     <div class="text-base mb-2">
-                        You are the sole owner of
-                        <strong>{{@options.organization.name}}</strong>.
+                        {{t "console.account.organizations.sole-owner-before"}}
+                        <strong>{{@options.organization.name}}</strong>{{t "console.account.organizations.sole-owner-after"}}
                     </div>
-                    <div>By leaving, the organization will be permanently deleted along with all its data.</div>
-                    <div>Are you sure you want to proceed?</div>
+                    <div>{{t "console.account.organizations.will-delete"}}</div>
+                    <div>{{t "console.account.organizations.proceed"}}</div>
                 </p>
-                <p class="mt-3"><em>This action cannot be undone.</em></p>
+                <p class="mt-3"><em>{{t "console.account.organizations.cannot-undo"}}</em></p>
             {{/if}}
         {{else}}
             <p>
                 <div class="text-base mb-2">
-                    Are you sure you want to leave the organization
-                    <strong>{{@options.organization.name}}</strong>?
+                    {{t "console.account.organizations.leave-confirm-before"}}
+                    <strong>{{@options.organization.name}}</strong>{{t "console.account.organizations.leave-confirm-after"}}
                 </div>
-                <div>You will no longer have access to its resources and settings.</div>
+                <div>{{t "console.account.organizations.no-access"}}</div>
             </p>
         {{/if}}
     </div>

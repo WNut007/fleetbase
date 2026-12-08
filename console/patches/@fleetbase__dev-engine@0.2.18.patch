@@ -1,5 +1,74 @@
+diff --git a/addon/components/modals/api-key-form.hbs b/addon/components/modals/api-key-form.hbs
+index 49433a54c7400431d4af85a86c83ba9f6baf5bba..86f480d3cb83b7261b9156a95ca107f8f7c61ce5 100644
+--- a/addon/components/modals/api-key-form.hbs
++++ b/addon/components/modals/api-key-form.hbs
+@@ -11,16 +11,17 @@
+         <div class="input-group">
+             <InputLabel @labelText={{t "developers.component.modals.api-key-form.expiration-label"}} @helpText={{t "developers.component.modals.api-key-form.expiration-help-text"}} />
+ 
+-            <select class="w-full mb-1 form-select" disabled={{cannot @options.formPermission}} aria-label={{t "developers.component.modals.api-key-form.api-expiration-aria-label"}} {{on "change" @options.setExpiration}}>
+-                <option selected disabled>
+-                    {{t "developers.component.modals.api-key-form.select-expiration-date"}}
+-                </option>
+-                {{#each @options.expirationOptions as |opt|}}
+-                    <option value={{opt}}>
+-                        {{opt}}
+-                    </option>
+-                {{/each}}
+-            </select>
++            <div class="mb-1">
++                <Layout::Settings::Select
++                    @options={{@options.expirationOptions}}
++                    @value={{@options.apiKey.expires_at}}
++                    @onSelect={{@options.setExpiration}}
++                    @placeholder={{t "developers.component.modals.api-key-form.select-expiration-date"}}
++                    @disabled={{cannot @options.formPermission}}
++                    @ariaLabel={{t "developers.component.modals.api-key-form.api-expiration-aria-label"}}
++                    @name="expiration"
++                />
++            </div>
+             <p class="text-xs dark:text-gray-100">
+                 {{t "developers.component.modals.api-key-form.key-expires"}}
+             </p>
+diff --git a/addon/components/modals/roll-api-key-form.hbs b/addon/components/modals/roll-api-key-form.hbs
+index 76ab83b990f46230f227ea82251fa7c6b783844b..cebc3ee821a30d3d195a2de9f60c1213754cfb75 100644
+--- a/addon/components/modals/roll-api-key-form.hbs
++++ b/addon/components/modals/roll-api-key-form.hbs
+@@ -41,21 +41,17 @@
+                 </span>
+             </div>
+             <div class="w-3/4">
+-                <select
+-                    class="w-full mb-2 form-select form-input-sm"
+-                    aria-label={{t "developers.component.modals.roll-api-key-form.api-key-expiration-label"}}
+-                    disabled={{cannot @options.formPermission}}
+-                    {{on "change" @options.setExpiration}}
+-                >
+-                    <option selected disabled>
+-                        {{t "developers.component.modals.roll-api-key-form.select-date"}}
+-                    </option>
+-                    {{#each @options.expirationOptions as |opt|}}
+-                        <option value={{opt}}>
+-                            {{opt}}
+-                        </option>
+-                    {{/each}}
+-                </select>
++                <div class="mb-2">
++                    <Layout::Settings::Select
++                        @options={{@options.expirationOptions}}
++                        @value={{@options.apiKey.expires_at}}
++                        @onSelect={{@options.setExpiration}}
++                        @placeholder={{t "developers.component.modals.roll-api-key-form.select-date"}}
++                        @disabled={{cannot @options.formPermission}}
++                        @ariaLabel={{t "developers.component.modals.roll-api-key-form.api-key-expiration-label"}}
++                        @name="expiration"
++                    />
++                </div>
+                 <p class="dark:text-gray-100">
+                     {{t "developers.component.modals.roll-api-key-form.key-expires"}}
+                 </p>
 diff --git a/addon/components/modals/webhook-form.hbs b/addon/components/modals/webhook-form.hbs
-index 3687c506c0f982c2f4d5e862301cb51d69afc547..91e78219e68a1cb0e914accf8abc894785f69007 100644
+index 3687c506c0f982c2f4d5e862301cb51d69afc547..8dc9a726ebb8511e0c56b215fe9d990e1c316b88 100644
 --- a/addon/components/modals/webhook-form.hbs
 +++ b/addon/components/modals/webhook-form.hbs
 @@ -9,7 +9,7 @@
@@ -11,15 +80,60 @@ index 3687c506c0f982c2f4d5e862301cb51d69afc547..91e78219e68a1cb0e914accf8abc8947
                  class="w-full form-input"
                  placeholder={{t "developers.component.modals.webhook-form.endpoint-url-placeholder"}}
              />
-@@ -53,7 +53,7 @@
+@@ -33,16 +33,18 @@
+                 @helpText={{t "developers.component.modals.webhook-form.api-credential-help-text"}}
+             />
+ 
+-            <select class="w-full form-select" aria-label={{t "developers.component.modals.webhook-form.api-credential-label"}} {{on "change" @options.setApiCredential}}>
+-                <option value={{null}} selected>
+-                    {{t "developers.component.modals.webhook-form.api-credential-message"}}
+-                </option>
+-                {{#each @options.apiCredentialOptions as |opt|}}
+-                    <option value={{opt.id}} selected={{eq @options.webhook.api_credential_uuid opt.id}}>
+-                        {{or opt.name opt.key}}
+-                    </option>
+-                {{/each}}
+-            </select>
++            {{! empty = every API credential (clear to go back to it) }}
++            <Layout::Settings::Select
++                @options={{@options.apiCredentialOptions}}
++                @optionLabel="fullName"
++                @optionValue="id"
++                @value={{@options.webhook.api_credential_uuid}}
++                @onSelect={{@options.setApiCredential}}
++                @placeholder={{t "developers.component.modals.webhook-form.api-credential-message"}}
++                @allowClear={{true}}
++                @ariaLabel={{t "developers.component.modals.webhook-form.api-credential-label"}}
++                @name="api-credential"
++            />
+             <InfoBlock class="mt-3">
+                 {{t "developers.component.modals.webhook-form.api-credential-infoblock"}}
+             </InfoBlock>
+@@ -53,16 +55,14 @@
          <div class="input-group">
              <InputLabel @labelText={{t "developers.common.version"}} @helpText={{t "developers.component.modals.webhook-form.version-help-text"}} />
  
 -            <select class="w-full form-select" aria-label="API Version" {{on "change" @options.setVersion}}>
-+            <select class="w-full form-select" aria-label={{t "dev-ui.s.api-version"}} {{on "change" @options.setVersion}}>
-                 <option selected disabled>
-                     {{t "developers.component.modals.webhook-form.version-message"}}
-                 </option>
+-                <option selected disabled>
+-                    {{t "developers.component.modals.webhook-form.version-message"}}
+-                </option>
+-                {{#each @options.versionOptions as |opt|}}
+-                    <option value={{opt}} selected={{eq @options.webhook.version opt}}>
+-                        {{opt}}
+-                    </option>
+-                {{/each}}
+-            </select>
++            <Layout::Settings::Select
++                @options={{@options.versionOptions}}
++                @value={{@options.webhook.version}}
++                @onSelect={{@options.setVersion}}
++                @placeholder={{t "developers.component.modals.webhook-form.version-message"}}
++                @ariaLabel={{t "dev-ui.s.api-version"}}
++                @name="version"
++            />
+         </div>
+     </div>
+ 
 diff --git a/addon/components/webhook/attempts.hbs b/addon/components/webhook/attempts.hbs
 index e656932a37f5eeef17123cb75fcbe347a73c4334..94a2029ccdae020afea54cc073db927e0015749a 100644
 --- a/addon/components/webhook/attempts.hbs
@@ -51,6 +165,54 @@ index e3dde0151b7350ddd099df4c1e33ece6c7b0084e..ea33d10b7ac5bfdab3743ad2a75f5793
                  {
                      label: this.intl.t('developers.component.webhook.attempts.copy-event-id'),
                      fn: this.copyEventIdToClipboard,
+diff --git a/addon/components/widget/developer-activity.hbs b/addon/components/widget/developer-activity.hbs
+index 38055123eeb9b6f08b781508c2d4d25ae427083e..be5b72bd207fdf9f5b8016a2e14ea1674f53bffa 100644
+--- a/addon/components/widget/developer-activity.hbs
++++ b/addon/components/widget/developer-activity.hbs
+@@ -19,7 +19,7 @@
+                     <div class="developers-activity-icon"><FaIcon @icon={{this.iconFor item.type}} /></div>
+                     <div class="min-w-0">
+                         <div class="developers-list-title">{{item.label}}</div>
+-                        <div class="developers-list-subtitle">{{item.type}} / {{item.status}}</div>
++                        <div class="developers-list-subtitle">{{item.typeLabel}} / <span class="font-mono">{{item.status}}</span></div>
+                     </div>
+                 </div>
+             {{/each}}
+diff --git a/addon/components/widget/developer-activity.js b/addon/components/widget/developer-activity.js
+index 6a9ccedfab04efeca75ebb03653957c385b5cab6..ee04eeb922a80a82bff4c3644dd07b1436945882 100644
+--- a/addon/components/widget/developer-activity.js
++++ b/addon/components/widget/developer-activity.js
+@@ -3,9 +3,11 @@ import { tracked } from '@glimmer/tracking';
+ import { inject as service } from '@ember/service';
+ import { action } from '@ember/object';
+ import { task } from 'ember-concurrency';
++import eventLabel from '../../utils/event-label';
+ 
+ export default class WidgetDeveloperActivityComponent extends Component {
+     @service fetch;
++    @service intl;
+ 
+     @tracked data = null;
+     @tracked error = null;
+@@ -15,8 +17,17 @@ export default class WidgetDeveloperActivityComponent extends Component {
+         this.load.perform();
+     }
+ 
++    /**
++     * Events show a readable name for their code instead of the server's English description; every row's kind is
++     * translated. Request lines (method + path) and webhook URLs stay as they are.
++     */
+     get items() {
+-        return this.data?.items ?? [];
++        return (this.data?.items ?? []).map((item) => {
++            const typeKey = `developers.event-label.activity-type.${item.type}`;
++            const typeLabel = this.intl.exists(typeKey) ? this.intl.t(typeKey) : item.type;
++            const label = item.type === 'event' ? eventLabel(this.intl, item.status) : item.label;
++            return { ...item, label, typeLabel };
++        });
+     }
+ 
+     iconFor(type) {
 diff --git a/addon/components/widget/developers-kpi-tile.hbs b/addon/components/widget/developers-kpi-tile.hbs
 index b77d8fd716ee9a37d068fd0ef30b02846c849fea..a9b94216e3268249de33cf1d85e591773ceb5d1b 100644
 --- a/addon/components/widget/developers-kpi-tile.hbs
@@ -168,6 +330,59 @@ index 4db9ccd11c6acec1b5692ac6f77a7181d654e8bd..61cc3339d6f1a99b0786cc5e1eac4d94
                      </div>
                      <div class="developers-list-metric {{this.statusClass item}}">{{item.success_rate}}%</div>
                  </div>
+diff --git a/addon/components/widget/event-stream.hbs b/addon/components/widget/event-stream.hbs
+index b7207be1813df4740464495d654bd304ebf40f0c..3ae8afed48fd05e0fc12a61360db3b8ae5d28424 100644
+--- a/addon/components/widget/event-stream.hbs
++++ b/addon/components/widget/event-stream.hbs
+@@ -17,7 +17,12 @@
+             <div class="developers-mini-section">{{t "developers.component.widget.dashboard.event-stream.types"}}</div>
+             {{#each this.types as |item|}}
+                 <div class="developers-list-row">
+-                    <div class="developers-list-title">{{item.label}}</div>
++                    <div class="min-w-0">
++                        <div class="developers-list-title">{{item.label}}</div>
++                        {{#if (not-eq item.label item.code)}}
++                            <div class="developers-list-subtitle font-mono">{{item.code}}</div>
++                        {{/if}}
++                    </div>
+                     <div class="developers-list-metric">{{item.value}}</div>
+                 </div>
+             {{else}}
+diff --git a/addon/components/widget/event-stream.js b/addon/components/widget/event-stream.js
+index 360cea61fda65f067cefaee3434a46e4083b41aa..a70a9b317f24507f909d47516d900f3c2cf6a584 100644
+--- a/addon/components/widget/event-stream.js
++++ b/addon/components/widget/event-stream.js
+@@ -3,9 +3,11 @@ import { tracked } from '@glimmer/tracking';
+ import { inject as service } from '@ember/service';
+ import { action } from '@ember/object';
+ import { task } from 'ember-concurrency';
++import eventLabel from '../../utils/event-label';
+ 
+ export default class WidgetEventStreamComponent extends Component {
+     @service fetch;
++    @service intl;
+ 
+     @tracked data = null;
+     @tracked error = null;
+@@ -15,12 +17,16 @@ export default class WidgetEventStreamComponent extends Component {
+         this.load.perform();
+     }
+ 
++    /** event codes get a readable (translated) name; the code stays underneath */
+     get types() {
+-        return this.data?.types ?? [];
++        return (this.data?.types ?? []).map((item) => ({ ...item, code: item.label, label: eventLabel(this.intl, item.label) }));
+     }
+ 
+     get sources() {
+-        return this.data?.sources ?? [];
++        return (this.data?.sources ?? []).map((item) => {
++            const key = `developers.event-label.source.${item.label}`;
++            return { ...item, label: this.intl.exists(key) ? this.intl.t(key) : item.label };
++        });
+     }
+ 
+     @task *load() {
 diff --git a/addon/components/widget/kpi-webhook-failures.hbs b/addon/components/widget/kpi-webhook-failures.hbs
 index 816a4b2056211bfcdbb7bcf5ade62a8d09cb2519..b7f5c66bb597b891c2f0d16e8c88a4a6b25f7d6c 100644
 --- a/addon/components/widget/kpi-webhook-failures.hbs
@@ -208,10 +423,67 @@ index 6d75b8bfe5571f22f3a6c6588ddb49e7c96c831c..6b3267aee7101d7fd0447fb3fb0a6a12
      ];
  }
 diff --git a/addon/controllers/api-keys/index.js b/addon/controllers/api-keys/index.js
-index c8e6cf2fad162645d3f31382469260ec4e6e1b4a..4cef06ef416de0a84e8e1f91dd9a28f1b25b7e6a 100644
+index c8e6cf2fad162645d3f31382469260ec4e6e1b4a..6d8b4e9624c85e7127c9b4a8a474e188dda76ec4 100644
 --- a/addon/controllers/api-keys/index.js
 +++ b/addon/controllers/api-keys/index.js
-@@ -518,7 +518,7 @@ export default class ApiKeysIndexController extends Controller {
+@@ -8,6 +8,7 @@ import { timeout } from 'ember-concurrency';
+ import { later } from '@ember/runloop';
+ import { task } from 'ember-concurrency-decorators';
+ import { format as formatDate } from 'date-fns';
++import expirationOptions from '../../utils/expiration-options';
+ import getWithDefault from '@fleetbase/ember-core/utils/get-with-default';
+ 
+ export default class ApiKeysIndexController extends Controller {
+@@ -36,7 +37,9 @@ export default class ApiKeysIndexController extends Controller {
+      *
+      * @var {Array}
+      */
+-    expirationOptions = ['never', 'immediately', 'in 1 hour', 'in 24 hours', 'in 3 days', 'in 7 days'];
++    get expirationOptions() {
++        return expirationOptions(this.intl);
++    }
+ 
+     /**
+      * Tracks the current console environment mode
+@@ -229,7 +232,7 @@ export default class ApiKeysIndexController extends Controller {
+             ddButtonText: false,
+             ddButtonIcon: 'ellipsis-h',
+             ddButtonIconPrefix: 'fas',
+-            ddMenuLabel: 'API Key Actions',
++            ddMenuLabel: this.intl.t('developers.api-keys.index.key-actions'),
+             cellClassNames: 'overflow-visible',
+             wrapperClass: 'flex items-center justify-end mx-2',
+             align: 'right',
+@@ -309,8 +312,15 @@ export default class ApiKeysIndexController extends Controller {
+      *
+      * @void
+      */
+-    @action toggleTestKey({ target: { value } }) {
+-        if (isBlank(value)) {
++    get testKeyOptions() {
++        return [
++            { value: 'null', label: this.intl.t('developers.api-keys.index.test-data') },
++            ...(this.model ?? []).filter((key) => key.isTestKey).map((key) => ({ value: key.id, label: key.name || key.key })),
++        ];
++    }
++
++    @action toggleTestKey(value) {
++        if (isBlank(value) || value === 'null') {
+             this.currentUser.setOption('testKey', null);
+             return;
+         }
+@@ -416,8 +426,8 @@ export default class ApiKeysIndexController extends Controller {
+             acceptButtonHelpText: this.abilities.cannot(formPermission) ? this.intl.t('common.unauthorized') : null,
+             user: this.currentUser.user,
+             expirationOptions: this.expirationOptions,
+-            setExpiration: ({ target }) => {
+-                apiKey.expires_at = target.value || null;
++            setExpiration: (value) => {
++                apiKey.expires_at = value || null;
+             },
+             viewRequestLogs: this.viewRequestLogs,
+             password: null,
+@@ -518,7 +528,7 @@ export default class ApiKeysIndexController extends Controller {
                  onFinish: this.clearDeepLinkedApiKey,
              });
          } catch (_) {
@@ -277,6 +549,409 @@ index b4a16cc07fb0ffbd09f8cf011494b5075bbec19c..1deec94106b04a7df36c585e5a5fdced
                  icon: 'calendar-day',
                  route: 'console.developers.events',
                  permission: 'developers list event',
+diff --git a/addon/models/api-credential.js b/addon/models/api-credential.js
+index ca20df12cbc3f94344249a8b9c65404ebd8dc149..82a4888613201d670427bc9780a8b77702908f13 100644
+--- a/addon/models/api-credential.js
++++ b/addon/models/api-credential.js
+@@ -1,8 +1,12 @@
+ import Model, { attr } from '@ember-data/model';
++import { inject as service } from '@ember/service';
++import formatTableDate from '@fleetbase/ember-ui/utils/format-table-date';
+ import { computed } from '@ember/object';
+-import { format as formatDate, isValid as isValidDate, formatDistanceToNow } from 'date-fns';
++import { isValid as isValidDate, formatDistanceToNow } from 'date-fns';
+ 
+ export default class ApiCredentialModel extends Model {
++    @service intl;
++
+     /** @ids */
+     @attr('string') user_uuid;
+     @attr('string') company_uuid;
+@@ -45,18 +49,18 @@ export default class ApiCredentialModel extends Model {
+         return formatDistanceToNow(this.updated_at);
+     }
+ 
+-    @computed('updated_at') get updatedAt() {
++    @computed('updated_at', 'intl.primaryLocale') get updatedAt() {
+         if (!isValidDate(this.updated_at)) {
+             return null;
+         }
+-        return formatDate(this.updated_at, 'yyyy-MM-dd HH:mm');
++        return formatTableDate(this.updated_at, this.intl?.primaryLocale);
+     }
+ 
+-    @computed('updated_at') get updatedAtShort() {
++    @computed('updated_at', 'intl.primaryLocale') get updatedAtShort() {
+         if (!isValidDate(this.updated_at)) {
+             return null;
+         }
+-        return formatDate(this.updated_at, 'MMM dd, yyyy HH:mm');
++        return formatTableDate(this.updated_at, this.intl?.primaryLocale);
+     }
+ 
+     @computed('created_at') get createdAgo() {
+@@ -66,33 +70,33 @@ export default class ApiCredentialModel extends Model {
+         return formatDistanceToNow(this.created_at);
+     }
+ 
+-    @computed('created_at') get createdAt() {
++    @computed('created_at', 'intl.primaryLocale') get createdAt() {
+         if (!isValidDate(this.created_at)) {
+             return null;
+         }
+-        return formatDate(this.created_at, 'yyyy-MM-dd HH:mm');
++        return formatTableDate(this.created_at, this.intl?.primaryLocale);
+     }
+ 
+-    @computed('created_at') get createdAtShort() {
++    @computed('created_at', 'intl.primaryLocale') get createdAtShort() {
+         if (!isValidDate(this.created_at)) {
+             return null;
+         }
+-        return formatDate(this.created_at, 'MMM dd, yyyy HH:mm');
++        return formatTableDate(this.created_at, this.intl?.primaryLocale);
+     }
+ 
+-    @computed('last_used_at') get lastUsed() {
++    @computed('last_used_at', 'intl.primaryLocale') get lastUsed() {
+         if (!this.last_used_at || !isValidDate(this.last_used_at)) {
+-            return 'Never used';
++            return this.intl?.t('developers.common.never-used') ?? 'Never used';
+         }
+ 
+-        return formatDate(this.last_used_at, 'yyyy-MM-dd HH:mm');
++        return formatTableDate(this.last_used_at, this.intl?.primaryLocale);
+     }
+ 
+-    @computed('expires_at') get expiresAt() {
++    @computed('expires_at', 'intl.primaryLocale') get expiresAt() {
+         if (!this.expires_at || !isValidDate(this.expires_at)) {
+-            return 'Never';
++            return this.intl?.t('developers.common.never-expires') ?? 'Never';
+         }
+ 
+-        return formatDate(this.expires_at, 'yyyy-MM-dd HH:mm');
++        return formatTableDate(this.expires_at, this.intl?.primaryLocale);
+     }
+ }
+diff --git a/addon/models/api-event.js b/addon/models/api-event.js
+index 9ec06932b073bc230d0cec0f2143debb850257c6..523da9500e32a8e0a5a5a8a16e9312dd8a9c4909 100644
+--- a/addon/models/api-event.js
++++ b/addon/models/api-event.js
+@@ -1,8 +1,12 @@
+ import Model, { attr } from '@ember-data/model';
++import { inject as service } from '@ember/service';
++import formatTableDate from '@fleetbase/ember-ui/utils/format-table-date';
+ import { computed } from '@ember/object';
+-import { format as formatDate, isValid as isValidDate, formatDistanceToNow } from 'date-fns';
++import { isValid as isValidDate, formatDistanceToNow } from 'date-fns';
+ 
+ export default class ApiEventModel extends Model {
++    @service intl;
++
+     /** @ids */
+     @attr('string') public_id;
+     @attr('string') api_credential_uuid;
+@@ -32,18 +36,18 @@ export default class ApiEventModel extends Model {
+         return formatDistanceToNow(this.updated_at);
+     }
+ 
+-    @computed('updated_at') get updatedAt() {
++    @computed('updated_at', 'intl.primaryLocale') get updatedAt() {
+         if (!isValidDate(this.updated_at)) {
+             return null;
+         }
+-        return formatDate(this.updated_at, 'yyyy-MM-dd HH:mm');
++        return formatTableDate(this.updated_at, this.intl?.primaryLocale);
+     }
+ 
+-    @computed('updated_at') get updatedAtShort() {
++    @computed('updated_at', 'intl.primaryLocale') get updatedAtShort() {
+         if (!isValidDate(this.updated_at)) {
+             return null;
+         }
+-        return formatDate(this.updated_at, 'MMM dd, yyyy HH:mm');
++        return formatTableDate(this.updated_at, this.intl?.primaryLocale);
+     }
+ 
+     @computed('created_at') get createdAgo() {
+@@ -53,17 +57,17 @@ export default class ApiEventModel extends Model {
+         return formatDistanceToNow(this.created_at);
+     }
+ 
+-    @computed('created_at') get createdAt() {
++    @computed('created_at', 'intl.primaryLocale') get createdAt() {
+         if (!isValidDate(this.created_at)) {
+             return null;
+         }
+-        return formatDate(this.created_at, 'yyyy-MM-dd HH:mm');
++        return formatTableDate(this.created_at, this.intl?.primaryLocale);
+     }
+ 
+-    @computed('created_at') get createdAtShort() {
++    @computed('created_at', 'intl.primaryLocale') get createdAtShort() {
+         if (!isValidDate(this.created_at)) {
+             return null;
+         }
+-        return formatDate(this.created_at, 'MMM dd, yyyy HH:mm');
++        return formatTableDate(this.created_at, this.intl?.primaryLocale);
+     }
+ }
+diff --git a/addon/models/api-request-log.js b/addon/models/api-request-log.js
+index 45b40f0cdea3f48d993da7b4f3852adbc97f2355..af47732f20813f7e1f7e74a68a695ddf42f7e863 100644
+--- a/addon/models/api-request-log.js
++++ b/addon/models/api-request-log.js
+@@ -1,8 +1,12 @@
+ import Model, { attr } from '@ember-data/model';
++import { inject as service } from '@ember/service';
++import formatTableDate from '@fleetbase/ember-ui/utils/format-table-date';
+ import { computed } from '@ember/object';
+-import { format as formatDate, isValid as isValidDate, formatDistanceToNow } from 'date-fns';
++import { isValid as isValidDate, formatDistanceToNow } from 'date-fns';
+ 
+ export default class ApiRequestLogModel extends Model {
++    @service intl;
++
+     /** @ids */
+     @attr('string') company_uuid;
+     @attr('string') api_credential_uuid;
+@@ -51,18 +55,18 @@ export default class ApiRequestLogModel extends Model {
+         return formatDistanceToNow(this.updated_at);
+     }
+ 
+-    @computed('updated_at') get updatedAt() {
++    @computed('updated_at', 'intl.primaryLocale') get updatedAt() {
+         if (!isValidDate(this.updated_at)) {
+             return null;
+         }
+-        return formatDate(this.updated_at, 'MMM dd, yyyy HH:mm');
++        return formatTableDate(this.updated_at, this.intl?.primaryLocale);
+     }
+ 
+-    @computed('updated_at') get updatedAtShort() {
++    @computed('updated_at', 'intl.primaryLocale') get updatedAtShort() {
+         if (!isValidDate(this.updated_at)) {
+             return null;
+         }
+-        return formatDate(this.updated_at, 'MMM dd, yyyy HH:mm');
++        return formatTableDate(this.updated_at, this.intl?.primaryLocale);
+     }
+ 
+     @computed('created_at') get createdAgo() {
+@@ -72,17 +76,17 @@ export default class ApiRequestLogModel extends Model {
+         return formatDistanceToNow(this.created_at);
+     }
+ 
+-    @computed('created_at') get createdAt() {
++    @computed('created_at', 'intl.primaryLocale') get createdAt() {
+         if (!isValidDate(this.created_at)) {
+             return null;
+         }
+-        return formatDate(this.created_at, 'yyyy-MM-dd HH:mm');
++        return formatTableDate(this.created_at, this.intl?.primaryLocale);
+     }
+ 
+-    @computed('created_at') get createdAtShort() {
++    @computed('created_at', 'intl.primaryLocale') get createdAtShort() {
+         if (!isValidDate(this.created_at)) {
+             return null;
+         }
+-        return formatDate(this.created_at, 'MMM dd, yyyy HH:mm');
++        return formatTableDate(this.created_at, this.intl?.primaryLocale);
+     }
+ }
+diff --git a/addon/models/webhook-endpoint.js b/addon/models/webhook-endpoint.js
+index 13e50023f49d70473c3aacbf6b1ab03be8f1a3de..e355e946b093ca004bee78b2de97c2ac1dcfde1c 100644
+--- a/addon/models/webhook-endpoint.js
++++ b/addon/models/webhook-endpoint.js
+@@ -1,9 +1,13 @@
+ import Model, { attr } from '@ember-data/model';
++import { inject as service } from '@ember/service';
++import formatTableDate from '@fleetbase/ember-ui/utils/format-table-date';
+ import { computed, set } from '@ember/object';
+ import { getOwner } from '@ember/application';
+-import { format as formatDate, isValid as isValidDate, formatDistanceToNow } from 'date-fns';
++import { isValid as isValidDate, formatDistanceToNow } from 'date-fns';
+ 
+ export default class WebhookEndpointModel extends Model {
++    @service intl;
++
+     /** @ids */
+     @attr('string') company_uuid;
+     @attr('string') created_by_uuid;
+@@ -72,18 +76,18 @@ export default class WebhookEndpointModel extends Model {
+         return formatDistanceToNow(this.updated_at);
+     }
+ 
+-    @computed('updated_at') get updatedAt() {
++    @computed('updated_at', 'intl.primaryLocale') get updatedAt() {
+         if (!isValidDate(this.updated_at)) {
+             return null;
+         }
+-        return formatDate(this.updated_at, 'yyyy-MM-dd HH:mm');
++        return formatTableDate(this.updated_at, this.intl?.primaryLocale);
+     }
+ 
+-    @computed('updated_at') get updatedAtShort() {
++    @computed('updated_at', 'intl.primaryLocale') get updatedAtShort() {
+         if (!isValidDate(this.updated_at)) {
+             return null;
+         }
+-        return formatDate(this.updated_at, 'MMM dd, yyyy HH:mm');
++        return formatTableDate(this.updated_at, this.intl?.primaryLocale);
+     }
+ 
+     @computed('created_at') get createdAgo() {
+@@ -93,17 +97,17 @@ export default class WebhookEndpointModel extends Model {
+         return formatDistanceToNow(this.created_at);
+     }
+ 
+-    @computed('created_at') get createdAt() {
++    @computed('created_at', 'intl.primaryLocale') get createdAt() {
+         if (!isValidDate(this.created_at)) {
+             return null;
+         }
+-        return formatDate(this.created_at, 'yyyy-MM-dd HH:mm');
++        return formatTableDate(this.created_at, this.intl?.primaryLocale);
+     }
+ 
+-    @computed('created_at') get createdAtShort() {
++    @computed('created_at', 'intl.primaryLocale') get createdAtShort() {
+         if (!isValidDate(this.created_at)) {
+             return null;
+         }
+-        return formatDate(this.created_at, 'MMM dd, yyyy HH:mm');
++        return formatTableDate(this.created_at, this.intl?.primaryLocale);
+     }
+ }
+diff --git a/addon/models/webhook-request-log.js b/addon/models/webhook-request-log.js
+index 4baab804688094010c270c72a7d81c2326e02784..2dc49c0a7297c63a8c9023f15b5884d19d170090 100644
+--- a/addon/models/webhook-request-log.js
++++ b/addon/models/webhook-request-log.js
+@@ -1,8 +1,12 @@
+ import Model, { attr, belongsTo } from '@ember-data/model';
++import { inject as service } from '@ember/service';
++import formatTableDate from '@fleetbase/ember-ui/utils/format-table-date';
+ import { computed } from '@ember/object';
+-import { format as formatDate, isValid as isValidDate, formatDistanceToNow } from 'date-fns';
++import { isValid as isValidDate, formatDistanceToNow } from 'date-fns';
+ 
+ export default class WebhookRequestLogModel extends Model {
++    @service intl;
++
+     /** @ids */
+     @attr('string') public_id;
+     @attr('string') company_uuid;
+@@ -46,18 +50,18 @@ export default class WebhookRequestLogModel extends Model {
+         return formatDistanceToNow(this.updated_at);
+     }
+ 
+-    @computed('updated_at') get updatedAt() {
++    @computed('updated_at', 'intl.primaryLocale') get updatedAt() {
+         if (!isValidDate(this.updated_at)) {
+             return null;
+         }
+-        return formatDate(this.updated_at, 'yyyy-MM-dd HH:mm');
++        return formatTableDate(this.updated_at, this.intl?.primaryLocale);
+     }
+ 
+-    @computed('updated_at') get updatedAtShort() {
++    @computed('updated_at', 'intl.primaryLocale') get updatedAtShort() {
+         if (!isValidDate(this.updated_at)) {
+             return null;
+         }
+-        return formatDate(this.updated_at, 'MMM dd, yyyy HH:mm');
++        return formatTableDate(this.updated_at, this.intl?.primaryLocale);
+     }
+ 
+     @computed('created_at') get createdAgo() {
+@@ -67,18 +71,18 @@ export default class WebhookRequestLogModel extends Model {
+         return formatDistanceToNow(this.created_at);
+     }
+ 
+-    @computed('created_at') get createdAt() {
++    @computed('created_at', 'intl.primaryLocale') get createdAt() {
+         if (!isValidDate(this.created_at)) {
+             return null;
+         }
+-        return formatDate(this.created_at, 'yyyy-MM-dd HH:mm');
++        return formatTableDate(this.created_at, this.intl?.primaryLocale);
+     }
+ 
+-    @computed('created_at') get createdAtShort() {
++    @computed('created_at', 'intl.primaryLocale') get createdAtShort() {
+         if (!isValidDate(this.created_at)) {
+             return null;
+         }
+-        return formatDate(this.created_at, 'MMM dd, yyyy HH:mm');
++        return formatTableDate(this.created_at, this.intl?.primaryLocale);
+     }
+ 
+     @computed('sent_at') get sentAgo() {
+@@ -89,10 +93,10 @@ export default class WebhookRequestLogModel extends Model {
+         return formatDistanceToNow(this.sent_at);
+     }
+ 
+-    @computed('sent_at') get sentAt() {
++    @computed('sent_at', 'intl.primaryLocale') get sentAt() {
+         if (!isValidDate(this.sent_at)) {
+             return null;
+         }
+-        return formatDate(this.sent_at, 'yyyy-MM-dd HH:mm');
++        return formatTableDate(this.sent_at, this.intl?.primaryLocale);
+     }
+ }
+diff --git a/addon/services/api-key-actions.js b/addon/services/api-key-actions.js
+index 90f7cb69ffb63c983a5ce9101fc73611732801fe..fa932d3d64c609e62bc5b70b4781e19e15609e13 100644
+--- a/addon/services/api-key-actions.js
++++ b/addon/services/api-key-actions.js
+@@ -1,11 +1,14 @@
+ import ResourceActionService from '@fleetbase/ember-core/services/resource-action';
+ import { action } from '@ember/object';
++import expirationOptions from '../utils/expiration-options';
+ 
+ /**
+  * API key actions shared by the Developers console and other engines (for example Fleetbase AI).
+  */
+ export default class ApiKeyActionsService extends ResourceActionService {
+-    expirationOptions = ['never', 'immediately', 'in 1 hour', 'in 24 hours', 'in 3 days', 'in 7 days'];
++    get expirationOptions() {
++        return expirationOptions(this.intl);
++    }
+ 
+     constructor() {
+         super(...arguments);
+@@ -77,8 +80,8 @@ export default class ApiKeyActionsService extends ResourceActionService {
+             testMode: this.currentUser.getOption('sandbox') || false,
+             apiKey,
+             formPermission,
+-            setExpiration: ({ target }) => {
+-                apiKey.expires_at = target.value || null;
++            setExpiration: (value) => {
++                apiKey.expires_at = value || null;
+             },
+             confirm: async (modal) => {
+                 modal.startLoading();
+diff --git a/addon/services/webhook-actions.js b/addon/services/webhook-actions.js
+index 6e6163914970682d0e9dfa76374a040a3544ba72..b902aef89715785bd49e7294ccd48cfe81a82173 100644
+--- a/addon/services/webhook-actions.js
++++ b/addon/services/webhook-actions.js
+@@ -97,11 +97,11 @@ export default class WebhookActionsService extends ResourceActionService {
+             versionOptions: apiVersions,
+             apiCredentialOptions: apiCredentials,
+             webhook,
+-            setVersion: ({ target }) => {
+-                webhook.version = target.value || null;
++            setVersion: (value) => {
++                webhook.version = value || null;
+             },
+-            setApiCredential: ({ target }) => {
+-                webhook.api_credential_uuid = target.value || null;
++            setApiCredential: (value) => {
++                webhook.api_credential_uuid = value || null;
+             },
+             searchEvents: (query) => {
+                 if (typeof query !== 'string') {
 diff --git a/addon/styles/dev-engine.css b/addon/styles/dev-engine.css
 index 4a665992b19fd79c55ff826fed2a220d11a92384..456446c76c367feeadbd80a81ca07b9245298b32 100644
 --- a/addon/styles/dev-engine.css
@@ -300,18 +975,39 @@ index 4a665992b19fd79c55ff826fed2a220d11a92384..456446c76c367feeadbd80a81ca07b92
      color: #2563eb;
      font-size: 0.75rem;
 diff --git a/addon/templates/api-keys/index.hbs b/addon/templates/api-keys/index.hbs
-index 0099311f7e838e8be79b74f491338f6fbe93a669..b899ead23d4c2f1e2cba462ca4edfc4f80ce2740 100644
+index 0099311f7e838e8be79b74f491338f6fbe93a669..bd16c7db0dd4f996b0a683e84048f8066f2fe61e 100644
 --- a/addon/templates/api-keys/index.hbs
 +++ b/addon/templates/api-keys/index.hbs
-@@ -25,7 +25,7 @@
+@@ -25,19 +25,16 @@
              />
              {{#if this.isTestMode}}
                  <span class="mx-2">
 -                    <select class="form-select form-input-sm" aria-label="Select API Key" {{on "change" this.toggleTestKey}}>
-+                    <select class="form-select form-input-sm" aria-label={{t "dev-ui.s.select-api-key"}} {{on "change" this.toggleTestKey}}>
-                         <option selected disabled>
-                             {{t "developers.api-keys.index.select-key"}}
-                         </option>
+-                        <option selected disabled>
+-                            {{t "developers.api-keys.index.select-key"}}
+-                        </option>
+-                        <option value="null" selected={{eq this.testKey null}}>
+-                            {{t "developers.api-keys.index.test-data"}}
+-                        </option>
+-                        {{#each (filter-by "isTestKey" @model) as |key|}}
+-                            <option value={{key.id}} selected={{eq this.testKey key.id}}>
+-                                {{or key.name key.key}}
+-                            </option>
+-                        {{/each}}
+-                    </select>
++                    <span class="inline-block w-56 align-middle">
++                        <Layout::Settings::Select
++                            @options={{this.testKeyOptions}}
++                            @value={{or this.testKey "null"}}
++                            @onSelect={{this.toggleTestKey}}
++                            @placeholder={{t "developers.api-keys.index.select-key"}}
++                            @ariaLabel={{t "dev-ui.s.select-api-key"}}
++                            @name="test-key"
++                        />
++                    </span>
+                 </span>
+             {{/if}}
+         </div>
 diff --git a/addon/templates/application.hbs b/addon/templates/application.hbs
 index c4cc71f88ff19dceb285c139631abfb763c08ec8..6fd37ac336d237099f054f20231528ae835aa40e 100644
 --- a/addon/templates/application.hbs
@@ -323,11 +1019,68 @@ index c4cc71f88ff19dceb285c139631abfb763c08ec8..6fd37ac336d237099f054f20231528ae
  </EmberWormhole>
  
  <Layout::Section::Container>
+diff --git a/addon/utils/event-label.js b/addon/utils/event-label.js
+new file mode 100644
+index 0000000000000000000000000000000000000000..27af9e284f57a5d336b6556ee9c3a54989baf326
+--- /dev/null
++++ b/addon/utils/event-label.js
+@@ -0,0 +1,13 @@
++/**
++ * cc-review-1 leftovers: a readable name for an API event code ("order.created" → "สร้างออเดอร์"), built from
++ * translated action + resource names. Unknown resources or actions fall back to the code itself.
++ */
++export default function eventLabel(intl, code) {
++    const match = /^([a-z_]+)\.([a-z_]+)$/.exec(String(code ?? '').trim());
++    if (!match || !intl) return code;
++    const [, resource, act] = match;
++    const resourceKey = `developers.event-label.resource.${resource}`;
++    const actionKey = `developers.event-label.action.${act}`;
++    if (!intl.exists(resourceKey) || !intl.exists(actionKey)) return code;
++    return intl.t('developers.event-label.format', { action: intl.t(actionKey), resource: intl.t(resourceKey) });
++}
+diff --git a/addon/utils/expiration-options.js b/addon/utils/expiration-options.js
+new file mode 100644
+index 0000000000000000000000000000000000000000..501b89f38b8e0885a10307bcf91d3cb119f94ccf
+--- /dev/null
++++ b/addon/utils/expiration-options.js
+@@ -0,0 +1,9 @@
++/**
++ * cc-review-1 leftovers: API key expiry choices for the shared select. The values are the server's own tokens
++ * (sent unchanged); the labels are translated.
++ */
++export const EXPIRATIONS = ['never', 'immediately', 'in 1 hour', 'in 24 hours', 'in 3 days', 'in 7 days'];
++
++export default function expirationOptions(intl) {
++    return EXPIRATIONS.map((value) => ({ value, label: intl.t(`developers.component.modals.api-key-form.expiration-options.${value.replace(/\s+/g, '-')}`) }));
++}
 diff --git a/translations/en-us.yaml b/translations/en-us.yaml
-index 602725557c38d21e4e5d87979e0a9206e4e7627e..b81c2c0b583954352ad4d937c42900fa1fea44c4 100644
+index 602725557c38d21e4e5d87979e0a9206e4e7627e..93ccc592dfdc351fa3abb86f676116e5bbff4dda 100644
 --- a/translations/en-us.yaml
 +++ b/translations/en-us.yaml
-@@ -141,6 +141,8 @@ developers:
+@@ -1,6 +1,8 @@
+ developers:
+   extension-name: Developers
+   common:
++    never-used: "Never used"
++    never-expires: "Never"
+     all: All 
+     attempt: Attempt
+     back: Back
+@@ -63,6 +65,13 @@ developers:
+         api-expiration-aria-label: API Key Expiration Date
+         name-placeholder: Enter a nickname or environment name for API Key
+         expiration-label: Expiration
++        expiration-options:
++          never: "Never expires"
++          immediately: "Immediately"
++          in-1-hour: "In 1 hour"
++          in-24-hours: "In 24 hours"
++          in-3-days: "In 3 days"
++          in-7-days: "In 7 days"
+         expiration-help-text: Optionally set an expiry date for this api key.
+         select-expiration-date: Select an expiration date...
+         key-expires: Once this key expires, you can't perform any actions with it.
+@@ -141,6 +150,8 @@ developers:
        dashboard:
          name: Developers Dashboard
          period: 30d
@@ -336,3 +1089,80 @@ index 602725557c38d21e4e5d87979e0a9206e4e7627e..b81c2c0b583954352ad4d937c42900fa
          empty: No data available
          kpi:
            api-requests: API Requests
+@@ -218,6 +229,7 @@ developers:
+       help-text: Toggling view test data will enable the console to display all test data from your sandbox environment
+       select-api-key-aria-label: Select API Key
+       select-key: Select specific key
++      key-actions: "API key actions"
+       test-data: All test data...
+       delete-api: Delete API Credentials
+   events:
+@@ -286,3 +298,67 @@ developers:
+         websockets:  WebSockets
+         logs: Logs
+         events: Events
++
++  event-label:
++    format: "{resource}: {action}"
++    resource:
++      order: "Order"
++      place: "Place"
++      file: "File"
++      chat_message: "Chat message"
++      chat_receipt: "Chat read receipt"
++      chat_attachment: "Chat attachment"
++      chat_channel: "Chat channel"
++      chat_participant: "Chat participant"
++      driver: "Driver"
++      vehicle: "Vehicle"
++      contact: "Contact"
++      vendor: "Vendor"
++      entity: "Item"
++      payload: "Payload"
++      tracking_number: "Tracking number"
++      tracking_status: "Tracking status"
++      service_rate: "Service rate"
++      service_quote: "Service quote"
++      purchase_rate: "Purchase rate"
++      fleet: "Fleet"
++      issue: "Issue"
++      waypoint: "Stop"
++      zone: "Zone"
++      service_area: "Service area"
++      user: "User"
++      company: "Organization"
++      fuel_report: "Fuel report"
++      device: "Device"
++      sensor: "Sensor"
++      telematic: "Telematics"
++      work_order: "Work order"
++      maintenance: "Maintenance"
++      equipment: "Equipment"
++      part: "Part"
++      customer: "Customer"
++      proof: "Proof of delivery"
++      schedule: "Schedule"
++    action:
++      created: "created"
++      updated: "updated"
++      deleted: "deleted"
++      restored: "restored"
++      dispatched: "dispatched"
++      completed: "completed"
++      canceled: "canceled"
++      cancelled: "cancelled"
++      assigned: "assigned"
++      started: "started"
++      failed: "failed"
++      location_changed: "location changed"
++      online: "online"
++      offline: "offline"
++    source:
++      api: "API"
++      console: "Console"
++      unknown: "Unknown"
++    activity-type:
++      api_request: "API request"
++      webhook: "Webhook"
++      event: "Event"
+\ No newline at end of file

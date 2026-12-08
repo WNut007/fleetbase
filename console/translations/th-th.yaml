@@ -741,6 +741,42 @@ console:
       menu-profile: โปรไฟล์
       menu-security: ความปลอดภัย
       menu-organizations: องค์กร
+    organizations:
+      title: "องค์กรของฉัน"
+      create: "สร้างองค์กร"
+      yours: "องค์กรของคุณ"
+      member-since: "เป็นสมาชิกตั้งแต่ {date}"
+      leave: "ออกจากองค์กร"
+      switch: "สลับไปองค์กรนี้"
+      edit: "แก้ไข"
+      delete: "ลบ"
+      leave-title: "ออกจากองค์กร"
+      delete-title: "ลบองค์กร"
+      transfer-title: "โอนความเป็นเจ้าของแล้วออก"
+      only-one-leave: "ออกจากองค์กรเดียวที่คุณมีไม่ได้"
+      only-one-delete: "ลบองค์กรเดียวที่คุณมีไม่ได้"
+      no-delete-rights: "คุณไม่มีสิทธิ์ลบองค์กรนี้"
+      delete-confirm-title: "ลบองค์กร {name} ใช่หรือไม่?"
+      delete-confirm-body: "ข้อมูลทั้งหมดขององค์กรนี้ รวมถึงออเดอร์ สมาชิก และการตั้งค่า จะถูกลบถาวร"
+      cannot-undo: "ย้อนกลับไม่ได้"
+      edit-title: "แก้ไของค์กร"
+      save: "บันทึก"
+      field-name: "ชื่อองค์กร"
+      field-description: "คำอธิบายองค์กร"
+      field-phone: "เบอร์โทรองค์กร"
+      field-currency: "สกุลเงินองค์กร"
+      owner-leave-before: "ในฐานะเจ้าของ"
+      owner-leave-after: " ต้องเลือกเจ้าของคนใหม่ก่อนออกจากองค์กร"
+      pick-owner-help: "เลือกสมาชิกที่จะรับโอนความเป็นเจ้าของด้านล่างก่อนดำเนินการต่อ"
+      new-owner: "เจ้าของคนใหม่"
+      pick-member: "เลือกสมาชิก"
+      sole-owner-before: "คุณเป็นเจ้าของเพียงคนเดียวของ"
+      sole-owner-after: ""
+      will-delete: "ถ้าออก องค์กรนี้และข้อมูลทั้งหมดจะถูกลบถาวร"
+      proceed: "ต้องการดำเนินการต่อหรือไม่?"
+      leave-confirm-before: "ต้องการออกจากองค์กร"
+      leave-confirm-after: " ใช่หรือไม่?"
+      no-access: "คุณจะเข้าถึงข้อมูลและการตั้งค่าขององค์กรนี้ไม่ได้อีก"
     security:
       title: ความปลอดภัย
       subtitle: อีเมลเข้าสู่ระบบ รหัสผ่าน และการยืนยันตัวตน 2 ขั้นตอนของคุณ
@@ -1038,6 +1074,9 @@ layout:
         changelog: บันทึกการเปลี่ยนแปลง
 ai:
   extension-name: AI
+  home:
+    title: "ผู้ช่วย AI"
+    description: "เรียกใช้ผู้ช่วย AI ได้จากทุกหน้า ด้วยปุ่มที่แถบด้านบนหรือคีย์ลัด"
 customer-portal:
   extension-name: พอร์ทัลลูกค้า
 portal:
@@ -1607,6 +1646,8 @@ portal:
 developers:
   extension-name: นักพัฒนา
   common:
+    never-used: "ยังไม่เคยใช้"
+    never-expires: "ไม่หมดอายุ"
     all: ทั้งหมด
     attempt: ครั้งที่
     back: ย้อนกลับ
@@ -1648,7 +1689,7 @@ developers:
       details:
         prefixTitle: คำขอ
         duration: ระยะเวลา
-        ip-address: IP Address
+        ip-address: ที่อยู่ IP
       query-params:
         title: Query parameter ของ Request
         no-parameters: ไม่มี Query parameter
@@ -1668,6 +1709,13 @@ developers:
         api-expiration-aria-label: วันหมดอายุ API Key
         name-placeholder: ตั้งชื่อเล่นหรือชื่อ environment ของ API Key
         expiration-label: วันหมดอายุ
+        expiration-options:
+          never: "ไม่หมดอายุ"
+          immediately: "ทันที"
+          in-1-hour: "ใน 1 ชั่วโมง"
+          in-24-hours: "ใน 24 ชั่วโมง"
+          in-3-days: "ใน 3 วัน"
+          in-7-days: "ใน 7 วัน"
         expiration-help-text: ตั้งวันหมดอายุของ API Key นี้ (ไม่บังคับ)
         select-expiration-date: เลือกวันหมดอายุ...
         key-expires: เมื่อ Key หมดอายุแล้วจะใช้ทำอะไรไม่ได้อีก
@@ -1786,10 +1834,10 @@ developers:
         webhooks-response: เวลาตอบกลับของ Webhook
         success-label: สำเร็จ
         error-label: ผิดพลาด
-        get-error: GET Error
-        post-error: POST Error
-        put-error: PUT Error
-        delete-error: DELETE Error
+        get-error: ข้อผิดพลาด GET
+        post-error: ข้อผิดพลาด POST
+        put-error: ข้อผิดพลาด PUT
+        delete-error: ข้อผิดพลาด DELETE
         duration-ms: ระยะเวลา (ms)
   api-keys:
     index:
@@ -1820,11 +1868,12 @@ developers:
       export-api: ส่งออก API Credential
       export-api-accept-button-text: ดาวน์โหลด
       export-api-error-message: ดาวน์โหลดไฟล์ส่งออก API Credential ไม่สำเร็จ
-      title: API Key
+      title: คีย์ API
       label: ดูข้อมูลทดสอบ
       help-text: เปิดเพื่อให้ console แสดงข้อมูลทดสอบทั้งหมดจาก sandbox environment
       select-api-key-aria-label: เลือก API Key
       select-key: เลือก Key ที่ต้องการ
+      key-actions: "การทำงานของคีย์ API"
       test-data: ข้อมูลทดสอบทั้งหมด...
       delete-api: ลบ API Credential
   events:
@@ -1833,7 +1882,7 @@ developers:
   logs:
     index:
       api-credential: API key ที่ใช้
-      http-method: HTTP Method
+      http-method: เมธอด HTTP
       title: บันทึก
   sockets:
     index:
@@ -1888,11 +1937,74 @@ developers:
       title: คอนโซลนักพัฒนา
       items:
         home: แดชบอร์ด
-        api-keys: API Key
+        api-keys: คีย์ API
         webhooks: Webhook
-        websockets: WebSocket
+        websockets: ซ็อกเก็ต (WebSocket)
         logs: บันทึก
         events: เหตุการณ์
+  event-label:
+    format: "{resource}: {action}"
+    resource:
+      order: "ออเดอร์"
+      place: "สถานที่"
+      file: "ไฟล์"
+      chat_message: "ข้อความแชท"
+      chat_receipt: "การอ่านแชท"
+      chat_attachment: "ไฟล์แนบแชท"
+      chat_channel: "ห้องแชท"
+      chat_participant: "ผู้ร่วมแชท"
+      driver: "คนขับ"
+      vehicle: "รถ"
+      contact: "ผู้ติดต่อ"
+      vendor: "ผู้ให้บริการ"
+      entity: "สินค้า"
+      payload: "สินค้าในออเดอร์"
+      tracking_number: "เลขติดตาม"
+      tracking_status: "สถานะการติดตาม"
+      service_rate: "อัตราค่าบริการ"
+      service_quote: "ใบเสนอราคา"
+      purchase_rate: "การซื้อบริการ"
+      fleet: "กลุ่มรถ"
+      issue: "ปัญหา"
+      waypoint: "จุดส่ง"
+      zone: "โซน"
+      service_area: "พื้นที่บริการ"
+      user: "ผู้ใช้"
+      company: "องค์กร"
+      fuel_report: "รายงานน้ำมัน"
+      device: "อุปกรณ์"
+      sensor: "เซนเซอร์"
+      telematic: "Telematics"
+      work_order: "ใบสั่งงาน"
+      maintenance: "การซ่อมบำรุง"
+      equipment: "อุปกรณ์เสริม"
+      part: "อะไหล่"
+      customer: "ลูกค้า"
+      proof: "หลักฐานการส่ง"
+      schedule: "ตารางงาน"
+    action:
+      created: "สร้างใหม่"
+      updated: "แก้ไข"
+      deleted: "ลบ"
+      restored: "กู้คืน"
+      dispatched: "จ่ายงาน"
+      completed: "เสร็จสิ้น"
+      canceled: "ยกเลิก"
+      cancelled: "ยกเลิก"
+      assigned: "มอบหมาย"
+      started: "เริ่มงาน"
+      failed: "ล้มเหลว"
+      location_changed: "เปลี่ยนตำแหน่ง"
+      online: "ออนไลน์"
+      offline: "ออฟไลน์"
+    source:
+      api: "API"
+      console: "คอนโซล"
+      unknown: "ไม่ทราบ"
+    activity-type:
+      api_request: "คำขอ API"
+      webhook: "Webhook"
+      event: "เหตุการณ์"
 iam:
   extension-name: IAM
   common:
@@ -6278,7 +6390,7 @@ iam-ui:
 
 dev-ui:
   s:
-    api-keys: "API Keys"
+    api-keys: "คีย์ API"
     api-version: "เวอร์ชัน API"
     browse-platform-events: "ดูเหตุการณ์ของระบบ"
     clear-date: "ล้างวันที่"
@@ -6295,7 +6407,7 @@ dev-ui:
     review-api-request-logs: "ดูบันทึกการเรียก API"
     search-dev: "ค้นหาในส่วนนักพัฒนา..."
     select-api-key: "เลือก API Key"
-    sockets: "Sockets"
+    sockets: "ซ็อกเก็ต"
     unable-to-open-the-selected-api-key: "เปิด API key ที่เลือกไม่ได้"
     webhook-url: "URL webhook"
     webhooks: "Webhooks"

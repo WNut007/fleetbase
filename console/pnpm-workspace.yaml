@@ -30,6 +30,7 @@ minimumReleaseAgeExclude:
   - '@fleetbase/ai-engine@0.1.0'
 blockExoticSubdeps: false
 patchedDependencies:
+  '@fleetbase/ai-engine@0.1.0': patches/@fleetbase__ai-engine@0.1.0.patch
   '@fleetbase/dev-engine@0.2.18': patches/@fleetbase__dev-engine@0.2.18.patch
   '@fleetbase/ember-core@0.3.27': patches/@fleetbase__ember-core@0.3.27.patch
   '@fleetbase/fleetops-data@0.2.4': patches/@fleetbase__fleetops-data@0.2.4.patch

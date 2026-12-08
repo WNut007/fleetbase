@@ -1,0 +1,24 @@
+diff --git a/addon/templates/home.hbs b/addon/templates/home.hbs
+index 31b36035efa9986522d3d74108ae9c226cddd26e..a4d443dc1008750d2d9c8a4711ca8ffa0e9cf2f4 100644
+--- a/addon/templates/home.hbs
++++ b/addon/templates/home.hbs
+@@ -1,7 +1,7 @@
+ <div class="p-4">
+-    <Layout::Section::Header @title="Fleetbase AI" />
++    <Layout::Section::Header @title={{t "ai.home.title"}} />
+     <Layout::Section::Body>
+-        <p class="text-sm text-gray-600 dark:text-gray-300">Fleetbase AI runs globally from the header button or keyboard shortcut.</p>
++        <p class="text-sm text-gray-600 dark:text-gray-300">{{t "ai.home.description"}}</p>
+     </Layout::Section::Body>
+ </div>
+ {{outlet}}
+diff --git a/translations/en-us.yaml b/translations/en-us.yaml
+index 70fc2f7526c6db0d18c484f0c82ab318891e6f15..725d5fce306f68f60a7f74a947811a9af40c015c 100644
+--- a/translations/en-us.yaml
++++ b/translations/en-us.yaml
+@@ -1,2 +1,5 @@
+ ai:
+   extension-name: AI
++  home:
++    title: Fleetbase AI
++    description: Fleetbase AI runs globally from the header button or keyboard shortcut.

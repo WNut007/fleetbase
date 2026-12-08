@@ -770,6 +770,42 @@ console:
       menu-security: Security
       menu-organizations: Organizations
 
+    organizations:
+      title: "Organizations"
+      create: "Create organization"
+      yours: "Your organizations"
+      member-since: "Member since {date}"
+      leave: "Leave"
+      switch: "Switch"
+      edit: "Edit"
+      delete: "Delete"
+      leave-title: "Leave organization"
+      delete-title: "Delete organization"
+      transfer-title: "Transfer ownership and leave"
+      only-one-leave: "Unable to leave your only organization."
+      only-one-delete: "Unable to delete your only organization."
+      no-delete-rights: "You do not have rights to delete this organization."
+      delete-confirm-title: "Delete the organization {name}?"
+      delete-confirm-body: "This action will permanently remove all data, including orders, members, and settings associated with the organization."
+      cannot-undo: "This action cannot be undone."
+      edit-title: "Edit organization"
+      save: "Save changes"
+      field-name: "Organization name"
+      field-description: "Organization description"
+      field-phone: "Organization phone number"
+      field-currency: "Organization currency"
+      owner-leave-before: "As the owner of"
+      owner-leave-after: ", leaving the organization requires you to nominate a new owner."
+      pick-owner-help: "Please select a member from the dropdown below to transfer ownership before you can proceed."
+      new-owner: "Select a new owner"
+      pick-member: "Select a member"
+      sole-owner-before: "You are the sole owner of"
+      sole-owner-after: "."
+      will-delete: "By leaving, the organization will be permanently deleted along with all its data."
+      proceed: "Are you sure you want to proceed?"
+      leave-confirm-before: "Are you sure you want to leave the organization"
+      leave-confirm-after: "?"
+      no-access: "You will no longer have access to its resources and settings."
     security:
       title: Security
       subtitle: 'Your sign-in email, password and two-factor authentication'
