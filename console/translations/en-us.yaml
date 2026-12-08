@@ -1150,6 +1150,84 @@ ember-ui:
                 no-category: No category
         chart:
             loading: Loading...
+        driver-chat:
+            open: Open driver chat
+            title: Driver chat
+            close: Close
+            subtitle: '{unread} unread · {online} drivers online'
+            search: Search driver, plate, order no.
+            tabs:
+                all: All
+                unread: Unread
+                active: On a job
+                recipient: Recipients
+            groups:
+                reply: Needs a reply
+                active: On a job
+                other: Other
+            empty: No chats yet
+            empty-filtered: No chats match this filter
+            list-failed: Could not load the chats
+            retry: Try again
+            online: Online
+            online-at: 'Online {time}'
+            last-seen: 'Last seen {time}'
+            offline: Offline
+            no-job: No open job
+            recipient-of: '{name} · {stop}'
+            pick-room: Pick a chat on the left to start
+            preview:
+                none: No messages yet
+                photo: 'Sent {count} photo'
+                location: Shared a location
+                live: Sharing live location
+                live-ended: Stopped sharing location
+                live-minutes: 'arrives in {minutes} min'
+                office-prefix: 'Office:'
+            back: Back to chats
+            driver-tag: Driver
+            show-on-map: Show on map
+            open-order: Open order
+            stop-of: 'Stop {index} / {total}'
+            eta: 'ETA {time}'
+            recipient-note: Driver ↔ recipient chat · read-only for the office
+            room-failed: Could not load the messages
+            no-messages: No messages in this chat yet
+            new-messages: '{count} new messages'
+            quick-replies:
+                acknowledged: Noted
+                leave-with-juristic: Leave it with building management and take a photo
+                please-wait: Please wait a moment
+                call-driver: Call driver
+            point-placeholder: Paste coordinates (13.75, 100.50) or a Google Maps link
+            point-invalid: Not a valid location
+            send-point: Send location
+            cancel: Cancel
+            attach: Attach photo
+            send-location: Send location
+            stop-item: 'Stop {number} · {name}'
+            pick-point: Enter a location
+            placeholder: Type a message...
+            mic: Dictate
+            send: Send
+            photo: Photo
+            photo-type: Only JPG, PNG or WebP photos can be sent
+            photo-size: 'The photo is over {max} MB'
+            open-failed: Could not open this page
+            office: Office
+            photo-proof: Proof photo
+            live-stopped: Stopped sharing
+            live-until-stop: 'Sharing location until stop {number}'
+            live-km: '{km} km to go'
+            live-until-time: 'Sharing location until {time}'
+            live-sharing: Sharing location
+            stop-short: 'Stop {number}'
+            open-map: Open in Google Maps
+            live: LIVE
+            location: Location
+            send-failed: Not sent · Retry
+            sending: Sending...
+            read: Read
         chat-tray:
             compose-panel:
                 cancel: Cancel

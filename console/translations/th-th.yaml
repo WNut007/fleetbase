@@ -5063,6 +5063,84 @@ ember-ui:
                 no-category: ไม่มีหมวดหมู่
         chart:
             loading: กำลังโหลด...
+        driver-chat:
+            open: เปิดแชทคนขับ
+            title: แชทคนขับ
+            close: ปิด
+            subtitle: 'ยังไม่อ่าน {unread} ห้อง · คนขับออนไลน์ {online}'
+            search: ค้นหาคนขับ ทะเบียน เลขออเดอร์
+            tabs:
+                all: ทั้งหมด
+                unread: ยังไม่อ่าน
+                active: มีงานวิ่ง
+                recipient: ผู้รับ
+            groups:
+                reply: ต้องตอบ
+                active: กำลังวิ่งงาน
+                other: อื่นๆ
+            empty: ยังไม่มีแชท
+            empty-filtered: ไม่พบแชทที่ตรงกับตัวกรอง
+            list-failed: โหลดรายการแชทไม่สำเร็จ
+            retry: ลองใหม่
+            online: ออนไลน์
+            online-at: 'ออนไลน์ {time}'
+            last-seen: 'ออนไลน์ล่าสุด {time}'
+            offline: ออฟไลน์
+            no-job: ไม่มีงานค้าง
+            recipient-of: '{name} · {stop}'
+            pick-room: เลือกห้องแชททางซ้ายเพื่อเริ่มคุย
+            preview:
+                none: ยังไม่มีข้อความ
+                photo: 'ส่งรูป {count} รูป'
+                location: แชร์ตำแหน่ง
+                live: กำลังแชร์ตำแหน่งสด
+                live-ended: หยุดแชร์ตำแหน่งแล้ว
+                live-minutes: 'ถึงในอีก {minutes} นาที'
+                office-prefix: 'ออฟฟิศ:'
+            back: กลับไปรายการแชท
+            driver-tag: คนขับ
+            show-on-map: ดูบนแผนที่
+            open-order: เปิดออเดอร์
+            stop-of: 'จุดที่ {index} / {total}'
+            eta: 'ETA {time}'
+            recipient-note: ห้องคนขับกับผู้รับ · ออฟฟิศดูได้อย่างเดียว
+            room-failed: โหลดข้อความไม่สำเร็จ
+            no-messages: ยังไม่มีข้อความในห้องนี้
+            new-messages: 'ข้อความใหม่ {count}'
+            quick-replies:
+                acknowledged: รับทราบค่ะ
+                leave-with-juristic: ฝากนิติได้ ถ่ายรูปไว้ด้วยนะคะ
+                please-wait: รอสักครู่นะคะ
+                call-driver: โทรหาคนขับ
+            point-placeholder: วางพิกัด (13.75, 100.50) หรือลิงก์ Google Maps
+            point-invalid: ไม่ใช่พิกัดที่ถูกต้อง
+            send-point: ส่งตำแหน่ง
+            cancel: ยกเลิก
+            attach: แนบรูป
+            send-location: ส่งตำแหน่ง
+            stop-item: 'จุดที่ {number} · {name}'
+            pick-point: ระบุพิกัดเอง
+            placeholder: พิมพ์ข้อความ...
+            mic: พูดเพื่อพิมพ์
+            send: ส่ง
+            photo: รูปภาพ
+            photo-type: ส่งได้เฉพาะรูป JPG, PNG หรือ WebP
+            photo-size: 'รูปใหญ่เกิน {max} MB'
+            open-failed: เปิดหน้านี้ไม่ได้
+            office: ออฟฟิศ
+            photo-proof: รูปหลักฐาน
+            live-stopped: หยุดแชร์แล้ว
+            live-until-stop: 'แชร์ตำแหน่งจนถึงจุดที่ {number}'
+            live-km: 'เหลือ {km} กม.'
+            live-until-time: 'แชร์ตำแหน่งถึง {time}'
+            live-sharing: กำลังแชร์ตำแหน่ง
+            stop-short: 'จุดที่ {number}'
+            open-map: เปิดใน Google Maps
+            live: สด
+            location: ตำแหน่ง
+            send-failed: ส่งไม่สำเร็จ · ลองใหม่
+            sending: กำลังส่ง...
+            read: อ่านแล้ว
         chat-tray:
             compose-panel:
                 cancel: ยกเลิก
