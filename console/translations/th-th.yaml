@@ -5026,6 +5026,9 @@ vroom:
     api-key: VROOM API Key
 ember-ui:
     components:
+        drawer:
+            back: กลับ
+            back-to: "กลับไปที่ {title}"
         confirm:
             cancel: ยกเลิก
             confirm: ยืนยัน

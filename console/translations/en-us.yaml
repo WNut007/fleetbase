@@ -1113,6 +1113,9 @@ layout:
         changelog: Changelog
 ember-ui:
     components:
+        drawer:
+            back: Back
+            back-to: "Back to {title}"
         confirm:
             cancel: Cancel
             confirm: Confirm
