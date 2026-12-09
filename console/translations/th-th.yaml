@@ -348,7 +348,7 @@ common:
   config: การตั้งค่า
   select-field: เลือก{field}
   columns: คอลัมน์
-  metadata: เมตาดาต้า
+  metadata: ข้อมูลเพิ่มเติม
   meta: เมตา
   resource-created-success: สร้าง{resource}ใหม่แล้ว
   resource-created-success-name: สร้าง{resource}ใหม่ ({resourceName}) แล้ว
@@ -5026,6 +5026,11 @@ vroom:
     api-key: VROOM API Key
 ember-ui:
     components:
+        confirm:
+            cancel: ยกเลิก
+            confirm: ยืนยัน
+            retry: ลองใหม่
+            failed: ทำรายการไม่สำเร็จ ลองใหม่อีกครั้ง
         detail-list:
             not-specified: 'ยังไม่ระบุ: {fields}'
         activity-log:
@@ -5358,11 +5363,22 @@ ember-ui:
         metadata-editor:
             add: + เพิ่ม
             add-2: เพิ่ม
-            boolean: ใช่/ไม่ใช่
+            add-row: เพิ่มรายการ
+            boolean: ใช่ / ไม่ใช่
             clear-all: ล้างทั้งหมด
+            clear-all-body: "{count} รายการจะถูกลบเมื่อบันทึก"
+            clear-all-title: ล้างข้อมูลเพิ่มเติมทั้งหมด?
+            date: วันที่
+            description: ข้อมูลอิสระแบบ คีย์–ค่า สำหรับเชื่อมต่อระบบอื่น
             e-g-order-number: เช่น order_number
+            empty: "ยังไม่มีรายการ กด \"เพิ่มรายการ\" เพื่อเพิ่ม"
             filter-keys: กรองคีย์…
+            keep: เก็บไว้
             key: คีย์
+            key-format: ใช้ได้เฉพาะ a-z 0-9 และ _ ขึ้นต้นด้วยตัวอักษร
+            key-required: ต้องระบุคีย์
+            key-unique: คีย์ซ้ำกับรายการอื่น
+            switch-off: ไม่ใช่
             no-metadata-click: ไม่มี Metadata คลิก
             number: ตัวเลข
             please-fix-invalid-duplicate-keys-above: กรุณาแก้คีย์ที่ไม่ถูกต้อง/ซ้ำด้านบน
@@ -5372,6 +5388,8 @@ ember-ui:
             true-false: จริง / เท็จ
             type: ประเภท
             value: ค่า
+            view-json: ดูแบบ JSON
+            switch-on: ใช่
         metadata-viewer:
             hide-raw-metadata: ซ่อน Metadata ดิบ
             key: คีย์

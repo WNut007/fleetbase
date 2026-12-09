@@ -1113,6 +1113,11 @@ layout:
         changelog: Changelog
 ember-ui:
     components:
+        confirm:
+            cancel: Cancel
+            confirm: Confirm
+            retry: Try again
+            failed: That did not work. Try again.
         detail-list:
             not-specified: 'Not specified: {fields}'
         activity-log:
@@ -1445,11 +1450,22 @@ ember-ui:
         metadata-editor:
             add: + Add
             add-2: Add
+            add-row: Add entry
             boolean: Boolean
             clear-all: Clear all
+            clear-all-body: "{count} entries will be removed when you save."
+            clear-all-title: Clear all entries?
+            date: Date
+            description: Free key–value data for linking with other systems
             e-g-order-number: e.g. order_number
+            empty: "No entries yet. Use \"Add entry\" to create one."
             filter-keys: Filter keys…
+            keep: Keep
             key: Key
+            key-format: Must be snake_case (start with a letter, a-z0-9_)
+            key-required: Key is required
+            key-unique: Key must be unique
+            switch-off: No
             no-metadata-click: No metadata. Click
             number: Number
             please-fix-invalid-duplicate-keys-above: Please fix invalid/duplicate keys above.
@@ -1459,6 +1475,8 @@ ember-ui:
             true-false: True / False
             type: Type
             value: Value
+            view-json: View as JSON
+            switch-on: Yes
         metadata-viewer:
             hide-raw-metadata: Hide raw metadata
             key: Key
