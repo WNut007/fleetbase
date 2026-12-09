@@ -20,7 +20,7 @@
     <VisibleColumnPicker @columns={{this.columns}} @onChange={{this.setColumns}} @iconOnly={{true}} class="admin-organization-resource-action-button" />
     {{#each this.actionButtons as |headerAction|}}
         {{#if headerAction.items}}
-            <DropdownButton @text={{headerAction.text}} @icon={{headerAction.icon}} @type={{headerAction.type}} @size="sm" @renderInPlace={{true}} as |dd|>
+            <DropdownButton @text={{headerAction.text}} @icon={{headerAction.icon}} @type={{headerAction.type}} @size="sm" as |dd|>
                 <div class="next-dd-menu mt-1 mx-0">
                     {{#each headerAction.items as |item|}}
                         {{#if item.separator}}
