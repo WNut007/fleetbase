@@ -37,7 +37,11 @@ module('Unit | Route | console', function (hooks) {
     test('beforeModel skips loading the user when the session is unauthenticated', async function (assert) {
         class SessionStub extends Service {
             isAuthenticated = false;
+            redirects = [];
             requireAuthentication() {}
+            setRedirect(url) {
+                this.redirects.push(url);
+            }
             promiseCurrentUser() {
                 throw new Error('should not load a user without a session');
             }
@@ -48,6 +52,8 @@ module('Unit | Route | console', function (hooks) {
         route.hookService.execute = () => {};
 
         assert.strictEqual(await route.beforeModel({}), undefined);
+        await route.beforeModel({ intent: { url: '/fleet-ops/order_1?layout=table' } });
+        assert.deepEqual(route.session.redirects, ['/fleet-ops/order_1?layout=table'], 'signing in continues to the link that was opened');
     });
 
     test('afterModel and didTransition fire their universe hooks', async function (assert) {

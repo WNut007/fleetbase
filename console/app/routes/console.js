@@ -24,6 +24,11 @@ export default class ConsoleRoute extends Route {
      * @memberof ConsoleRoute
      */
     async beforeModel(transition) {
+        // A link opened while signed out (an order shared in chat, a bookmark): go there after signing in.
+        if (!this.session.isAuthenticated && transition.intent?.url) {
+            this.session.setRedirect(transition.intent.url);
+        }
+
         await this.session.requireAuthentication(transition, 'auth.login');
 
         this.hookService.execute('console:before-model', this.session, this.router, transition);
