@@ -515,6 +515,22 @@ index 212313d822ddf23a6bea67db0b800ad6e5401ff9..8f16e6b230fb740d2a8c7615c33afc84
              this.clearDeepLinkedResource();
          }
      }
+diff --git a/addon/controllers/users.js b/addon/controllers/users.js
+index a883b1386d6577be8bdabe052261206655b02b15..e68cdfec49916375107ad5a10499f12d600ada02 100644
+--- a/addon/controllers/users.js
++++ b/addon/controllers/users.js
+@@ -5,6 +5,11 @@ import { getOwner } from '@ember/application';
+ export default class UsersController extends Controller {
+     @service hostRouter;
+ 
++    /** The list header (search, filters, create) belongs to the list; the user page has its own breadcrumb bar. */
++    get isListRoute() {
++        return !String(this.hostRouter.currentRouteName ?? '').endsWith('users.details');
++    }
++
+     get childController() {
+         const owner = getOwner(this);
+         const fullRouteName = this.hostRouter.currentRouteName;
 diff --git a/addon/controllers/users/details.js b/addon/controllers/users/details.js
 new file mode 100644
 index 0000000000000000000000000000000000000000..851f2fe113d06f8762b3a012ee2ea7a1b92ad609
@@ -724,22 +740,18 @@ index e75e060d41caa6d3dad23ccc7c335970b0ac73c9..83a7b0a7aecc960d419e7b9dd7393ff3
              this.clearDeepLinkedResource();
          }
      }
-diff --git a/addon/controllers/users.js b/addon/controllers/users.js
-index a883b1386d6577be8bdabe052261206655b02b15..e68cdfec49916375107ad5a10499f12d600ada02 100644
---- a/addon/controllers/users.js
-+++ b/addon/controllers/users.js
-@@ -5,6 +5,11 @@ import { getOwner } from '@ember/application';
- export default class UsersController extends Controller {
-     @service hostRouter;
- 
-+    /** The list header (search, filters, create) belongs to the list; the user page has its own breadcrumb bar. */
-+    get isListRoute() {
-+        return !String(this.hostRouter.currentRouteName ?? '').endsWith('users.details');
-+    }
-+
-     get childController() {
-         const owner = getOwner(this);
-         const fullRouteName = this.hostRouter.currentRouteName;
+diff --git a/addon/routes.js b/addon/routes.js
+index d5f58c31aa8099e1230a6bf194d24ffa54efc705..9db5e0dcbe95a6ccf9339d897d319d5f43dac9b7 100644
+--- a/addon/routes.js
++++ b/addon/routes.js
+@@ -4,6 +4,7 @@ export default buildRoutes(function () {
+     this.route('home', { path: '/' }, function () {});
+     this.route('users', function () {
+         this.route('index', { path: '/' });
++        this.route('details', { path: '/:public_id' });
+     });
+     this.route('groups', function () {});
+     this.route('roles', function () {});
 diff --git a/addon/routes/users/details.js b/addon/routes/users/details.js
 new file mode 100644
 index 0000000000000000000000000000000000000000..4b0a3c442fadedee195299498f082c158543be18
@@ -773,18 +785,19 @@ index 0000000000000000000000000000000000000000..4b0a3c442fadedee195299498f082c15
 +        controller.loadActivity.perform(model);
 +    }
 +}
-diff --git a/addon/routes.js b/addon/routes.js
-index d5f58c31aa8099e1230a6bf194d24ffa54efc705..9db5e0dcbe95a6ccf9339d897d319d5f43dac9b7 100644
---- a/addon/routes.js
-+++ b/addon/routes.js
-@@ -4,6 +4,7 @@ export default buildRoutes(function () {
-     this.route('home', { path: '/' }, function () {});
-     this.route('users', function () {
-         this.route('index', { path: '/' });
-+        this.route('details', { path: '/:public_id' });
-     });
-     this.route('groups', function () {});
-     this.route('roles', function () {});
+diff --git a/addon/services/group-actions.js b/addon/services/group-actions.js
+index 136c19f8b3000e08d8dced4f2abb274c85dda769..d59a171bae0847a269e6ea2184e87c07fd6a5a75 100644
+--- a/addon/services/group-actions.js
++++ b/addon/services/group-actions.js
+@@ -113,6 +113,8 @@ export default class GroupActionsService extends ResourceActionService {
+         this.modalsManager.confirm({
+             title: this.intl.t('iam.groups.index.delete-group-title', { groupName }),
+             body: this.intl.t('iam.groups.index.data-assosciated-this-group-deleted'),
++            acceptButtonScheme: 'danger',
++            acceptButtonIcon: 'trash',
+             confirm: async (modal) => {
+                 modal.startLoading();
+                 try {
 diff --git a/addon/services/iam.js b/addon/services/iam.js
 index 9086fb16a50b4e3beb003adf0ae765cc822715ca..a5552eab8582df9d48d2a845eaa11edb5127683e 100644
 --- a/addon/services/iam.js
@@ -808,8 +821,21 @@ index 9086fb16a50b4e3beb003adf0ae765cc822715ca..a5552eab8582df9d48d2a845eaa11edb
              id: 'org-managed',
          },
      ];
+diff --git a/addon/services/policy-actions.js b/addon/services/policy-actions.js
+index 07f2c7c35e1f14b7ca71a56677832b3ff3d2dc90..303feb15eeaf99d7e3a6ab6947c0682abeb1c68f 100644
+--- a/addon/services/policy-actions.js
++++ b/addon/services/policy-actions.js
+@@ -134,6 +134,8 @@ export default class PolicyActionsService extends ResourceActionService {
+         this.modalsManager.confirm({
+             title: `Delete (${policy.name || 'Untitled'}) policy`,
+             body: this.intl.t('iam.policies.index.data-assosciated-this-policy-deleted'),
++            acceptButtonScheme: 'danger',
++            acceptButtonIcon: 'trash',
+             confirm: async (modal) => {
+                 modal.startLoading();
+                 try {
 diff --git a/addon/services/role-actions.js b/addon/services/role-actions.js
-index 55904b87c2c85d436f17b621573ffcae618fd98a..e31e4733e5d68ecb404d7b3aeae5c09ce97d683d 100644
+index 55904b87c2c85d436f17b621573ffcae618fd98a..03227b8367b72fcfc6fdb418c6292a31f8e547e1 100644
 --- a/addon/services/role-actions.js
 +++ b/addon/services/role-actions.js
 @@ -1,3 +1,4 @@
@@ -857,8 +883,17 @@ index 55904b87c2c85d436f17b621573ffcae618fd98a..e31e4733e5d68ecb404d7b3aeae5c09c
                  }
  
                  if (this.abilities.cannot(formPermission)) {
+@@ -142,6 +144,8 @@ export default class RoleActionsService extends ResourceActionService {
+         this.modalsManager.confirm({
+             title: `Delete (${role.name || 'Untitled'}) role`,
+             body: this.intl.t('iam.roles.index.data-assosciated-this-role-deleted'),
++            acceptButtonScheme: 'danger',
++            acceptButtonIcon: 'trash',
+             confirm: async (modal) => {
+                 modal.startLoading();
+                 try {
 diff --git a/addon/services/user-actions.js b/addon/services/user-actions.js
-index bdfc5988d5bd7b48e3e77c0b86c6ba400d41c80b..be59ab97fa2e4f441de49a330eac146a8175cc93 100644
+index bdfc5988d5bd7b48e3e77c0b86c6ba400d41c80b..11b607d2a875e6fe2b137ad272d88f3c076160d3 100644
 --- a/addon/services/user-actions.js
 +++ b/addon/services/user-actions.js
 @@ -242,7 +242,7 @@ export default class UserActionsService extends ResourceActionService {
@@ -870,7 +905,15 @@ index bdfc5988d5bd7b48e3e77c0b86c6ba400d41c80b..be59ab97fa2e4f441de49a330eac146a
          if (user.id === this.currentUser.id) {
              return this.notifications.error(this.intl.t('iam.users.index.error-you-cant-delete-yourself'));
          }
-@@ -256,6 +256,11 @@ export default class UserActionsService extends ResourceActionService {
+@@ -250,12 +250,19 @@ export default class UserActionsService extends ResourceActionService {
+         this.modalsManager.confirm({
+             title: this.intl.t('iam.users.index.delete-user-title', { userName: user.get('name') }),
+             body: this.intl.t('iam.users.index.data-assosciated-user-delete'),
++            acceptButtonScheme: 'danger',
++            acceptButtonIcon: 'trash',
+             confirm: async (modal) => {
+                 modal.startLoading();
+ 
                  try {
                      await user.removeFromCurrentCompany();
                      this.notifications.success(this.intl.t('iam.users.index.delete-user-success-message', { userName: user.get('name') }));
@@ -1304,6 +1347,42 @@ index ed0c56569da5ab85cd2cf7d67f62f207dfd69c64..7af17020ce268c78e09552540a56a4eb
          @extension="iam"
          @leftHeaderWrapperClass="iam-dashboard-title"
          @rightHeaderWrapperClass="iam-dashboard-actions"
+diff --git a/addon/templates/users.hbs b/addon/templates/users.hbs
+index 2a91aaaa35d0400d3d4683cdb4b2ad7742b94478..9c65da08d7d5d813d37577b0fee28044249cca55 100644
+--- a/addon/templates/users.hbs
++++ b/addon/templates/users.hbs
+@@ -1,15 +1,17 @@
+-<Layout::Section::Header @title={{t "iam.common.user"}} @actionsWrapperClass="flex flex-row items-center space-x-1">
+-    <Layout::Resource::TabularActions
+-        @registry="iam:user:table"
+-        @columns={{this.childController.columns}}
+-        @actionButtons={{this.childController.actionButtons}}
+-        @bulkActions={{this.childController.bulkActions}}
+-        @searchQuery={{this.childController.query}}
+-        @onSearch={{perform this.childController.search}}
+-        @table={{this.childController.table}}
+-        @bulkActionIconOnly={{true}}
+-        @controller={{this.childController}}
+-    />
+-</Layout::Section::Header>
++{{#if this.isListRoute}}
++    <Layout::Section::Header @title={{t "iam.common.user"}} @actionsWrapperClass="flex flex-row items-center space-x-1">
++        <Layout::Resource::TabularActions
++            @registry="iam:user:table"
++            @columns={{this.childController.columns}}
++            @actionButtons={{this.childController.actionButtons}}
++            @bulkActions={{this.childController.bulkActions}}
++            @searchQuery={{this.childController.query}}
++            @onSearch={{perform this.childController.search}}
++            @table={{this.childController.table}}
++            @bulkActionIconOnly={{true}}
++            @controller={{this.childController}}
++        />
++    </Layout::Section::Header>
++{{/if}}
+ 
+ {{outlet}}
+\ No newline at end of file
 diff --git a/addon/templates/users/details.hbs b/addon/templates/users/details.hbs
 new file mode 100644
 index 0000000000000000000000000000000000000000..d916a84b7f2e4d0712ed7fb6ef23c938b4112c3e
@@ -1492,42 +1571,6 @@ index 0000000000000000000000000000000000000000..d916a84b7f2e4d0712ed7fb6ef23c938
 +        {{/if}}
 +    </section>
 +</div>
-\ No newline at end of file
-diff --git a/addon/templates/users.hbs b/addon/templates/users.hbs
-index 2a91aaaa35d0400d3d4683cdb4b2ad7742b94478..9c65da08d7d5d813d37577b0fee28044249cca55 100644
---- a/addon/templates/users.hbs
-+++ b/addon/templates/users.hbs
-@@ -1,15 +1,17 @@
--<Layout::Section::Header @title={{t "iam.common.user"}} @actionsWrapperClass="flex flex-row items-center space-x-1">
--    <Layout::Resource::TabularActions
--        @registry="iam:user:table"
--        @columns={{this.childController.columns}}
--        @actionButtons={{this.childController.actionButtons}}
--        @bulkActions={{this.childController.bulkActions}}
--        @searchQuery={{this.childController.query}}
--        @onSearch={{perform this.childController.search}}
--        @table={{this.childController.table}}
--        @bulkActionIconOnly={{true}}
--        @controller={{this.childController}}
--    />
--</Layout::Section::Header>
-+{{#if this.isListRoute}}
-+    <Layout::Section::Header @title={{t "iam.common.user"}} @actionsWrapperClass="flex flex-row items-center space-x-1">
-+        <Layout::Resource::TabularActions
-+            @registry="iam:user:table"
-+            @columns={{this.childController.columns}}
-+            @actionButtons={{this.childController.actionButtons}}
-+            @bulkActions={{this.childController.bulkActions}}
-+            @searchQuery={{this.childController.query}}
-+            @onSearch={{perform this.childController.search}}
-+            @table={{this.childController.table}}
-+            @bulkActionIconOnly={{true}}
-+            @controller={{this.childController}}
-+        />
-+    </Layout::Section::Header>
-+{{/if}}
- 
- {{outlet}}
 \ No newline at end of file
 diff --git a/addon/utils/user-activity.js b/addon/utils/user-activity.js
 new file mode 100644

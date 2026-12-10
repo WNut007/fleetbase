@@ -1,5 +1,45 @@
+diff --git a/addon/controllers/settings/gateways.js b/addon/controllers/settings/gateways.js
+index 1e69358c9aff7cb6816ff278001a6add322b2a2d..e27301fc7c6c943e37be5713279ae5c7337229ad 100644
+--- a/addon/controllers/settings/gateways.js
++++ b/addon/controllers/settings/gateways.js
+@@ -103,11 +103,13 @@ export default class SettingsGatewaysController extends Controller {
+         this.modalsManager.confirm({
+             title: this.intl.t('storefront.settings.gateways.title-remove'),
+             body: this.intl.t('storefront.settings.gateways.application-website-utilizing-gateway'),
++            acceptButtonScheme: 'danger',
++            acceptButtonIcon: 'trash',
+             confirm: (modal) => {
+                 modal.startLoading();
+ 
+                 return gateway.destroyRecord().then(() => {
+-                    modal.stopLoading();
++                    modal.done();
+                 });
+             },
+         });
+diff --git a/addon/controllers/settings/notifications.js b/addon/controllers/settings/notifications.js
+index f2ae9abd07fbdff0fff276961b59e743b6eb2737..6272a0978b89ecca02df8a419fdf6040a67595d7 100644
+--- a/addon/controllers/settings/notifications.js
++++ b/addon/controllers/settings/notifications.js
+@@ -132,13 +132,15 @@ export default class SettingsNotificationsController extends Controller {
+         this.modalsManager.confirm({
+             title: this.intl.t('storefront.settings.notification.remove-this-notification-channel'),
+             body: this.intl.t('storefront.settings.notification.application-websites-utillizing-channel'),
++            acceptButtonScheme: 'danger',
++            acceptButtonIcon: 'trash',
+             confirm: (modal) => {
+                 modal.startLoading();
+ 
+                 return channel.destroyRecord().then(() => {
+                     // justincase
+                     this.hostRouter.refresh();
+-                    modal.stopLoading();
++                    modal.done();
+                 });
+             },
+         });
 diff --git a/addon/styles/storefront-engine.css b/addon/styles/storefront-engine.css
-index b8142b8..7144c9b 100644
+index b8142b8a684ce27e95860760a035637ea7f03f33..7144c9b3a1336b5946b0a76af7163b01b835d85c 100644
 --- a/addon/styles/storefront-engine.css
 +++ b/addon/styles/storefront-engine.css
 @@ -1,7 +1,7 @@
