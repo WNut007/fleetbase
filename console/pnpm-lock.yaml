@@ -48,7 +48,7 @@ importers:
         version: 0.2.4(patch_hash=32453af0b0a643ef0ea0bb71bef3a65d939bd3b5bf803f34431d5c5332331e36)(@ember/string@3.1.1)(@ember/test-helpers@3.3.1(@babel/core@7.29.7)(ember-source@5.4.1(@babel/core@7.29.7)(@glimmer/component@1.1.2(@babel/core@7.29.7))(rsvp@4.8.5)(webpack@5.109.2(postcss@8.5.26)))(webpack@5.109.2(postcss@8.5.26)))(ember-resolver@11.0.1(ember-source@5.4.1(@babel/core@7.29.7)(@glimmer/component@1.1.2(@babel/core@7.29.7))(rsvp@4.8.5)(webpack@5.109.2(postcss@8.5.26))))(ember-source@5.4.1(@babel/core@7.29.7)(@glimmer/component@1.1.2(@babel/core@7.29.7))(rsvp@4.8.5)(webpack@5.109.2(postcss@8.5.26)))(eslint@8.57.1)(webpack@5.109.2(postcss@8.5.26))
       '@fleetbase/fleetops-engine':
         specifier: github:WNut007/fleetops#feat/thai-labels
-        version: https://codeload.github.com/WNut007/fleetops/tar.gz/518d4b20ff632164c03f5e7c1f330ef855a2d63c(bffd95f1ee8fa5c6dc085f568b2e0221)
+        version: https://codeload.github.com/WNut007/fleetops/tar.gz/8c1f6055677563a84951a6ad6b0ea1461e8868b0(bffd95f1ee8fa5c6dc085f568b2e0221)
       '@fleetbase/iam-engine':
         specifier: ^0.1.13
         version: 0.1.13(patch_hash=fec7936289c2da278812e40f83c2742785584c4fd23a96f8944492434684d6b6)(bffd95f1ee8fa5c6dc085f568b2e0221)
@@ -57,7 +57,7 @@ importers:
         version: 3.2.17
       '@fleetbase/ledger-engine':
         specifier: github:WNut007/ledger#feat/thai-labels
-        version: https://codeload.github.com/WNut007/ledger/tar.gz/d2123625df4690119dab2cdf7442d2c7cbee716d(bffd95f1ee8fa5c6dc085f568b2e0221)
+        version: https://codeload.github.com/WNut007/ledger/tar.gz/c4541f62a19c1c5adae26783d0beaac06ecfc17f(bffd95f1ee8fa5c6dc085f568b2e0221)
       '@fleetbase/registry-bridge-engine':
         specifier: ^0.2.0
         version: 0.2.0(patch_hash=31cddea45ea91c60c6e905310ca186955579721f7c11f81da6bcd48a74a64e81)(bffd95f1ee8fa5c6dc085f568b2e0221)
@@ -1599,8 +1599,8 @@ packages:
     resolution: {integrity: sha512-9kW9/mfHLnWFq93//AHQHxHasx/zxe4zLQxPGnyC9L3JKzTNauRGiXzqJJReQS6q5W+cRM+/MvE8sOQvFqOavw==}
     engines: {node: '>= 18'}
 
-  '@fleetbase/fleetops-engine@https://codeload.github.com/WNut007/fleetops/tar.gz/518d4b20ff632164c03f5e7c1f330ef855a2d63c':
-    resolution: {gitHosted: true, integrity: sha512-IzhC9AOeGtVZseN9Z83W6UUfqr9vOAauWbLKbKcBpnwm+RrnNFn3cP9BIdHUjn8v4tmZpQdXExl10E3YJLuoSQ==, tarball: https://codeload.github.com/WNut007/fleetops/tar.gz/518d4b20ff632164c03f5e7c1f330ef855a2d63c}
+  '@fleetbase/fleetops-engine@https://codeload.github.com/WNut007/fleetops/tar.gz/8c1f6055677563a84951a6ad6b0ea1461e8868b0':
+    resolution: {gitHosted: true, integrity: sha512-XIvUh9I7SEIIp2DuTb8/jpB48LfdlEYS52/Dl7oKyysrzCbZdKy5K//FmFt9hmGcG40WDq3MKQhqeNcyV3TTbA==, tarball: https://codeload.github.com/WNut007/fleetops/tar.gz/8c1f6055677563a84951a6ad6b0ea1461e8868b0}
     version: 0.7.1
     engines: {node: '>= 18'}
     peerDependencies:
@@ -1619,8 +1619,8 @@ packages:
   '@fleetbase/leaflet-routing-machine@3.2.17':
     resolution: {integrity: sha512-2S/XLPzf25ZKV7cFJwfeu4voYQboF9JiDfpRUTrif4XCfgdrQ2Zim7O5iTpoNv2l8Ne8D+Ed7BGJsKWjJFLcsw==}
 
-  '@fleetbase/ledger-engine@https://codeload.github.com/WNut007/ledger/tar.gz/d2123625df4690119dab2cdf7442d2c7cbee716d':
-    resolution: {gitHosted: true, integrity: sha512-upqclSbSLwzVYU4/sZkbUktSUzZnr0t4ribfCG/hjBsyMPF0jtvxUV0K18XwyR5ZXng/QF9DvGgI0O5hZDxvpw==, tarball: https://codeload.github.com/WNut007/ledger/tar.gz/d2123625df4690119dab2cdf7442d2c7cbee716d}
+  '@fleetbase/ledger-engine@https://codeload.github.com/WNut007/ledger/tar.gz/c4541f62a19c1c5adae26783d0beaac06ecfc17f':
+    resolution: {gitHosted: true, integrity: sha512-wD3TkKE74NJdAInox8cjsOZwZNEFnmVy9wc1ak2ZP9ZMAwmjClQnpkB5Ybh7dttOGanSYGzRfBYS8MmTrX373Q==, tarball: https://codeload.github.com/WNut007/ledger/tar.gz/c4541f62a19c1c5adae26783d0beaac06ecfc17f}
     version: 0.1.0
     engines: {node: '>= 18'}
     peerDependencies:
@@ -11274,7 +11274,7 @@ snapshots:
       - utf-8-validate
       - webpack
 
-  '@fleetbase/fleetops-engine@https://codeload.github.com/WNut007/fleetops/tar.gz/518d4b20ff632164c03f5e7c1f330ef855a2d63c(bffd95f1ee8fa5c6dc085f568b2e0221)':
+  '@fleetbase/fleetops-engine@https://codeload.github.com/WNut007/fleetops/tar.gz/8c1f6055677563a84951a6ad6b0ea1461e8868b0(bffd95f1ee8fa5c6dc085f568b2e0221)':
     dependencies:
       '@babel/core': 7.29.7
       '@fleetbase/ember-core': 0.3.27(patch_hash=9200bdb153941f97f77e4f1e16beb0999b8302411ce9e3d5c53a7512c3d227fd)(@ember/string@3.1.1)(@ember/test-helpers@3.3.1(@babel/core@7.29.7)(ember-source@5.4.1(@babel/core@7.29.7)(@glimmer/component@1.1.2(@babel/core@7.29.7))(rsvp@4.8.5)(webpack@5.109.2(postcss@8.5.26)))(webpack@5.109.2(postcss@8.5.26)))(ember-resolver@11.0.1(ember-source@5.4.1(@babel/core@7.29.7)(@glimmer/component@1.1.2(@babel/core@7.29.7))(rsvp@4.8.5)(webpack@5.109.2(postcss@8.5.26))))(ember-source@5.4.1(@babel/core@7.29.7)(@glimmer/component@1.1.2(@babel/core@7.29.7))(rsvp@4.8.5)(webpack@5.109.2(postcss@8.5.26)))(eslint@8.57.1)(webpack@5.109.2(postcss@8.5.26))
@@ -11411,7 +11411,7 @@ snapshots:
       '@mapbox/polyline': 0.2.0
       osrm-text-instructions: 0.13.4
 
-  '@fleetbase/ledger-engine@https://codeload.github.com/WNut007/ledger/tar.gz/d2123625df4690119dab2cdf7442d2c7cbee716d(bffd95f1ee8fa5c6dc085f568b2e0221)':
+  '@fleetbase/ledger-engine@https://codeload.github.com/WNut007/ledger/tar.gz/c4541f62a19c1c5adae26783d0beaac06ecfc17f(bffd95f1ee8fa5c6dc085f568b2e0221)':
     dependencies:
       '@babel/core': 7.29.7
       '@fleetbase/ember-core': 0.3.27(patch_hash=9200bdb153941f97f77e4f1e16beb0999b8302411ce9e3d5c53a7512c3d227fd)(@ember/string@3.1.1)(@ember/test-helpers@3.3.1(@babel/core@7.29.7)(ember-source@5.4.1(@babel/core@7.29.7)(@glimmer/component@1.1.2(@babel/core@7.29.7))(rsvp@4.8.5)(webpack@5.109.2(postcss@8.5.26)))(webpack@5.109.2(postcss@8.5.26)))(ember-resolver@11.0.1(ember-source@5.4.1(@babel/core@7.29.7)(@glimmer/component@1.1.2(@babel/core@7.29.7))(rsvp@4.8.5)(webpack@5.109.2(postcss@8.5.26))))(ember-source@5.4.1(@babel/core@7.29.7)(@glimmer/component@1.1.2(@babel/core@7.29.7))(rsvp@4.8.5)(webpack@5.109.2(postcss@8.5.26)))(eslint@8.57.1)(webpack@5.109.2(postcss@8.5.26))

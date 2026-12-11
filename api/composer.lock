@@ -2576,12 +2576,12 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/WNut007/ledger.git",
-                "reference": "50fdd8bfb4e4bd2504b744cd9ca182aeec984f02"
+                "reference": "c4541f62a19c1c5adae26783d0beaac06ecfc17f"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/WNut007/ledger/zipball/50fdd8bfb4e4bd2504b744cd9ca182aeec984f02",
-                "reference": "50fdd8bfb4e4bd2504b744cd9ca182aeec984f02",
+                "url": "https://api.github.com/repos/WNut007/ledger/zipball/c4541f62a19c1c5adae26783d0beaac06ecfc17f",
+                "reference": "c4541f62a19c1c5adae26783d0beaac06ecfc17f",
                 "shasum": ""
             },
             "require": {
