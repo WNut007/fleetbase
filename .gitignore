@@ -39,3 +39,7 @@ builds/osx/frankenphp
 *.dll
 *.so
 *.dylib
+
+# Local backups of env / compose overrides (they hold secrets)
+.env.bak-*
+docker-compose.override.yml.bak*
