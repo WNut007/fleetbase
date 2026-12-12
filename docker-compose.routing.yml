@@ -1,0 +1,24 @@
+# F4 stage 1: local route planning. Opt-in, next to the normal stack:
+#   docker compose -f docker-compose.yml -f docker-compose.override.yml -f docker-compose.routing.yml up -d valhalla vroom
+# Map data lives outside the repo (VALHALLA_DATA, a dated folder built on the PC). No published ports: compose network only.
+services:
+  valhalla:
+    image: ghcr.io/valhalla/valhalla:3.9.3
+    command: ["valhalla_service", "/data/valhalla.json", "2"]
+    volumes:
+      - "${VALHALLA_DATA:-C:/dev/routing-data/valhalla/2026-12-12}:/data:ro"
+    restart: unless-stopped
+    mem_limit: 1500m
+    cpus: 2
+
+  vroom:
+    image: ghcr.io/vroom-project/vroom-docker:v1.15.0
+    environment:
+      VROOM_ROUTER: valhalla
+      VROOM_LOG: /tmp
+    volumes:
+      - "./docker/routing/vroom/config.yml:/conf/config.yml:ro"
+    restart: unless-stopped
+    mem_limit: 512m
+    cpus: 2
+    depends_on: [valhalla]

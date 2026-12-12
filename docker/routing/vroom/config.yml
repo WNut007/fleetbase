@@ -1,0 +1,26 @@
+# VROOM server (vroom-express) for FleetOps, F4 stage 1. Mounted read-only at /conf/config.yml.
+# Request files (they hold coordinates) and access.log go to VROOM_LOG inside the container, not to the host.
+cliArgs:
+  geometry: true # distances come back only with geometry on (FleetOps sends g: false)
+  planmode: false
+  threads: 2
+  explore: 5
+  limit: '5mb'
+  logdir: '/..'
+  logsize: '20M'
+  maxlocations: 1000
+  maxvehicles: 200
+  override: false # server settings win over the request's -g / -t / -x / -c
+  path: ''
+  port: 3000
+  router: 'valhalla'
+  timeout: 25000 # stop before FleetOps' 30 s limit
+  baseurl: '/'
+routingServers:
+  valhalla:
+    auto:
+      host: 'valhalla'
+      port: '8002'
+    truck:
+      host: 'valhalla'
+      port: '8002'
