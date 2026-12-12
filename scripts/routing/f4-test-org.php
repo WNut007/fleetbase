@@ -160,7 +160,14 @@ if ($mode === 'settings') {
     // (the candidate). Any other API ignores them and keeps the system settings.
     \Fleetbase\Models\Setting::configure('company.' . $company->uuid . '.vroom', ['api_host' => 'http://vroom:3000', 'endpoint_mode' => 'binary']);
     \Fleetbase\Models\Setting::configure('company.' . $company->uuid . '.valhalla', ['api_host' => 'http://valhalla:8002']);
-    echo "saved vroom + valhalla hosts for " . $company->public_id . "\n";
+    // The company depot (routing-plan 9.1 decision 2) and VROOM as the engine. Driving limits stay at the
+    // decided defaults (8 h a day, 30 min rest after 4 h).
+    $depot = \Fleetbase\FleetOps\Models\Place::where('company_uuid', $company->uuid)->where('meta->seed_id', 'place_depot')->first();
+    \Fleetbase\Models\Setting::configure('company.' . $company->uuid . '.fleet-ops.allocation-settings', [
+        'allocation_engine' => 'vroom',
+        'depot_place_uuid'  => $depot?->uuid,
+    ]);
+    echo "saved vroom + valhalla hosts, engine vroom, depot " . ($depot?->public_id ?? 'NOT FOUND') . " for " . $company->public_id . "\n";
     exit(0);
 }
 
