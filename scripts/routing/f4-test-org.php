@@ -11,12 +11,13 @@
  *   CAND_TAG=<tag> docker compose -f docker-compose.yml -f docker-compose.override.yml \
  *     -f docs/candidate/cand-api.yml run --rm --no-deps \
  *     -v "$PWD/scripts/routing:/work:ro" -v "<out dir>:/out" --entrypoint php application \
- *     /work/f4-test-org.php seed|token|settings|check|purge
+ *     /work/f4-test-org.php seed|token|settings|bulk|check|purge
  *
  * seed  : creates the company (once), its user, depot, vehicles and orders. Re-running
  *         replaces the vehicles, places and orders, keeps the company and user.
  * token : writes a new API token for the test user to /out/f4-token.txt (never printed).
  * check : counts the rows the test company owns in every table with a company_uuid column.
+ * bulk  : adds 600 completed orders (last 7 days) so a PDF export runs in the background.
  * settings: saves the test company's own VROOM and Valhalla hosts (compose service names).
  * purge : deletes everything the test company owns, its user, tokens, roles and the company.
  *
@@ -112,6 +113,43 @@ if ($mode === 'token') {
     exit(0);
 }
 
+if ($mode === 'bulk') {
+    // 600 completed orders over the last 7 days, for background report exports (a PDF of more
+    // than 500 rows is queued). Completed orders are never picked up by the Orchestrator.
+    $company = findCompany();
+    if (!$company) {
+        fwrite(STDERR, "no test company, run seed first\n");
+        exit(1);
+    }
+    DB::table('orders')->where('company_uuid', $company->uuid)->where('internal_id', 'like', 'F4-BULK-%')->delete();
+    $rows = [];
+    for ($i = 1; $i <= 600; $i++) {
+        $when   = Carbon::now()->subMinutes($i * 16);
+        $rows[] = [
+            'uuid'               => (string) Str::uuid(),
+            'public_id'          => 'order_' . Str::lower(Str::random(10)),
+            'company_uuid'       => $company->uuid,
+            'internal_id'        => 'F4-BULK-' . $i,
+            'status'             => 'completed',
+            'type'               => 'transport',
+            'notes'              => 'TEST F4 bulk (report export)',
+            'scheduled_at'       => $when,
+            'dispatched'         => 1,
+            'adhoc'              => 0,
+            'started'            => 1,
+            'is_route_optimized' => 0,
+            'meta'               => json_encode(meta('bulk_' . $i)),
+            'created_at'         => $when,
+            'updated_at'         => $when,
+        ];
+    }
+    foreach (array_chunk($rows, 200) as $chunk) {
+        DB::table('orders')->insert($chunk);
+    }
+    echo "inserted 600 completed orders\n";
+    exit(0);
+}
+
 if ($mode === 'settings') {
     $company = findCompany();
     if (!$company) {
@@ -167,7 +205,7 @@ if ($mode === 'purge') {
 }
 
 if ($mode !== 'seed') {
-    fwrite(STDERR, "mode must be seed, token, settings, check or purge\n");
+    fwrite(STDERR, "mode must be seed, token, settings, bulk, check or purge\n");
     exit(1);
 }
 
@@ -300,6 +338,8 @@ DB::transaction(function () use ($company, $placeDefs, $vehicleDefs, $orderDefs,
     DB::table('entities')->whereIn('payload_uuid', $payloadUuids)->delete();
     DB::table('waypoints')->whereIn('payload_uuid', $payloadUuids)->delete();
     DB::table('orders')->where('company_uuid', $company->uuid)->delete();
+    DB::table('tracking_statuses')->where('company_uuid', $company->uuid)->delete();
+    DB::table('tracking_numbers')->where('company_uuid', $company->uuid)->delete();
     DB::table('payloads')->where('company_uuid', $company->uuid)->delete();
     DB::table('vehicles')->where('company_uuid', $company->uuid)->delete();
     DB::table('places')->where('company_uuid', $company->uuid)->delete();
