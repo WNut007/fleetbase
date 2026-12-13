@@ -308,3 +308,110 @@ index a4ac5b2071b35016b40d58c6e9135193102b9b79..59e50aac5158cb0b6526f6cf573238d2
      }
  
      /**
+diff --git a/addon/services/socket.js b/addon/services/socket.js
+index 1d21032..02eea3a 100644
+--- a/addon/services/socket.js
++++ b/addon/services/socket.js
+@@ -33,6 +33,13 @@ export const MIN_REFRESH_DELAY_MS = 5000;
+ export const MAX_RECOVERIES_PER_WINDOW = 3;
+ export const RECOVERY_WINDOW_MS = 60000;
+ 
++/**
++ * Channels a recovery could not restore (no token, token refused, budget spent)
++ * are kept and recovery is tried again after this long, so one failed token
++ * call does not leave the console without live events until the page reloads.
++ */
++export const RECOVERY_RETRY_MS = 30000;
++
+ /**
+  * Reasons the socket server gives (as a kickOut message or an AuthError's
+  * `reason`) when a channel was lost because of the token rather than because
+@@ -127,6 +134,8 @@ export default class SocketService extends Service {
+     generation = 0;
+     recoveryLog = [];
+     pendingChannels = new Set();
++    deferredChannels = new Set();
++    retryTimer = null;
+     retriedChannels = new Map();
+ 
+     constructor() {
+@@ -140,6 +149,7 @@ export default class SocketService extends Service {
+     willDestroy() {
+         super.willDestroy(...arguments);
+         this.cancelRefresh();
++        this.cancelRecoveryRetry();
+ 
+         for (const eventName of CLIENT_EVENTS) {
+             this.socket.closeListener(eventName);
+@@ -463,18 +473,18 @@ export default class SocketService extends Service {
+     async runRecovery() {
+         if (!this.takeRecoveryBudget()) {
+             debug('[socket] too many socket re-authentications, waiting before trying again');
+-            this.pendingChannels.clear();
++            this.deferPending();
+             return false;
+         }
+ 
+         const token = await this.getToken();
+         if (token === null) {
+-            this.pendingChannels.clear();
++            this.deferPending();
+             return false;
+         }
+ 
+         if (!this.isAuthenticatedWith(token) && !(await this.authenticateWith(token))) {
+-            this.pendingChannels.clear();
++            this.deferPending();
+             return false;
+         }
+ 
+@@ -482,6 +492,41 @@ export default class SocketService extends Service {
+         return true;
+     }
+ 
++    /**
++     * Keeps the channels this recovery could not restore and arms one retry
++     * timer (native, like the refresh timer, so test waiters are not held).
++     */
++    deferPending() {
++        for (const channelName of this.pendingChannels) {
++            this.deferredChannels.add(channelName);
++        }
++        this.pendingChannels.clear();
++
++        if (this.deferredChannels.size === 0 || this.retryTimer) {
++            return;
++        }
++
++        this.retryTimer = setTimeout(() => {
++            this.retryTimer = null;
++            if (!this.session.isAuthenticated) {
++                this.deferredChannels.clear();
++                return;
++            }
++
++            for (const channelName of this.deferredChannels) {
++                this.pendingChannels.add(channelName);
++            }
++            this.deferredChannels.clear();
++            this.recover();
++        }, RECOVERY_RETRY_MS);
++    }
++
++    cancelRecoveryRetry() {
++        clearTimeout(this.retryTimer);
++        this.retryTimer = null;
++        this.deferredChannels.clear();
++    }
++
+     takeRecoveryBudget() {
+         const now = Date.now();
+         this.recoveryLog = this.recoveryLog.filter((at) => now - at < RECOVERY_WINDOW_MS);
+@@ -558,6 +603,7 @@ export default class SocketService extends Service {
+         this.tokenRequest = null;
+         this.forgetToken();
+         this.pendingChannels.clear();
++        this.cancelRecoveryRetry();
+         this.retriedChannels.clear();
+         this.recoveryLog = [];
+         this.socket.disconnect();
