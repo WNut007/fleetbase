@@ -21,6 +21,7 @@ Router.map(function () {
         this.route('forgot-password');
         this.route('reset-password', { path: '/reset-password/:id' });
         this.route('two-fa');
+        this.route('organization'); // sign-in step 2: choose organization (services/login-flow)
         this.route('verification');
         this.route('confirm-email-change', { path: '/confirm-email-change/:id' });
         this.route('verify-contact', { path: '/verify-contact/:id' });
