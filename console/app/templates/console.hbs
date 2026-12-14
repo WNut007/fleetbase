@@ -1,29 +1,31 @@
-<Layout::Container>
-    <Layout::Header
-        @brand={{@model}}
-        @menuItems={{this.menuItems}}
-        @organizationMenuItems={{this.organizationMenuItems}}
-        @userMenuItems={{this.userMenuItems}}
-        @onAction={{this.onAction}}
-        @showSidebarToggle={{true}}
-    />
-    <Layout::Main class={{this.currentRouteClass}}>
-        <Layout::Sidebar />
-        <Layout::Section>
-            {{outlet}}
-        </Layout::Section>
-        <ResourceContextPanel />
-        <DocsPanel />
-    </Layout::Main>
-    <Layout::MobileNavbar
-        @brand={{@model}}
-        @user={{this.user}}
-        @organizations={{this.organizations}}
-        @menuItems={{this.menuItems}}
-        @extensions={{this.extensions}}
-        @onAction={{this.onAction}}
-    />
-</Layout::Container>
+{{! Shell (docs/cc-menu-redesign.md): one shared main menu (MainNav) beside or above the header + page. The engines'
+    own sidebars still render into #sidebar-menu-items (their wormhole target), hidden by main-nav.css. }}
+<div class="sc-shell">
+    <MainNav />
+    <div class="sc-shell-body">
+        <Layout::Container>
+            <Layout::Header
+                @brand={{@model}}
+                @menuItems={{this.menuItems}}
+                @organizationMenuItems={{this.organizationMenuItems}}
+                @userMenuItems={{this.userMenuItems}}
+                @mutateUserMenuItems={{this.addMainNavUserMenuItems}}
+                @onAction={{this.onAction}}
+                @showSidebarToggle={{false}}
+            >
+                <MainNav::HeaderControls />
+            </Layout::Header>
+            <Layout::Main class={{this.currentRouteClass}}>
+                <Layout::Sidebar />
+                <Layout::Section>
+                    {{outlet}}
+                </Layout::Section>
+                <ResourceContextPanel />
+                <DocsPanel />
+            </Layout::Main>
+        </Layout::Container>
+    </div>
+</div>
 <ChatContainer />
 <ConsoleWormhole />
 <ImpersonatorTray />

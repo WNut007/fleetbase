@@ -21,6 +21,15 @@
         } catch (e) {}
         document.documentElement.setAttribute('data-theme', theme);
       })();
+      // Main menu layout before first paint (docs/cc-menu-redesign.md §2): html.nav-h = horizontal bar,
+      // html.nav-mini = vertical icon rail. services/main-nav.js keeps these keys after boot.
+      (function () {
+        try {
+          var root = document.documentElement;
+          if (localStorage.getItem('tms.navPos') === 'horizontal') root.classList.add('nav-h');
+          else if (localStorage.getItem('tms.navMini') === '1') root.classList.add('nav-mini');
+        } catch (e) {}
+      })();
     </script>
     <meta charset="utf-8" />
     <meta http-equiv="X-UA-Compatible" content="IE=edge" />

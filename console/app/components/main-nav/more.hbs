@@ -1,0 +1,26 @@
+{{! ⋯ menu of a menu entry: move without a mouse (also Alt+↑ / Alt+↓ on the entry). }}
+<span class="sc-nav-more-anchor">
+    <button
+        type="button"
+        class="sc-nav-more"
+        aria-haspopup="menu"
+        aria-expanded={{if @open "true" "false"}}
+        title={{t "console.main-nav.move.menu"}}
+        aria-label={{t "console.main-nav.move.entry-menu" name=@label}}
+        {{on "click" (fn @nav.toggleEntryMenu @id)}}
+        data-test-nav-more={{@id}}
+    ><MainNav::Icon @name="dots-three" /></button>
+    {{#if @open}}
+        <div class="sc-nav-more-menu" role="menu" data-test-nav-more-menu>
+            <button type="button" role="menuitem" {{on "click" (fn @nav.moveBy @id -1)}} data-test-nav-move-up><MainNav::Icon @name="arrow-up" />{{t "console.main-nav.move.up"}}</button>
+            <button type="button" role="menuitem" {{on "click" (fn @nav.moveBy @id 1)}} data-test-nav-move-down><MainNav::Icon @name="arrow-down" />{{t "console.main-nav.move.down"}}</button>
+            {{#if @canPin}}
+                <button type="button" role="menuitem" {{on "click" (fn @nav.pin @id)}} data-test-nav-pin><MainNav::Icon @name="push-pin" />{{t "console.main-nav.move.pin"}}</button>
+            {{/if}}
+            <div class="sc-nav-more-cap">{{t "console.main-nav.move.to-group"}}</div>
+            {{#each @nav.moveTargets as |target|}}
+                <button type="button" role="menuitem" {{on "click" (fn @nav.moveTo @id target.id)}} data-test-nav-move-to={{target.id}}><MainNav::Icon @name="folder-simple" />{{target.label}}</button>
+            {{/each}}
+        </div>
+    {{/if}}
+</span>

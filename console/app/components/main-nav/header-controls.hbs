@@ -1,0 +1,34 @@
+{{! Left of the top header: phone menu button, rail grip (vertical layouts), breadcrumb org › group › page. }}
+<div class="sc-hdr" data-test-nav-header>
+    <button
+        type="button"
+        class="sc-hdr-burger"
+        aria-controls="sc-nav"
+        aria-expanded={{if this.mainNav.drawerOpen "true" "false"}}
+        aria-label={{t "console.main-nav.aria.open-menu"}}
+        {{on "click" this.toggleDrawer}}
+        data-test-nav-burger
+    ><MainNav::Icon @name="list" /></button>
+    {{#unless this.mainNav.isHorizontal}}
+        <button
+            type="button"
+            class="sc-hdr-size {{if this.mainNav.isMini 'is-mini'}}"
+            title={{if this.mainNav.isMini (t "console.main-nav.size.expand") (t "console.main-nav.size.collapse")}}
+            aria-label={{t "console.main-nav.size.toggle"}}
+            aria-pressed={{if this.mainNav.isMini "true" "false"}}
+            {{on "click" this.mainNav.toggleMini}}
+            data-test-nav-size
+        ><span class="sc-hdr-size-grip"></span><MainNav::Icon @name="caret-left" /></button>
+    {{/unless}}
+    <nav class="sc-crumbs" aria-label={{t "console.main-nav.aria.breadcrumb"}} data-test-nav-crumbs>
+        <span class="sc-crumb-org">{{this.mainNav.crumbs.org}}</span>
+        {{#if this.mainNav.crumbs.group}}
+            <MainNav::Icon @name="caret-right" class="sc-crumb-sep" />
+            <span class="sc-crumb-group">{{this.mainNav.crumbs.group}}</span>
+        {{/if}}
+        {{#if this.mainNav.crumbs.page}}
+            <MainNav::Icon @name="caret-right" class="sc-crumb-sep" />
+            <strong class="sc-crumb-page" aria-current="page">{{this.mainNav.crumbs.page}}</strong>
+        {{/if}}
+    </nav>
+</div>

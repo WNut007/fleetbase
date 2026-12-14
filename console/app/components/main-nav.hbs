@@ -1,0 +1,178 @@
+{{! Console main menu (docs/cc-menu-redesign.md). Layout classes on <html>: nav-mini (icon rail) / nav-h (horizontal bar). }}
+<aside id="sc-nav" class="sc-nav sc-nav--{{this.layout}} {{if this.drag 'is-dragging'}}" aria-label={{t "console.main-nav.aria.menu"}} data-test-main-nav={{this.layout}}>
+    <div class="sc-nav-brand">
+        <LinkTo @route="console.home" class="sc-nav-brand-link" title="Ship Code TMS" data-test-nav-brand>
+            <img class="sc-nav-brand-logo" src="/images/main-nav/shipcode-tms-logo-white.svg" alt="Ship Code TMS" />
+            <img class="sc-nav-brand-mini" src="/images/main-nav/shipcode-tms-mark-white.svg" alt="" />
+        </LinkTo>
+    </div>
+
+    <div class="sc-nav-find" role="search">
+        <MainNav::Icon @name="magnifying-glass" class="sc-nav-find-icon" />
+        <input
+            type="search"
+            data-box="vertical"
+            value={{this.mainNav.query}}
+            placeholder={{t "console.main-nav.search.placeholder"}}
+            aria-label={{t "console.main-nav.search.placeholder"}}
+            autocomplete="off"
+            spellcheck="false"
+            {{did-insert this.registerFind}}
+            {{on "input" this.onQuery}}
+            {{on "keydown" this.onFindKey}}
+            data-test-nav-find
+        />
+        {{#if this.mainNav.hits.q}}
+            <span class="sc-nav-find-count {{unless this.mainNav.hits.list.length 'is-zero'}}" data-test-nav-count>{{this.mainNav.hits.list.length}}</span>
+        {{else}}
+            <span class="sc-nav-find-kbd" title={{t "console.main-nav.search.slash"}}>/</span>
+        {{/if}}
+    </div>
+    <button type="button" class="sc-nav-rail-find" title={{t "console.main-nav.search.placeholder"}} aria-label={{t "console.main-nav.search.placeholder"}} {{on "click" this.railSearch}} data-test-nav-rail-find>
+        <MainNav::Icon @name="magnifying-glass" />
+    </button>
+
+    <nav class="sc-nav-list {{if this.filtering 'is-filtering'}}" aria-label={{t "console.main-nav.aria.menu"}}>
+        {{#if this.filtering}}
+            {{#if this.mainNav.hits.list.length}}
+                <div class="sc-nav-msg" data-test-nav-hint>{{t "console.main-nav.search.hint"}}</div>
+            {{else}}
+                <div class="sc-nav-msg is-empty" data-test-nav-empty>
+                    {{t "console.main-nav.search.empty" query=this.mainNav.query}}<br />{{t "console.main-nav.search.examples"}}
+                </div>
+            {{/if}}
+        {{/if}}
+
+        <div class="sc-nav-top" data-test-nav-top>
+            {{#each this.topItems key="key" as |row|}}
+                <MainNav::Item @view={{row}} @list="top" @nav={{this}} />
+            {{/each}}
+        </div>
+
+        {{#if this.showPinZone}}
+            <div class="sc-nav-zone {{if (eq this.over.kind 'zone') 'is-over'}}" {{on "dragover" this.dragOverZone}} {{on "drop" this.dropOnZone}} data-test-nav-pin-zone>
+                {{t "console.main-nav.drag.pin-zone"}}
+            </div>
+        {{/if}}
+
+        {{#each this.groups key="key" as |g|}}
+            <div
+                class="sc-nav-group {{unless g.expanded 'is-collapsed'}} {{if g.hasActive 'has-active'}} {{if g.fly 'is-fly'}} {{if g.last 'is-last'}} {{if g.hidden 'is-hidden'}} {{if g.dragging 'is-dragging'}} {{if g.dropBefore 'is-drop'}} {{if g.dropInto 'is-drop-into'}}"
+                data-group={{g.group.id}}
+                data-test-nav-group={{g.group.id}}
+            >
+                <button
+                    type="button"
+                    class="sc-nav-gh"
+                    draggable={{if this.canDrag "true" "false"}}
+                    aria-expanded={{if g.expanded "true" "false"}}
+                    data-nav-group={{g.group.id}}
+                    {{on "click" (fn this.toggleGroup g.group.id)}}
+                    {{on "keydown" (fn this.groupKey g.group.id)}}
+                    {{on "dragstart" (fn this.dragStart "group" g.group.id)}}
+                    {{on "dragover" (fn this.dragOverGroup g.group.id)}}
+                    {{on "drop" (fn this.dropOnGroup g.group.id)}}
+                    {{on "dragend" this.endDrag}}
+                    {{on "mouseenter" (fn this.showTip g.group.label)}}
+                    {{on "mouseleave" this.hideTip}}
+                >
+                    <MainNav::Icon @name={{g.group.icon}} class="sc-nav-gi" />
+                    <span class="sc-nav-lbl">{{g.group.label}}</span>
+                    <MainNav::Icon @name="caret-down" class="sc-nav-chev" />
+                    <MainNav::Icon @name="dots-six-vertical" class="sc-nav-grip" />
+                </button>
+                <span class="sc-nav-more-anchor">
+                    <button
+                        type="button"
+                        class="sc-nav-more sc-nav-more--group"
+                        aria-haspopup="menu"
+                        aria-expanded={{if g.menuOpen "true" "false"}}
+                        title={{t "console.main-nav.move.menu"}}
+                        aria-label={{t "console.main-nav.move.group-menu" name=g.group.label}}
+                        {{on "click" (fn this.toggleEntryMenu g.group.id)}}
+                        data-test-nav-group-more={{g.group.id}}
+                    ><MainNav::Icon @name="dots-three" /></button>
+                    {{#if g.menuOpen}}
+                        <div class="sc-nav-more-menu" role="menu" data-test-nav-more-menu>
+                            <button type="button" role="menuitem" {{on "click" (fn this.groupBy g.group.id -1)}}><MainNav::Icon @name="arrow-up" />{{t "console.main-nav.move.up"}}</button>
+                            <button type="button" role="menuitem" {{on "click" (fn this.groupBy g.group.id 1)}}><MainNav::Icon @name="arrow-down" />{{t "console.main-nav.move.down"}}</button>
+                        </div>
+                    {{/if}}
+                </span>
+                <div class="sc-nav-items">
+                    {{#each g.entries key="key" as |entry|}}
+                        {{#if entry.isSub}}
+                            <div
+                                class="sc-nav-sub {{if entry.fly 'is-fly'}} {{if entry.hidden 'is-hidden'}} {{if entry.hasActive 'has-active'}} {{if entry.dragging 'is-dragging'}} {{if entry.dropBefore 'is-drop'}}"
+                                data-test-nav-sub={{entry.sub.id}}
+                                {{on "mouseenter" (fn this.openSubFly entry.sub.id)}}
+                                {{on "mouseleave" (fn this.closeSubFly entry.sub.id)}}
+                            >
+                                <span
+                                    class="sc-nav-sub-head"
+                                    tabindex="0"
+                                    draggable={{if this.canDrag "true" "false"}}
+                                    data-nav-entry={{entry.sub.id}}
+                                    {{on "keydown" (fn this.entryKey entry.sub.id)}}
+                                    {{on "dragstart" (fn this.dragStart "item" entry.sub.id)}}
+                                    {{on "dragover" (fn this.dragOverEntry entry.sub.id g.group.id)}}
+                                    {{on "drop" (fn this.dropOnEntry entry.sub.id g.group.id)}}
+                                    {{on "dragend" this.endDrag}}
+                                >
+                                    <MainNav::Icon @name={{entry.sub.icon}} class="sc-nav-ii" />
+                                    <span class="sc-nav-lbl">{{entry.sub.label}}</span>
+                                    <MainNav::Icon @name="dots-six-vertical" class="sc-nav-grip" />
+                                </span>
+                                <MainNav::More @id={{entry.sub.id}} @open={{entry.menuOpen}} @canPin={{false}} @nav={{this}} @label={{entry.sub.label}} />
+                                <div class="sc-nav-sub-items" data-title={{entry.sub.label}} style={{if entry.fly this.flyStyle}}>
+                                    {{#each entry.children key="key" as |row|}}
+                                        <MainNav::Item @view={{row}} @child={{true}} @nav={{this}} />
+                                    {{/each}}
+                                </div>
+                            </div>
+                        {{else}}
+                            <MainNav::Item @view={{entry}} @list={{g.group.id}} @nav={{this}} />
+                        {{/if}}
+                    {{/each}}
+                </div>
+            </div>
+        {{/each}}
+    </nav>
+
+    <div class="sc-nav-find sc-nav-hfind">
+        <MainNav::Icon @name="magnifying-glass" class="sc-nav-find-icon" />
+        <input
+            type="search"
+            data-box="horizontal"
+            value={{this.mainNav.query}}
+            placeholder={{t "console.main-nav.search.placeholder"}}
+            aria-label={{t "console.main-nav.search.placeholder"}}
+            autocomplete="off"
+            spellcheck="false"
+            {{on "input" this.onQuery}}
+            {{on "keydown" this.onFindKey}}
+            data-test-nav-hfind
+        />
+        {{#if this.mainNav.hits.q}}
+            <span class="sc-nav-find-count {{unless this.mainNav.hits.list.length 'is-zero'}}">{{this.mainNav.hits.list.length}}</span>
+            <div class="sc-nav-hres" data-test-nav-hres>
+                {{#if this.results.length}}
+                    <div class="sc-nav-msg">{{t "console.main-nav.search.hint"}}</div>
+                    {{#each this.results key="key" as |row|}}
+                        <MainNav::Item @view={{row}} @result={{true}} @nav={{this}} />
+                    {{/each}}
+                {{else}}
+                    <div class="sc-nav-msg is-empty">{{t "console.main-nav.search.empty" query=this.mainNav.query}}</div>
+                {{/if}}
+            </div>
+        {{/if}}
+    </div>
+
+    {{#if this.tip}}
+        <div class="sc-nav-tip" style={{this.tipStyle}} role="tooltip" data-test-nav-tip>{{this.tip}}</div>
+    {{/if}}
+</aside>
+<div class="sc-nav-backdrop" hidden={{not this.mainNav.drawerOpen}} {{on "click" (fn this.mainNav.setDrawer false)}} data-test-nav-backdrop></div>
+{{#if this.mainNav.toast}}
+    <div class="sc-nav-toast" role="status" data-test-nav-toast><MainNav::Icon @name="check-circle" />{{this.mainNav.toast}}</div>
+{{/if}}

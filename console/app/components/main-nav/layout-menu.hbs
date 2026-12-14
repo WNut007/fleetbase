@@ -1,0 +1,29 @@
+{{! Profile menu: "เมนู" (vertical / horizontal, as QMS) and "reset menu order". Rendered as a component item of the
+    user drop-down (console controller mutateUserMenuItems), next to the theme picker. }}
+<div class="sc-navpos" role="group" aria-label={{t "console.main-nav.layout.title"}} data-test-nav-layout-menu>
+    <a href="#" class="next-dd-item sc-navpos-toggle" role="menuitem" aria-haspopup="true" aria-expanded={{if this.open "true" "false"}} {{on "click" this.toggle}} data-test-nav-layout-toggle>
+        <MainNav::Icon @name="sidebar-simple" class="sc-navpos-icon" />
+        <span class="sc-navpos-title">{{t "console.main-nav.layout.title"}}</span>
+        <span class="sc-navpos-current">{{this.currentLabel}}</span>
+        <MainNav::Icon @name="caret-right" class="sc-navpos-chev {{if this.open 'is-open'}}" />
+    </a>
+    {{#if this.open}}
+        {{#each this.options as |option|}}
+            <a
+                href="#"
+                class="next-dd-item sc-navpos-opt {{if option.active 'active'}}"
+                aria-current={{if option.active "true"}}
+                {{on "click" (fn this.select option.id)}}
+                data-test-nav-layout-option={{option.id}}
+            >
+                <MainNav::Icon @name={{option.icon}} class="sc-navpos-opt-icon" />
+                <span class="sc-navpos-label">{{option.label}}<small>{{option.description}}</small></span>
+                {{#if option.active}}<MainNav::Icon @name="check" class="sc-navpos-check" />{{/if}}
+            </a>
+        {{/each}}
+    {{/if}}
+    <a href="#" class="next-dd-item sc-navpos-reset" role="menuitem" {{on "click" this.reset}} data-test-nav-reset>
+        <MainNav::Icon @name="arrow-counter-clockwise" class="sc-navpos-icon" />
+        <span>{{t "console.main-nav.layout.reset"}}</span>
+    </a>
+</div>
