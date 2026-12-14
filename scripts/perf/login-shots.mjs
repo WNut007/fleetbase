@@ -29,6 +29,7 @@ const browser = await puppeteer.launch({
 });
 
 const blocked = [];
+const signInLog = [];
 const errors = [];
 const report = {};
 
@@ -48,6 +49,7 @@ async function openPage(name, viewport, { locale = 'th-th', manyOrgs = false, re
         const url = req.url();
         const method = req.method();
         const api = /\/(int|v1)\//.test(url);
+        if (api) signInLog.push(`${method} ${url.replace(/^https?:\/\/[^/]+/, '').slice(0, 90)}`);
         if (api && !['GET', 'HEAD', 'OPTIONS'].includes(method) && !/\/auth\/(login|session|two-fa)/.test(url)) {
             blocked.push(`${name}: ${method} ${url.replace(/^https?:\/\/[^/]+/, '')}`);
             return req.respond({ status: 204, headers: { 'Access-Control-Allow-Origin': BASE, 'Access-Control-Allow-Credentials': 'true' }, body: '' });
@@ -104,6 +106,8 @@ const measure = () => {
 };
 
 async function shot(page, file, fullPage = false) {
+    await page.mouse.move(1, 1);
+    await sleep(150);
     await page.screenshot({ path: `/out/${file}.png`, fullPage });
     report[file] = await page.evaluate(measure);
     console.log('shot', file);
@@ -122,9 +126,17 @@ async function signIn(page) {
     await page.type('#sc-login-email', EMAIL);
     await page.type('#sc-login-password', PASSWORD);
     await page.click('[data-test-sign-in]');
-    await page.waitForSelector('.sc-org-step', { timeout: 60000 });
+    try {
+        await page.waitForSelector('.sc-org-step', { timeout: 30000 });
+    } catch (e) {
+        await page.screenshot({ path: '/out/signin-failed.png' });
+        const state = await page.evaluate(() => ({ url: location.pathname + location.search, text: document.body.innerText.slice(0, 400) }));
+        fs.writeFileSync('/out/signin-failed.json', JSON.stringify({ state, blocked, errors, requests: signInLog }, null, 2));
+        throw e;
+    }
 }
 
+if (process.env.ONLY !== 'step2' && process.env.ONLY !== 'motion') {
 // Step 1: login, TH desktop + phone, EN desktop, 360 px overflow.
 for (const [vp, locale] of [['desktop', 'th-th'], ['phone', 'th-th'], ['desktop', 'en-us'], ['narrow', 'th-th']]) {
     const { page, context } = await openLogin(`login-${locale}-${vp}`, VIEWPORTS[vp], { locale });
@@ -138,6 +150,8 @@ for (const [vp, locale] of [['desktop', 'th-th'], ['phone', 'th-th'], ['desktop'
     await context.close();
 }
 
+}
+{
 // Animations: two frames of the brand panel 700 ms apart differ normally and are identical under reduced motion.
 for (const reducedMotion of [false, true]) {
     const { page, context } = await openLogin(`motion-${reducedMotion}`, VIEWPORTS.desktop, { reducedMotion });
@@ -145,11 +159,14 @@ for (const reducedMotion of [false, true]) {
     const a = await page.screenshot({ clip, encoding: 'base64' });
     await sleep(700);
     const b = await page.screenshot({ clip, encoding: 'base64' });
-    report[`motion-reduced-${reducedMotion}`] = { framesDiffer: a !== b, statusAnimation: await page.evaluate(() => getComputedStyle(document.querySelector('.sc-login-status i')).animationName) };
+    const diffRows = await page.evaluate(async (a, b) => { const load = (d) => new Promise((r) => { const i = new Image(); i.onload = () => r(i); i.src = 'data:image/png;base64,' + d; }); const [ia, ib] = await Promise.all([load(a), load(b)]); const c = document.createElement('canvas'); c.width = ia.width; c.height = ia.height; const x = c.getContext('2d'); x.drawImage(ia, 0, 0); const da = x.getImageData(0, 0, c.width, c.height).data; x.drawImage(ib, 0, 0); const db = x.getImageData(0, 0, c.width, c.height).data; const rows = new Set(); for (let i = 0; i < da.length; i += 4) if (da[i] !== db[i] || da[i + 1] !== db[i + 1] || da[i + 2] !== db[i + 2]) rows.add(Math.floor(i / 4 / c.width / 50) * 50); return [...rows].sort((p, q) => p - q); }, a, b);
+    report[`motion-reduced-${reducedMotion}`] = { framesDiffer: a !== b, diffRows, currentSrc: await page.evaluate(() => document.querySelector('.sc-login-ill img').currentSrc), animations: await page.evaluate(() => document.getAnimations().map((x) => x.animationName || x.constructor.name)), statusAnimation: await page.evaluate(() => getComputedStyle(document.querySelector('.sc-login-status i')).animationName) };
     console.log('motion', reducedMotion ? 'reduced' : 'normal', JSON.stringify(report[`motion-reduced-${reducedMotion}`]));
     await context.close();
 }
 
+}
+if (process.env.ONLY !== 'motion') {
 // Step 2: many organizations (real + 2 sample, browser only), TH desktop + phone + EN desktop.
 for (const [vp, locale] of [['desktop', 'th-th'], ['phone', 'th-th'], ['desktop', 'en-us'], ['narrow', 'th-th']]) {
     const { page, context } = await openLogin(`org-many-${locale}-${vp}`, VIEWPORTS[vp], { locale, manyOrgs: true });
@@ -174,6 +191,7 @@ for (const vp of ['desktop', 'phone']) {
     await context.close();
 }
 
+}
 fs.writeFileSync('/out/login-report.json', JSON.stringify({ report, blocked, errors }, null, 2));
 for (const [k, v] of Object.entries(report)) {
     if (!v.url) continue;
