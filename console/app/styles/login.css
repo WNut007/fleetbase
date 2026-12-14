@@ -149,6 +149,10 @@
     margin: 8px 0;
 }
 
+.sc-login-ill picture {
+    display: contents;
+}
+
 .sc-login-ill img {
     display: block;
     width: min(100%, 660px);

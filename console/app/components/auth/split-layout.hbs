@@ -19,7 +19,11 @@
             </div>
         </div>
         <div class="sc-login-ill" aria-hidden="true">
-            <img src="/images/login/login-hero-illustration.svg" alt="" width="720" height="600" />
+            {{! An SVG shown through <img> ignores the page's reduced-motion setting: serve a still copy instead. }}
+            <picture>
+                <source srcset="/images/login/login-hero-illustration-still.svg" media="(prefers-reduced-motion: reduce)" />
+                <img src="/images/login/login-hero-illustration.svg" alt="" width="720" height="600" />
+            </picture>
         </div>
         <div class="sc-login-hero-foot">
             <span class="sc-login-modules">
