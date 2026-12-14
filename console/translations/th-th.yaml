@@ -656,7 +656,7 @@ auth:
       email-label: อีเมล
       email-placeholder: name@company.com
       password-label: รหัสผ่าน
-      remember-me-label: จดจำฉันไว้
+      remember-me-label: จดจำการเข้าสู่ระบบ
       forgot-password-label: ลืมรหัสผ่าน?
       sign-in-button: เข้าสู่ระบบ
       create-account-button: สร้างบัญชีใหม่
