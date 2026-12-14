@@ -1,0 +1,46 @@
+{{!--
+    Ship Code TMS sign-in layout (docs/login-redesign, approved 14 Dec 2026): navy brand panel on the left (logotype,
+    animated isometric illustration, street-map watermark), white form panel on the right with the TH/EN switch and the
+    Ship Code TMS lockup. Used by auth/login (step 1) and auth/organization (step 2). Fixed colours, not theme tokens:
+    the design is the same in every theme. On phones (<= 800px) the brand panel folds into a slim bar above the form.
+--}}
+<div class="sc-login" data-locale={{this.locale}} ...attributes>
+    <section class="sc-login-hero">
+        <div class="sc-login-map" aria-hidden="true">
+            <div class="sc-login-map-plane">
+                <img src="/images/login/login-map-background.svg" alt="" width="1600" height="1000" />
+            </div>
+        </div>
+        <div class="sc-login-hero-top">
+            <img class="sc-login-logotype" src="/images/login/tms-logotype-white.svg" alt={{t "auth.split.product"}} width="156" height="58" />
+            <div class="sc-login-hero-text">
+                <div class="sc-login-hero-name">{{t "auth.split.system-name"}}</div>
+                <div class="sc-login-hero-sub">{{t "auth.split.system-name-en"}}</div>
+            </div>
+        </div>
+        <div class="sc-login-ill" aria-hidden="true">
+            <img src="/images/login/login-hero-illustration.svg" alt="" width="720" height="600" />
+        </div>
+        <div class="sc-login-hero-foot">
+            <span class="sc-login-modules">
+                {{t "auth.split.modules.fleet"}}<i></i>{{t "auth.split.modules.dispatch"}}<i></i>{{t "auth.split.modules.routing"}}<i></i>{{t "auth.split.modules.pod"}}
+            </span>
+            <span class="sc-login-status"><i></i>{{t "auth.split.status-ok"}}</span>
+        </div>
+    </section>
+    <section class="sc-login-main">
+        <Auth::LocaleSwitch class="sc-login-lang" />
+        <div class="sc-login-card">
+            <div class="sc-login-lockup">
+                <img src="/images/login/shipcode-mark-tms.svg" alt="" width="64" height="64" />
+                <div class="sc-login-lockup-text">
+                    <div class="sc-login-lockup-name">{{t "auth.split.brand"}} <span>{{t "auth.split.product"}}</span></div>
+                    <div class="sc-login-lockup-sub">{{t "auth.split.system-name"}}</div>
+                </div>
+            </div>
+            {{yield}}
+        </div>
+        {{! AGPL notice: keep it. }}
+        <FleetbaseAttribution class="sc-login-attribution" />
+    </section>
+</div>

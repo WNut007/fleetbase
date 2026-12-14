@@ -26,6 +26,7 @@ export default class AuthLoginController extends Controller {
     @service intl;
     @service fetch;
     @service oauth;
+    @service loginFlow;
 
     /**
      * Whether or not to remember the users session
@@ -307,16 +308,15 @@ export default class AuthLoginController extends Controller {
     }
 
     /**
-     * Sets correct route to send user to after login.
+     * Send the sign-in through the "choose organization" step (services/login-flow), then on to the `shift` page
+     * when there is one.
      *
      * @void
      */
     setRedirect() {
         const shift = this.urlSearchParams.get('shift');
 
-        if (shift) {
-            this.session.setRedirect(pathToRoute(shift));
-        }
+        this.loginFlow.begin(shift ? pathToRoute(shift) : null);
     }
 
     /**

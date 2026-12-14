@@ -1,0 +1,19 @@
+{{! One organization on the sign-in "choose organization" step (auth/organization-picker). }}
+<button
+    type="button"
+    class="sc-org-row {{if @current 'is-current'}} {{if @picking 'is-picking'}}"
+    disabled={{@busy}}
+    aria-busy={{if @picking "true"}}
+    data-test-org-row={{@row.uuid}}
+    {{on "click" (fn @onPick @row)}}
+>
+    <span class="sc-org-code">{{@row.code}}</span>
+    <span class="sc-org-row-text">
+        <b>{{@row.name}}</b>
+    </span>
+    {{#if @picking}}
+        <Spinner class="sc-org-spinner" />
+    {{else}}
+        <PhIcon @name="caret-right" class="sc-org-caret" />
+    {{/if}}
+</button>

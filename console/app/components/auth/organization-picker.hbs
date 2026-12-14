@@ -1,0 +1,41 @@
+<div class="sc-org-step" ...attributes>
+    <div class="sc-org-ok">
+        <PhIcon @name="check" />
+        <span>{{t "auth.organization.signed-in"}}</span>
+    </div>
+    <h1 class="sc-login-h sc-org-title">{{t "auth.organization.title"}}</h1>
+
+    <div class="sc-org-user" data-test-org-user>
+        <span class="sc-org-avatar" aria-hidden="true">{{this.initials}}</span>
+        <div class="sc-org-user-text">
+            <b>{{@user.name}}</b>
+            <small>{{@user.email}}</small>
+        </div>
+        <button type="button" class="sc-login-link" disabled={{this.isBusy}} {{on "click" this.notMe}} data-test-not-me>
+            {{t "auth.organization.not-me"}}
+        </button>
+    </div>
+
+    {{#if this.rows.length}}
+        {{#if this.recent.length}}
+            <div class="sc-org-label">{{if this.isSingle (t "auth.organization.yours") (t "auth.organization.recent")}}</div>
+            {{#each this.recent as |row|}}
+                <Auth::OrganizationRow @row={{row}} @current={{true}} @busy={{this.isBusy}} @picking={{eq this.pickingId row.uuid}} @onPick={{this.pick}} />
+            {{/each}}
+        {{/if}}
+        {{#if this.others.length}}
+            <div class="sc-org-label">
+                {{if this.recent.length (t "auth.organization.others" count=this.others.length) (t "auth.organization.all" count=this.others.length)}}
+            </div>
+            {{#each this.others as |row|}}
+                <Auth::OrganizationRow @row={{row}} @busy={{this.isBusy}} @picking={{eq this.pickingId row.uuid}} @onPick={{this.pick}} />
+            {{/each}}
+        {{/if}}
+        {{#if this.isSingle}}
+            <div class="sc-org-auto" role="status" data-test-org-auto>
+                <span>{{t "auth.organization.single-continue"}}</span>
+                <i><b></b></i>
+            </div>
+        {{/if}}
+    {{/if}}
+</div>

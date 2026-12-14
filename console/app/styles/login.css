@@ -1,0 +1,856 @@
+/*
+ * Ship Code TMS sign-in (components/auth/split-layout): step 1 auth/login, step 2 auth/organization.
+ * Approved mockup: docs/login-redesign/mockup-step1-login.html + mockup-step2-org-picker.html (14 Dec 2026); layout
+ * after the QMS "Login (design C)" / "Workspace step" / phone M2 styles. Fixed colours (the design is the same in every
+ * theme). Corners 2px and the round status pill are an owner-approved exception (14 Dec 2026) to the console's 4px
+ * rule, for these two pages only.
+ */
+
+/* Fonts for the lockup and the eyebrows (self-hosted, SIL OFL 1.1, from @fontsource 5.3.1; licences next to them). */
+@font-face {
+    font-family: 'Plus Jakarta Sans';
+    font-style: normal;
+    font-display: swap;
+    font-weight: 700;
+    src: url('/fonts/plus-jakarta-sans/plus-jakarta-sans-latin-700-normal.woff2') format('woff2');
+}
+
+@font-face {
+    font-family: 'Roboto Mono';
+    font-style: normal;
+    font-display: swap;
+    font-weight: 500;
+    src: url('/fonts/roboto-mono/roboto-mono-latin-500-normal.woff2') format('woff2');
+}
+
+@font-face {
+    font-family: 'Roboto Mono';
+    font-style: normal;
+    font-display: swap;
+    font-weight: 600;
+    src: url('/fonts/roboto-mono/roboto-mono-latin-600-normal.woff2') format('woff2');
+}
+
+@font-face {
+    font-family: 'Roboto Mono';
+    font-style: normal;
+    font-display: swap;
+    font-weight: 700;
+    src: url('/fonts/roboto-mono/roboto-mono-latin-700-normal.woff2') format('woff2');
+}
+
+.sc-login {
+    --login-accent: #2563eb;
+    --login-accent-hover: #1d4ed8;
+    --login-ring: rgba(37, 99, 235, 0.15);
+    --login-text: #1a1d20;
+    --login-dim: #5a626c;
+    --login-muted: #8a8f97;
+    --login-border: #d4d0c6;
+    --login-navy: #0b1f3a;
+    --login-radius: 2px;
+    --login-font: 'Anuphan', var(--sc-font-sans, system-ui), sans-serif;
+    --login-mono: 'Roboto Mono', 'Anuphan', ui-monospace, monospace;
+
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    background: #fff;
+    color: var(--login-text);
+    font: 15px/1.5 var(--login-font);
+    -webkit-font-smoothing: antialiased;
+}
+
+/* ---------- Brand panel ---------- */
+.sc-login-hero {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    overflow: hidden;
+    padding: 44px 52px 34px;
+    color: #fff;
+    background:
+        radial-gradient(55% 40% at 55% 55%, rgba(37, 99, 235, 0.28), transparent 70%),
+        radial-gradient(50% 35% at 0% 100%, rgba(59, 130, 246, 0.16), transparent 70%),
+        linear-gradient(165deg, #0d1a33 0%, #0a1428 100%);
+}
+
+/* Street-map watermark: tilted plane at the bottom, fading out upwards. */
+.sc-login-map {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 78%;
+    overflow: hidden;
+    pointer-events: none;
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 40%);
+    mask-image: linear-gradient(to bottom, transparent 0%, #000 40%);
+}
+
+.sc-login-map-plane {
+    position: absolute;
+    left: 50%;
+    bottom: -60px;
+    width: 1600px;
+    height: 1000px;
+    margin-left: -800px;
+    transform: perspective(900px) rotateX(50deg);
+    transform-origin: 50% 100%;
+    opacity: 0.75;
+}
+
+.sc-login-map-plane img {
+    display: block;
+    width: 1600px;
+    height: 1000px;
+    max-width: none;
+    transform: rotate(-14deg);
+}
+
+.sc-login-hero-top,
+.sc-login-ill,
+.sc-login-hero-foot {
+    position: relative;
+}
+
+.sc-login-logotype {
+    display: block;
+    width: auto;
+    height: 52px;
+}
+
+.sc-login-hero-name {
+    margin-top: 18px;
+    font: 600 22px/1.3 var(--login-font);
+    color: #fff;
+}
+
+.sc-login-hero-sub {
+    margin-top: 8px;
+    font: 500 11.5px/1 var(--login-mono);
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: #8ea3c7;
+}
+
+/* In English the name already is the English line. */
+.sc-login[data-locale='en-us'] .sc-login-hero-sub {
+    display: none;
+}
+
+.sc-login-ill {
+    flex: 1;
+    display: grid;
+    place-items: center;
+    min-height: 0;
+    margin: 8px 0;
+}
+
+.sc-login-ill img {
+    display: block;
+    width: min(100%, 660px);
+    height: auto;
+    max-height: 100%;
+}
+
+.sc-login-hero-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.sc-login-modules {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font: 600 12px/1 var(--login-mono);
+    letter-spacing: 0.1em;
+    white-space: nowrap;
+    color: #c7d4ea;
+}
+
+.sc-login-modules i {
+    display: block;
+    width: 4px;
+    height: 4px;
+    background: #3b82f6;
+}
+
+.sc-login-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px;
+    border: 1px solid rgba(147, 197, 253, 0.28);
+    border-radius: 999px;
+    background: rgba(15, 31, 61, 0.7);
+    font-size: 13px;
+    line-height: 1.2;
+    color: #dbe4f3;
+    white-space: nowrap;
+}
+
+.sc-login-status i {
+    display: block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #22c55e;
+    box-shadow: 0 0 8px #22c55e;
+    animation: sc-login-blink 2s ease-in-out infinite;
+}
+
+@keyframes sc-login-blink {
+    50% {
+        opacity: 0.4;
+    }
+}
+
+/* ---------- Form panel ---------- */
+.sc-login-main {
+    position: relative;
+    display: grid;
+    place-items: center;
+    align-content: center;
+    min-width: 0;
+    padding: 40px 40px 56px;
+    background: #fff;
+}
+
+.sc-login-lang {
+    position: absolute;
+    top: 24px;
+    right: 28px;
+}
+
+.sc-login-locale {
+    display: flex;
+    align-items: center;
+    height: 34px;
+    border: 1px solid var(--login-border);
+    background: #fff;
+    font: 700 12px/1 var(--login-mono);
+    letter-spacing: 0.08em;
+}
+
+.sc-login-locale-globe {
+    width: 15px;
+    height: 15px;
+    margin: 0 8px 0 10px;
+    color: var(--login-muted);
+}
+
+.sc-login .sc-login-locale-btn {
+    display: grid;
+    place-items: center;
+    height: 100%;
+    padding: 0 11px;
+    border: 0;
+    border-left: 1px solid var(--login-border);
+    border-radius: 0;
+    background: transparent;
+    color: var(--login-muted);
+    font: inherit;
+    letter-spacing: inherit;
+    cursor: pointer;
+}
+
+.sc-login .sc-login-locale-btn:hover {
+    color: var(--login-accent);
+}
+
+.sc-login .sc-login-locale-btn.is-active {
+    background: var(--login-accent);
+    border-left-color: var(--login-accent);
+    color: #fff;
+    cursor: default;
+}
+
+.sc-login .sc-login-locale-btn:focus-visible {
+    outline: 2px solid var(--login-accent);
+    outline-offset: 2px;
+}
+
+.sc-login-card {
+    width: 100%;
+    max-width: 400px;
+    min-width: 0;
+}
+
+.sc-login-lockup {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.sc-login-lockup img {
+    display: block;
+    flex: none;
+    width: 64px;
+    height: 64px;
+}
+
+.sc-login-lockup-text {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+}
+
+.sc-login-lockup-name {
+    font: 700 32px/1 'Plus Jakarta Sans', var(--login-font);
+    letter-spacing: -0.01em;
+    color: var(--login-navy);
+    white-space: nowrap;
+}
+
+.sc-login-lockup-name span {
+    color: var(--login-accent);
+}
+
+.sc-login-lockup-sub {
+    font-size: 16px;
+    line-height: 1.3;
+    color: var(--login-dim);
+}
+
+.sc-login .sc-login-h {
+    margin: 28px 0 6px;
+    font: 600 28px/1.25 var(--login-font);
+    color: var(--login-text);
+}
+
+.sc-login .sc-login-p {
+    margin: 0 0 22px;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--login-muted);
+}
+
+.sc-login-form {
+    display: flex;
+    flex-direction: column;
+}
+
+.sc-login-field {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    margin-bottom: 14px;
+}
+
+.sc-login-field--password {
+    margin-bottom: 6px;
+}
+
+.sc-login-field-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.sc-login .sc-login-field label {
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.5;
+    color: var(--login-dim);
+}
+
+.sc-login .sc-login-input {
+    box-sizing: border-box;
+    width: 100%;
+    height: 42px;
+    padding: 0 12px;
+    border: 1px solid var(--login-border);
+    border-radius: var(--login-radius);
+    background: #fff;
+    box-shadow: none;
+    color: var(--login-text);
+    font: 15px var(--login-font);
+    outline: none;
+}
+
+.sc-login .sc-login-input::placeholder {
+    color: var(--login-muted);
+    opacity: 1;
+}
+
+.sc-login .sc-login-input:focus {
+    border-color: var(--login-accent);
+    box-shadow: 0 0 0 3px var(--login-ring);
+}
+
+.sc-login .sc-login-input:disabled {
+    background: #f6f5f2;
+    color: var(--login-dim);
+}
+
+.sc-login .sc-login-input:-webkit-autofill,
+.sc-login .sc-login-input:-webkit-autofill:focus {
+    -webkit-text-fill-color: var(--login-text);
+    -webkit-box-shadow: 0 0 0 1000px #fff inset;
+    caret-color: var(--login-text);
+}
+
+.sc-login .sc-login-link {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--login-accent);
+    font: 500 13px/1.5 var(--login-font);
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.sc-login .sc-login-link:hover:not(:disabled) {
+    color: var(--login-accent-hover);
+    text-decoration: underline;
+}
+
+.sc-login .sc-login-link:focus-visible {
+    outline: 2px solid var(--login-accent);
+    outline-offset: 2px;
+}
+
+.sc-login .sc-login-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 40px;
+    width: max-content;
+    font-size: 13.5px;
+    color: var(--login-text);
+    cursor: pointer;
+}
+
+.sc-login .sc-login-check input[type='checkbox'] {
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    border: 1px solid var(--login-border);
+    border-radius: var(--login-radius);
+    color: var(--login-accent);
+    accent-color: var(--login-accent);
+    cursor: pointer;
+}
+
+.sc-login .sc-login-check input[type='checkbox']:focus {
+    box-shadow: 0 0 0 3px var(--login-ring);
+    outline: none;
+}
+
+.sc-login .sc-login-cta {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    height: 44px;
+    margin-top: 8px;
+    border: 0;
+    border-radius: var(--login-radius);
+    background: var(--login-accent);
+    color: #fff;
+    font: 500 15px/1 var(--login-font);
+    cursor: pointer;
+}
+
+.sc-login .sc-login-cta:hover:not(:disabled) {
+    background: var(--login-accent-hover);
+}
+
+.sc-login .sc-login-cta:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px var(--login-ring), 0 0 0 1px var(--login-accent-hover);
+}
+
+.sc-login .sc-login-cta:disabled {
+    opacity: 0.75;
+    cursor: progress;
+}
+
+.sc-login-cta svg {
+    width: 16px;
+    height: 16px;
+}
+
+.sc-login-spinner {
+    width: 16px;
+    height: 16px;
+}
+
+.sc-login .sc-login-help {
+    margin: 18px 0 0;
+    font-size: 12.5px;
+    color: var(--login-muted);
+}
+
+.sc-login .sc-login-notice {
+    margin: 0 0 18px;
+    padding: 10px 12px;
+    border: 1px solid #f5d48a;
+    border-radius: var(--login-radius);
+    background: #fff8e6;
+    font-size: 13.5px;
+    color: #6b4e0a;
+}
+
+.sc-login .sc-login-notice p {
+    margin: 0 0 4px;
+}
+
+.sc-login-divider {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 22px 0 12px;
+    font: 600 11px/1 var(--login-mono);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--login-muted);
+}
+
+.sc-login-divider::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: #e8e5de;
+}
+
+.sc-login-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.sc-login-secondary-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 8px;
+}
+
+.sc-login .sc-login-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-width: 0;
+    height: 40px;
+    padding: 0 12px;
+    border: 1px solid var(--login-border);
+    border-radius: var(--login-radius);
+    background: #fff;
+    color: var(--login-text);
+    font: 500 13.5px/1.2 var(--login-font);
+    cursor: pointer;
+}
+
+.sc-login-form .sc-login-secondary {
+    width: 100%;
+    margin-top: 10px;
+}
+
+.sc-login .sc-login-secondary:hover:not(:disabled) {
+    border-color: var(--login-accent);
+    color: var(--login-accent);
+}
+
+.sc-login .sc-login-secondary:focus-visible {
+    outline: none;
+    border-color: var(--login-accent);
+    box-shadow: 0 0 0 3px var(--login-ring);
+}
+
+.sc-login-secondary span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.sc-login-stack .btn,
+.sc-login-stack button {
+    border-radius: var(--login-radius);
+}
+
+.sc-login-attribution.fleetbase-attribution-notice,
+.sc-login .sc-login-attribution {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 16px;
+    justify-content: center;
+    font-size: 11px;
+    color: var(--login-muted);
+}
+
+/* ---------- Step 2: choose organization ---------- */
+.sc-org-ok {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 24px;
+    padding: 5px 10px;
+    border-radius: var(--login-radius);
+    background: #dbeafe;
+    color: var(--login-accent-hover);
+    font-size: 12.5px;
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+.sc-org-ok svg {
+    width: 14px;
+    height: 14px;
+}
+
+.sc-login .sc-org-title {
+    margin: 14px 0 0;
+}
+
+.sc-org-user {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 14px 0 4px;
+    padding: 10px 12px;
+    border: 1px solid var(--login-border);
+    border-radius: var(--login-radius);
+}
+
+.sc-org-avatar {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 34px;
+    height: 34px;
+    background: var(--login-navy);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.sc-org-user-text,
+.sc-org-row-text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.sc-org-user-text b {
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.sc-org-user-text small {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: 12px;
+    color: var(--login-muted);
+}
+
+.sc-org-label {
+    margin: 18px 0 8px;
+    font: 600 11px/1.3 var(--login-mono);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--login-muted);
+}
+
+.sc-login .sc-org-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 60px;
+    margin-bottom: 8px;
+    padding: 12px;
+    border: 1px solid var(--login-border);
+    border-radius: var(--login-radius);
+    background: #fff;
+    color: var(--login-text);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.sc-login .sc-org-row:hover:not(:disabled),
+.sc-login .sc-org-row.is-current,
+.sc-login .sc-org-row.is-picking {
+    border-color: var(--login-accent);
+    background: #eff6ff;
+}
+
+.sc-login .sc-org-row.is-current {
+    box-shadow: inset 3px 0 0 var(--login-accent);
+}
+
+.sc-login .sc-org-row:focus-visible {
+    outline: none;
+    border-color: var(--login-accent);
+    box-shadow: 0 0 0 3px var(--login-ring);
+}
+
+.sc-login .sc-org-row:disabled {
+    cursor: progress;
+}
+
+.sc-login .sc-org-row:disabled:not(.is-picking) {
+    opacity: 0.6;
+}
+
+.sc-org-code {
+    flex: none;
+    min-width: 52px;
+    padding: 9px 8px;
+    background: var(--login-navy);
+    color: #fff;
+    font: 700 12px/1 var(--login-mono);
+    text-align: center;
+}
+
+.sc-org-row-text b {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 14.5px;
+    font-weight: 600;
+}
+
+.sc-org-caret {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    color: var(--login-muted);
+}
+
+.sc-org-spinner {
+    flex: none;
+    width: 16px;
+    height: 16px;
+}
+
+.sc-org-auto {
+    margin-top: 14px;
+    font-size: 13px;
+    color: var(--login-muted);
+}
+
+.sc-org-auto i {
+    display: block;
+    height: 3px;
+    margin-top: 8px;
+    overflow: hidden;
+    background: #e6ecf2;
+}
+
+.sc-org-auto b {
+    display: block;
+    width: 0;
+    height: 100%;
+    background: var(--login-accent);
+    animation: sc-org-fill 1.1s linear forwards;
+}
+
+@keyframes sc-org-fill {
+    to {
+        width: 100%;
+    }
+}
+
+/* Big screens: the content grows with the viewport, the panels don't (as QMS). */
+@media (min-width: 1700px) and (min-height: 860px) {
+    .sc-login-card,
+    .sc-login-hero-top,
+    .sc-login-hero-foot,
+    .sc-login-lang {
+        zoom: 1.2;
+    }
+}
+
+/* ---------- Phones: slim brand bar on top, form below (QMS M2) ---------- */
+@media (max-width: 800px) {
+    .sc-login {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: auto 1fr;
+    }
+
+    .sc-login-hero {
+        flex-direction: row;
+        align-items: center;
+        padding: 12px 20px;
+    }
+
+    .sc-login-map,
+    .sc-login-ill,
+    .sc-login-hero-foot,
+    .sc-login-hero-sub,
+    .sc-login-lockup {
+        display: none;
+    }
+
+    .sc-login-hero-top {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-width: 0;
+    }
+
+    .sc-login-logotype {
+        height: 26px;
+    }
+
+    .sc-login-hero-text {
+        min-width: 0;
+        padding-left: 12px;
+        border-left: 1px solid rgba(199, 212, 234, 0.35);
+    }
+
+    .sc-login-hero-name {
+        margin: 0;
+        font-size: 15px;
+        line-height: 1.25;
+    }
+
+    .sc-login-main {
+        place-items: start center;
+        align-content: start;
+        padding: 16px 20px 64px;
+    }
+
+    .sc-login-lang {
+        position: static;
+        justify-self: end;
+        margin-bottom: 14px;
+    }
+
+    .sc-login .sc-login-h {
+        margin-top: 4px;
+        font-size: 24px;
+    }
+
+    .sc-org-ok {
+        margin-top: 0;
+    }
+
+    .sc-login-modules {
+        white-space: normal;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .sc-login-status i,
+    .sc-org-auto b {
+        animation: none;
+    }
+
+    .sc-org-auto b {
+        width: 100%;
+    }
+}

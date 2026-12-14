@@ -1,8 +1,12 @@
-<div class="sc-auth-page">
-    <div class="sc-auth-shell {{if this.usesCard 'sc-auth-shell--card'}}">
-        {{outlet}}
-        {{#unless this.usesCard}}
-            <FleetbaseAttribution />
-        {{/unless}}
+{{#if this.usesSplit}}
+    {{outlet}}
+{{else}}
+    <div class="sc-auth-page">
+        <div class="sc-auth-shell {{if this.usesCard 'sc-auth-shell--card'}}">
+            {{outlet}}
+            {{#unless this.usesCard}}
+                <FleetbaseAttribution />
+            {{/unless}}
+        </div>
     </div>
-</div>
+{{/if}}

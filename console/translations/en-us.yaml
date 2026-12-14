@@ -634,7 +634,34 @@ auth:
     show-password: Show password
     hide-password: Hide password
 
+  split:
+    brand: Ship Code
+    product: TMS
+    system-name: Transportation Management System
+    system-name-en: Transportation Management System
+    status-ok: All systems normal
+    modules:
+      fleet: FLEET
+      dispatch: DISPATCH
+      routing: ROUTING
+      pod: POD
+    locale:
+      label: Language
+      th: ภาษาไทย
+      en: English
+  organization:
+    title: Choose organization
+    signed-in: Signed in · last step
+    not-me: Not you?
+    recent: Last used
+    yours: Your organization
+    others: Other organizations · {count}
+    all: Organizations · {count}
+    single-continue: You have one organization. Taking you in…
   login:
+    welcome: Welcome back
+    lead: Sign in to manage shipments, your fleet and drivers
+    no-account: No account yet? Ask your organization's administrator.
     title: Sign in
     subtitle: Transport Management System
     customers:

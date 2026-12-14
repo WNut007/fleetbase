@@ -1,0 +1,4 @@
+{{page-title (t "auth.organization.title")}}
+<Auth::SplitLayout class="sc-login--org">
+    <Auth::OrganizationPicker @user={{@model.user}} @organizations={{@model.organizations}} @currentOrganizationId={{@model.currentOrganizationId}} />
+</Auth::SplitLayout>

@@ -2,6 +2,7 @@ import Controller from '@ember/controller';
 import { tracked } from '@glimmer/tracking';
 import { action } from '@ember/object';
 import { inject as service } from '@ember/service';
+import { ORGANIZATION_STEP } from '../../services/login-flow';
 
 /**
  * Controller responsible for handling two-factor authentication.
@@ -186,9 +187,11 @@ export default class AuthTwoFaController extends Controller {
             // If verification is successful, transition to the desired route
             this.notifications.success(this.intl.t('auth.two-fa.verify-code.verification-successful-notification'));
 
-            // authenticate user
+            // authenticate user, then on to the "choose organization" step (services/login-flow), which goes on to
+            // where the user was heading
+            this.session.setRedirect?.(ORGANIZATION_STEP);
             return this.session.authenticate('authenticator:fleetbase', { authToken, identity }).then(() => {
-                return this.router.transitionTo('console');
+                return this.router.transitionTo(ORGANIZATION_STEP);
             });
         } catch (error) {
             if (error?.message?.includes('Verification code has expired')) {

@@ -227,13 +227,17 @@ module('Unit | Controller | auth/login', function (hooks) {
         assert.strictEqual(this.controller.password, null);
     });
 
-    test('setRedirect stores a redirect only when a shift param is present', async function (assert) {
+    test('setRedirect sends the sign-in through the organization step, then on to the shift page if any', async function (assert) {
+        const flow = this.owner.lookup('service:login-flow');
         this.controller.setRedirect();
-        assert.deepEqual(this.redirects, [], 'no shift means no redirect');
+        assert.deepEqual(this.redirects, ['auth.organization'], 'always the organization step first');
+        assert.strictEqual(flow.next, null, 'no shift means the console home afterwards');
 
         this.urlParams.params = { shift: '/console/orders' };
         this.controller.setRedirect();
-        assert.strictEqual(this.redirects.length, 1, 'the shift path is converted to a route');
+        assert.deepEqual(this.redirects, ['auth.organization', 'auth.organization']);
+        assert.strictEqual(typeof flow.next, 'string', 'the shift path is converted to a route for afterwards');
+        assert.notStrictEqual(flow.next, 'auth.organization');
     });
 
     test('transitionToOnboard and forgotPassword route away', async function (assert) {

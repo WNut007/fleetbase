@@ -611,7 +611,34 @@ auth:
   form:
     show-password: แสดงรหัสผ่าน
     hide-password: ซ่อนรหัสผ่าน
+  split:
+    brand: Ship Code
+    product: TMS
+    system-name: ระบบบริหารการขนส่ง
+    system-name-en: Transportation Management System
+    status-ok: ระบบทำงานปกติ
+    modules:
+      fleet: FLEET
+      dispatch: DISPATCH
+      routing: ROUTING
+      pod: POD
+    locale:
+      label: ภาษา
+      th: ภาษาไทย
+      en: English
+  organization:
+    title: เลือกองค์กร
+    signed-in: เข้าสู่ระบบแล้ว · ขั้นสุดท้าย
+    not-me: ไม่ใช่คุณ?
+    recent: ใช้ล่าสุด
+    yours: องค์กรของคุณ
+    others: องค์กรอื่น · {count}
+    all: องค์กร · {count}
+    single-continue: มีองค์กรเดียว กำลังพาเข้าใช้งาน…
   login:
+    welcome: ยินดีต้อนรับกลับ
+    lead: เข้าสู่ระบบเพื่อจัดการงานขนส่ง กองรถ และคนขับ
+    no-account: ยังไม่มีบัญชี? ติดต่อผู้ดูแลระบบขององค์กร
     title: เข้าสู่ระบบ
     subtitle: ระบบบริหารการขนส่ง
     customers:

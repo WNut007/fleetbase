@@ -34,6 +34,7 @@ export default class AuthOauthCallbackController extends Controller {
     @service intl;
     @service notifications;
     @service oauth;
+    @service loginFlow;
 
     /**
      * Shown in place of the spinner when the handshake could not be completed.
@@ -169,12 +170,11 @@ export default class AuthOauthCallbackController extends Controller {
      * @return {void}
      */
     setRedirect(returnTo) {
-        if (!returnTo || typeof returnTo !== 'string' || !returnTo.startsWith('/')) {
-            return;
-        }
+        const valid = returnTo && typeof returnTo === 'string' && returnTo.startsWith('/');
 
-        // pathToRoute always yields a route (it prefixes `console.`), so no further check.
-        this.session.setRedirect(pathToRoute(returnTo));
+        // Through the "choose organization" step first (services/login-flow). pathToRoute always yields a route (it
+        // prefixes `console.`), so no further check.
+        this.loginFlow.begin(valid ? pathToRoute(returnTo) : null);
     }
 
     /**

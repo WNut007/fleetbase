@@ -1,17 +1,20 @@
-<Auth::Card @brand={{@brand}} @subtitle={{t "auth.login.subtitle"}} class="sc-auth-card--compact">
+{{! Sign-in step 1 (docs/login-redesign/mockup-step1-login). Step 2 is auth/organization. }}
+<Auth::SplitLayout>
+    <h1 class="sc-login-h">{{t "auth.login.welcome"}}</h1>
+    <p class="sc-login-p">{{t "auth.login.lead"}}</p>
+
     {{#if (gte this.failedAttempts 3)}}
-        <div class="sc-auth-notice sc-auth-notice--warning mt-5" role="alert">
+        <div class="sc-login-notice" role="alert">
             <p>{{t "auth.login.failed-attempt.message" htmlSafe=true}}</p>
-            <button type="button" class="sc-auth-link mt-2" {{on "click" this.forgotPassword}}>
+            <button type="button" class="sc-login-link" {{on "click" this.forgotPassword}}>
                 {{t "auth.login.failed-attempt.button-text"}}
             </button>
         </div>
     {{/if}}
 
-    <form class="sc-auth-form" {{on "submit" this.login}}>
-        <input type="hidden" name="remember" value="true" />
-
-        <Auth::Field @label={{t "auth.login.form.email-label"}} @icon="envelope-simple" @inputId="sc-login-email" as |field|>
+    <form class="sc-login-form" {{on "submit" this.login}}>
+        <div class="sc-login-field">
+            <label for="sc-login-email">{{t "auth.login.form.email-label"}}</label>
             <Input
                 id="sc-login-email"
                 @value={{this.identity}}
@@ -22,55 +25,61 @@
                 autocapitalize="none"
                 spellcheck="false"
                 required
-                class={{field.inputClass}}
+                class="sc-login-input"
                 placeholder={{t "auth.login.form.email-placeholder"}}
                 disabled={{this.isLoading}}
             />
-        </Auth::Field>
+        </div>
 
-        <Auth::Field @label={{t "auth.login.form.password-label"}} @icon="lock-simple" @inputId="sc-login-password" @reveal={{true}} as |field|>
+        <div class="sc-login-field sc-login-field--password">
+            <div class="sc-login-field-head">
+                <label for="sc-login-password">{{t "auth.login.form.password-label"}}</label>
+                <button type="button" class="sc-login-link" disabled={{this.isLoading}} {{on "click" this.forgotPassword}} data-test-forgot-password>
+                    {{t "auth.login.form.forgot-password-label"}}
+                </button>
+            </div>
             <Input
                 id="sc-login-password"
                 @value={{this.password}}
-                @type={{field.type}}
+                @type="password"
                 name="password"
                 autocomplete="current-password"
                 required
-                class={{field.inputClass}}
+                class="sc-login-input"
                 disabled={{this.isLoading}}
             />
-        </Auth::Field>
-
-        <div class="sc-auth-row">
-            <label class="sc-auth-check" for="rememberMe">
-                <Input id="rememberMe" @type="checkbox" @checked={{this.rememberMe}} disabled={{this.isLoading}} />
-                <span>{{t "auth.login.form.remember-me-label"}}</span>
-            </label>
-            <button type="button" class="sc-auth-link" disabled={{this.isLoading}} {{on "click" this.forgotPassword}}>
-                {{t "auth.login.form.forgot-password-label"}}
-            </button>
         </div>
 
-        <button type="submit" class="sc-auth-primary" disabled={{this.isLoading}} data-test-sign-in>
+        <label class="sc-login-check" for="rememberMe">
+            <Input id="rememberMe" @type="checkbox" @checked={{this.rememberMe}} disabled={{this.isLoading}} />
+            <span>{{t "auth.login.form.remember-me-label"}}</span>
+        </label>
+
+        <button type="submit" class="sc-login-cta" disabled={{this.isLoading}} data-test-sign-in>
             {{#if this.isLoading}}
-                <Spinner class="sc-auth-spinner" />
+                <Spinner class="sc-login-spinner" />
             {{/if}}
             <span>{{t "auth.login.form.sign-in-button"}}</span>
+            {{#unless this.isLoading}}
+                <PhIcon @name="arrow-right" />
+            {{/unless}}
         </button>
 
         {{#if this.showCreateAccount}}
             {{! Upstream "Create a new Account", off by default (SHOW_CREATE_ACCOUNT, config/environment.js). }}
-            <button type="button" class="sc-auth-secondary w-full" disabled={{this.isLoading}} {{on "click" this.transitionToOnboard}} data-test-create-account>
+            <button type="button" class="sc-login-secondary" disabled={{this.isLoading}} {{on "click" this.transitionToOnboard}} data-test-create-account>
                 <span>{{t "auth.login.form.create-account-button"}}</span>
             </button>
+        {{else}}
+            <p class="sc-login-help">{{t "auth.login.no-account"}}</p>
         {{/if}}
     </form>
 
     {{!-- Provider buttons. Rendered only for providers the API reports as enabled,
           so an install with no OAuth configured sees the form exactly as before. --}}
     {{#if this.oauth.isEnabled}}
-        <div class="sc-auth-divider"><span>{{t "auth.login.oauth.divider"}}</span></div>
-        <div class="space-y-2">
+        <div class="sc-login-divider"><span>{{t "auth.login.oauth.divider"}}</span></div>
+        <div class="sc-login-stack">
             {{#each this.oauth.providers as |provider|}}
                 <Auth::OauthProviderButton
                     @provider={{provider}}
@@ -83,10 +92,10 @@
     {{/if}}
 
     {{#if this.customerLinks.length}}
-        <div class="sc-auth-divider"><span>{{t "auth.login.customers.divider"}}</span></div>
-        <div class="sc-auth-secondary-grid">
+        <div class="sc-login-divider"><span>{{t "auth.login.customers.divider"}}</span></div>
+        <div class="sc-login-secondary-grid">
             {{#each this.customerLinks as |link|}}
-                <button type="button" class="sc-auth-secondary" disabled={{this.isLoading}} {{on "click" (fn this.openCustomerLink link.item)}} data-test-customer-link={{or link.item.slug link.item.route}}>
+                <button type="button" class="sc-login-secondary" disabled={{this.isLoading}} {{on "click" (fn this.openCustomerLink link.item)}} data-test-customer-link={{or link.item.slug link.item.route}}>
                     {{#if link.phIcon}}
                         <PhIcon @name={{link.phIcon}} />
                     {{else if link.faIcon}}
@@ -97,4 +106,4 @@
             {{/each}}
         </div>
     {{/if}}
-</Auth::Card>
+</Auth::SplitLayout>

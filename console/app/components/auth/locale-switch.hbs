@@ -1,0 +1,14 @@
+<div class="sc-login-locale" role="group" aria-label={{t "auth.split.locale.label"}} ...attributes>
+    <PhIcon @name="globe" class="sc-login-locale-globe" aria-hidden="true" />
+    {{#each this.locales as |locale|}}
+        <button
+            type="button"
+            class="sc-login-locale-btn {{if locale.active 'is-active'}}"
+            lang={{locale.code}}
+            aria-pressed={{if locale.active "true" "false"}}
+            aria-label={{t locale.name}}
+            data-test-locale={{locale.code}}
+            {{on "click" (fn this.choose locale.code)}}
+        >{{locale.label}}</button>
+    {{/each}}
+</div>

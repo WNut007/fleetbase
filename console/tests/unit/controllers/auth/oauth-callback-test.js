@@ -86,7 +86,8 @@ module('Unit | Controller | auth/oauth-callback', function (hooks) {
 
         await controller.start({ handoff: 'handoff-code', returnTo: '/console/orders' });
 
-        assert.strictEqual(this.redirects.length, 1, 'a redirect target was set');
+        assert.deepEqual(this.redirects, ['auth.organization'], 'through the choose-organization step');
+        assert.strictEqual(typeof this.owner.lookup('service:login-flow').next, 'string', 'then on to the requested page');
         assert.deepEqual(this.manualTokens, ['sanctum-token']);
     });
 
@@ -97,7 +98,8 @@ module('Unit | Controller | auth/oauth-callback', function (hooks) {
         // wrong; the console refuses to act on it rather than trusting the echo.
         await controller.start({ handoff: 'handoff-code', returnTo: 'https://evil.tld/x' });
 
-        assert.deepEqual(this.redirects, []);
+        assert.deepEqual(this.redirects, ['auth.organization'], 'still through the choose-organization step');
+        assert.strictEqual(this.owner.lookup('service:login-flow').next, null, 'but not on to that path');
         assert.deepEqual(this.manualTokens, ['sanctum-token']);
     });
 

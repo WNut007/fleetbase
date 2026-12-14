@@ -4,6 +4,7 @@
 @import 'anuphan.css';
 @import 'console.css';
 @import 'auth.css';
+@import 'login.css';
 
 :root {
     /* The console font, used by Tailwind's font-sans and every base style (ember-ui). Switching to the licensed

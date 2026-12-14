@@ -108,7 +108,7 @@ module('Unit | Controller | auth/two-fa | verification flow', function (hooks) {
         this.notifications = () => this.owner.lookup('service:notifications');
     });
 
-    test('verifyCode posts the code, authenticates and lands in the console', async function (assert) {
+    test('verifyCode posts the code, authenticates and goes on to choose the organization', async function (assert) {
         const controller = this.build();
         controller.token = 'tok';
         controller.clientToken = 'client-tok';
@@ -121,7 +121,7 @@ module('Unit | Controller | auth/two-fa | verification flow', function (hooks) {
         assert.deepEqual(this.owner.lookup('service:session').authenticated, [
             { authenticator: 'authenticator:fleetbase', credentials: { authToken: 'auth-token', identity: 'ron@fleetbase.io' } },
         ]);
-        assert.deepEqual(this.transitions, ['console']);
+        assert.deepEqual(this.transitions, ['auth.organization'], 'on to the choose-organization step');
         assert.strictEqual(this.notifications().successes.length, 1, 'success is reported');
     });
 
@@ -250,7 +250,7 @@ module('Unit | Controller | auth/two-fa | verification flow', function (hooks) {
         await controller.verifyCode();
 
         assert.deepEqual(this.posted, [{ path: 'two-fa/verify', payload: { token: 'tok', code: 'k7d2m-9xq4p', clientToken: 'client', identity: 'ron@fleetbase.io' } }]);
-        assert.deepEqual(this.transitions, ['console']);
+        assert.deepEqual(this.transitions, ['auth.organization'], 'on to the choose-organization step');
     });
 
     test('a resend that returns no client token is reported as a failure', async function (assert) {
