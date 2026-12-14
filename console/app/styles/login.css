@@ -858,3 +858,10 @@
         width: 100%;
     }
 }
+
+/* The session service shows a "Starting session..." overlay for ~1.8 s after sign-in (ember-core session
+   handleAuthentication). Step 2 is the page it was waiting for, and the one-organization step continues after 1.1 s:
+   hide the overlay while step 2 is on screen (the service still removes the node itself). */
+body:has(.sc-login--org) > .overloader {
+    display: none;
+}
