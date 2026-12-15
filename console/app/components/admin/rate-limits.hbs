@@ -76,9 +76,9 @@
             </InputGroup>
         </div>
 
-        {{#if this.overrides.length}}
+        {{#if (or this.overrides.length this.load.isRunning)}}
             <div class="border-t border-gray-200 dark:border-gray-700" data-test-overrides-table>
-                <Table @rows={{this.overrides}} @columns={{this.overrideColumns}} />
+                <Table @rows={{this.overrides}} @columns={{this.overrideColumns}} @isLoading={{this.load.isRunning}} />
             </div>
         {{/if}}
     </ContentPanel>

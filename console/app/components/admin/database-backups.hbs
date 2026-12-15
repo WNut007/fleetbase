@@ -206,9 +206,9 @@
             </div>
         </div>
 
-        {{#if this.runRows.length}}
+        {{#if (or this.runRows.length this.loadRuns.isRunning)}}
             <div class="border-t border-gray-200 dark:border-gray-700" data-test-runs-table>
-                <Table @rows={{this.runRows}} @columns={{this.runColumns}} />
+                <Table @rows={{this.runRows}} @columns={{this.runColumns}} @isLoading={{this.loadRuns.isRunning}} />
             </div>
         {{else}}
             <p class="border-t border-gray-200 px-4 py-4 text-sm text-gray-500 dark:border-gray-700 dark:text-gray-400" data-test-no-runs>No backups have run yet.</p>

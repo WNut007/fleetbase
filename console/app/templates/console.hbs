@@ -16,6 +16,7 @@
                 <MainNav::HeaderControls />
             </Layout::Header>
             <Layout::Main class={{this.currentRouteClass}}>
+                <PageLoading />
                 <Layout::Sidebar />
                 <Layout::Section>
                     {{outlet}}

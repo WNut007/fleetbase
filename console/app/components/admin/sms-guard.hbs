@@ -144,9 +144,9 @@
                 </ModelSelect>
             </InputGroup>
         </div>
-        {{#if this.overrides.length}}
+        {{#if (or this.overrides.length this.load.isRunning)}}
             <div class="border-t border-gray-200 dark:border-gray-700" data-test-overrides-table>
-                <Table @rows={{this.overrides}} @columns={{this.overrideColumns}} />
+                <Table @rows={{this.overrides}} @columns={{this.overrideColumns}} @isLoading={{this.load.isRunning}} />
             </div>
         {{/if}}
     </ContentPanel>
@@ -194,9 +194,9 @@
                 />
             </div>
         </div>
-        {{#if this.pauses.length}}
+        {{#if (or this.pauses.length this.load.isRunning)}}
             <div class="border-t border-gray-200 dark:border-gray-700" data-test-pauses-table>
-                <Table @rows={{this.pauses}} @columns={{this.pauseColumns}} />
+                <Table @rows={{this.pauses}} @columns={{this.pauseColumns}} @isLoading={{this.load.isRunning}} />
             </div>
         {{else}}
             <p class="px-4 pb-4 text-xs text-gray-500 dark:text-gray-400" data-test-no-pauses>Nothing is paused.</p>
@@ -205,9 +205,9 @@
 
     <ContentPanel @title={{concat "Usage, last " this.usageHours " hours"}} @open={{true}} @wrapperClass="bordered-classic" @panelBodyClass="p-0i" @panelBodyWrapperClass="p-0i">
         {{#if this.ledgerAvailable}}
-            {{#if this.usage.length}}
+            {{#if (or this.usage.length this.loadUsage.isRunning)}}
                 <div data-test-usage-table>
-                    <Table @rows={{this.usage}} @columns={{this.usageColumns}} />
+                    <Table @rows={{this.usage}} @columns={{this.usageColumns}} @isLoading={{this.loadUsage.isRunning}} />
                 </div>
             {{else}}
                 <p class="px-4 py-4 text-xs text-gray-500 dark:text-gray-400" data-test-no-usage>No text messages were sent in this window.</p>

@@ -1,0 +1,9 @@
+{{#if this.flag.visible}}
+    <div class="sc-loading-bar sc-page-loading-bar is-visible" role="progressbar" aria-busy="true" aria-label={{t "ember-ui.components.loading-indicator.loading"}} data-test-page-loading-bar></div>
+    {{#if this.isPageChange}}
+        <div class="sc-page-loading-card" role="status" data-test-page-loading-card>
+            <span class="sc-page-loading-spinner" aria-hidden="true"></span>
+            <span>{{t "ember-ui.components.loading-indicator.loading"}}</span>
+        </div>
+    {{/if}}
+{{/if}}
