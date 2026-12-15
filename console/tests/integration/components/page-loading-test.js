@@ -2,37 +2,25 @@ import { module, test } from 'qunit';
 import { setupRenderingTest } from '@fleetbase/console/tests/helpers';
 import { render, waitFor, settled } from '@ember/test-helpers';
 import { hbs } from 'ember-cli-htmlbars';
-import Service from '@ember/service';
 
 module('Integration | Component | page-loading', function (hooks) {
     setupRenderingTest(hooks);
 
     hooks.beforeEach(function () {
-        const handlers = (this.handlers = {});
-        this.owner.register(
-            'service:router',
-            class extends Service {
-                on(name, handler) {
-                    handlers[name] = handler;
-                }
-                off(name) {
-                    delete handlers[name];
-                }
-            }
-        );
+        this.router = this.owner.lookup('service:router');
     });
 
     test('a slow page change shows the bar and the card until the page is there', async function (assert) {
         await render(hbs`<PageLoading />`);
         assert.dom('[data-test-page-loading-bar]').doesNotExist('nothing at rest');
 
-        this.handlers.routeWillChange({ from: { name: 'a' }, to: { name: 'b' } });
+        this.router.trigger('routeWillChange', { from: { name: 'a' }, to: { name: 'b' } });
         assert.dom('[data-test-page-loading-bar]').doesNotExist('a quick change never flashes');
 
         await waitFor('[data-test-page-loading-bar]');
         assert.dom('[data-test-page-loading-card]').exists();
 
-        this.handlers.routeDidChange();
+        this.router.trigger('routeDidChange');
         await new Promise((resolve) => setTimeout(resolve, 400));
         await settled();
         assert.dom('[data-test-page-loading-bar]').doesNotExist();
@@ -40,18 +28,30 @@ module('Integration | Component | page-loading', function (hooks) {
 
     test('a filter or page change inside the same list shows the bar only', async function (assert) {
         await render(hbs`<PageLoading />`);
-        this.handlers.routeWillChange({ from: { name: 'a' }, to: { name: 'a' } });
+        this.router.trigger('routeWillChange', { from: { name: 'a' }, to: { name: 'a' } });
 
         await waitFor('[data-test-page-loading-bar]');
         assert.dom('[data-test-page-loading-card]').doesNotExist();
     });
 
     test('it stops listening when removed', async function (assert) {
+        const { on, off } = this.router;
+        const listening = new Map();
+        this.router.on = function (name, handler) {
+            listening.set(handler, name);
+            return on.apply(this, arguments);
+        };
+        this.router.off = function (name, handler) {
+            listening.delete(handler);
+            return off.apply(this, arguments);
+        };
+
         this.set('shown', true);
         await render(hbs`{{#if this.shown}}<PageLoading />{{/if}}`);
+        assert.deepEqual([...listening.values()].sort(), ['routeDidChange', 'routeWillChange']);
+
         this.set('shown', false);
         await settled();
-
-        assert.deepEqual(Object.keys(this.handlers), []);
+        assert.strictEqual(listening.size, 0);
     });
 });
