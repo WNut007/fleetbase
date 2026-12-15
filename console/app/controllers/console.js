@@ -24,8 +24,8 @@ export default class ConsoleController extends Controller {
     @tracked organizationMenuItems = [];
 
     /**
-     * Profile menu: the main menu layout picker ("เมนู": vertical / horizontal) and "reset menu order", right after the
-     * theme picker (docs/cc-menu-redesign.md §2, §4). Called once by Layout::Header when it builds the user menu.
+     * Profile menu: the main menu layout picker ("เมนู": vertical / horizontal), right after the theme picker
+     * (docs/cc-menu-redesign.md §2). Called once by Layout::Header when it builds the user menu.
      */
     @action addMainNavUserMenuItems(menuItems) {
         const at = menuItems.findIndex((item) => item?.component === 'layout/header/theme-picker');

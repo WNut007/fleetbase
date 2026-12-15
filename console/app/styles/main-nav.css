@@ -4,7 +4,7 @@
  * Layouts: vertical 248px (default), icon rail 64px (html.nav-mini), horizontal 48px bar (html.nav-h); phones
  * (<= 800px) always get the off-canvas drawer. Header 48px (lower than QMS's 56px). Radius max 2px.
  */
-/* stylelint-disable no-descending-specificity -- state rules (drag targets, hover, filtering, layouts) override the base rules below them on purpose */
+/* stylelint-disable no-descending-specificity -- state rules (hover, filtering, layouts) override the base rules below them on purpose */
 
 /* ── theme tokens (QMS spec §2; the three console themes only) ─────────────────────────────────────────────── */
 :root,
@@ -436,55 +436,6 @@ html[data-theme='midnight'] {
     color: #fff;
 }
 
-.sc-nav-grip {
-    flex: none;
-    margin-left: auto;
-    font-size: 15px;
-    color: var(--sidebar-dim);
-    opacity: 0;
-    cursor: grab;
-}
-
-.sc-nav-item:hover .sc-nav-grip,
-.sc-nav-gh:hover .sc-nav-grip,
-.sc-nav-sub-head:hover .sc-nav-grip {
-    opacity: 1;
-}
-
-.sc-nav .is-dragging > .sc-nav-item,
-.sc-nav .sc-nav-item.is-dragging,
-.sc-nav-group.is-dragging,
-.sc-nav-sub.is-dragging {
-    opacity: 0.35;
-}
-
-.sc-nav .is-drop,
-.sc-nav-group.is-drop > .sc-nav-gh {
-    box-shadow: inset 0 2px 0 var(--nav-hi) !important;
-}
-
-.sc-nav-group.is-drop {
-    box-shadow: none !important;
-}
-
-.sc-nav-group.is-drop-into > .sc-nav-gh {
-    outline: 1px dashed var(--nav-hi);
-    outline-offset: -2px;
-}
-
-.sc-nav-zone {
-    margin: 6px 14px 2px;
-    padding: 8px;
-    border: 1px dashed rgb(96 165 250 / 60%);
-    color: var(--sidebar-text);
-    font-size: 12px;
-    text-align: center;
-}
-
-.sc-nav-zone.is-over {
-    background: rgb(96 165 250 / 12%);
-}
-
 /* groups (root entries: 14px / 600 white with a 15px icon, as QMS) */
 .sc-nav-group {
     position: relative;
@@ -526,10 +477,6 @@ html[data-theme='midnight'] {
     transition: transform 0.15s;
 }
 
-.sc-nav-gh .sc-nav-grip {
-    margin-left: 0;
-}
-
 .sc-nav-group.is-collapsed .sc-nav-chev {
     transform: rotate(-90deg);
 }
@@ -564,10 +511,6 @@ html[data-theme='midnight'] {
     outline: none;
 }
 
-.sc-nav-sub-head[draggable='true'] {
-    cursor: grab;
-}
-
 .sc-nav-sub-head:focus-visible {
     box-shadow: inset 0 0 0 1px var(--nav-hi);
 }
@@ -579,95 +522,6 @@ html[data-theme='midnight'] {
 
 .sc-nav-entry.is-child .sc-nav-ii {
     display: none;
-}
-
-/* ⋯ menu: keyboard / pointer reorder without dragging */
-.sc-nav-more-anchor {
-    position: absolute;
-    right: 6px;
-    top: 50%;
-    transform: translateY(-50%);
-    z-index: 2;
-}
-
-.sc-nav-group > .sc-nav-more-anchor {
-    top: 18px;
-}
-
-.sc-nav-sub > .sc-nav-more-anchor {
-    top: 18px;
-}
-
-.sc-nav-more {
-    all: unset;
-    box-sizing: border-box;
-    display: grid;
-    place-items: center;
-    width: 22px;
-    height: 22px;
-    font-size: 15px;
-    color: var(--sidebar-dim);
-    cursor: pointer;
-    opacity: 0;
-}
-
-.sc-nav-entry:hover > .sc-nav-more-anchor .sc-nav-more,
-.sc-nav-entry:focus-within > .sc-nav-more-anchor .sc-nav-more,
-.sc-nav-group:hover > .sc-nav-more-anchor .sc-nav-more:not(:focus-visible),
-.sc-nav-group > .sc-nav-gh:focus-visible + .sc-nav-more-anchor .sc-nav-more,
-.sc-nav-sub:hover > .sc-nav-more-anchor .sc-nav-more,
-.sc-nav-sub:focus-within > .sc-nav-more-anchor .sc-nav-more,
-.sc-nav-more[aria-expanded='true'],
-.sc-nav-more:focus-visible {
-    opacity: 1;
-}
-
-.sc-nav-group:not(:hover) > .sc-nav-more-anchor .sc-nav-more:not([aria-expanded='true'], :focus-visible) {
-    opacity: 0;
-}
-
-.sc-nav-more:hover,
-.sc-nav-more:focus-visible {
-    color: #fff;
-    outline: 1px solid var(--nav-hi);
-}
-
-.sc-nav-more-menu {
-    position: absolute;
-    top: calc(100% + 4px);
-    right: 0;
-    z-index: 95;
-    min-width: 210px;
-    padding: 6px 0;
-    background: var(--sidebar-bg);
-    border: 1px solid rgb(255 255 255 / 12%);
-    box-shadow: var(--nav-shadow);
-}
-
-.sc-nav-more-menu > button {
-    all: unset;
-    box-sizing: border-box;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    width: 100%;
-    padding: 7px 14px;
-    font-size: 13px;
-    color: var(--sidebar-text);
-    cursor: pointer;
-}
-
-.sc-nav-more-menu > button:hover,
-.sc-nav-more-menu > button:focus-visible {
-    background: var(--sidebar-hover);
-    color: #fff;
-}
-
-.sc-nav-more-cap {
-    padding: 8px 14px 4px;
-    font: 500 10.5px/1 var(--nav-mono);
-    letter-spacing: 0.08em;
-    color: var(--sidebar-dim);
 }
 
 /* filtering */
@@ -705,28 +559,7 @@ html[data-theme='midnight'] {
     display: none;
 }
 
-.sc-nav-toast {
-    position: fixed;
-    bottom: 24px;
-    left: 50%;
-    z-index: 999;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 10px 16px;
-    transform: translateX(-50%);
-    background: #1c2530;
-    color: #fff;
-    font-size: 13.5px;
-    box-shadow: var(--nav-shadow);
-}
-
-.sc-nav-toast .sc-nav-icon {
-    color: var(--nav-hi);
-    font-size: 16px;
-}
-
-/* ── profile menu: "เมนู" layout picker + reset ────────────────────────────────────────────────────────────── */
+/* ── profile menu: "เมนู" layout picker ───────────────────────────────────────────────────────────────────── */
 .sc-navpos .next-dd-item {
     display: flex !important;
     align-items: center;
@@ -804,9 +637,6 @@ html[data-theme='midnight'] {
     html.nav-mini .sc-nav-brand-logo,
     html.nav-mini .sc-nav-find,
     html.nav-mini .sc-nav-gh,
-    html.nav-mini .sc-nav-grip,
-    html.nav-mini .sc-nav-more-anchor,
-    html.nav-mini .sc-nav-zone,
     html.nav-mini .sc-nav-msg,
     html.nav-mini .sc-nav .sc-nav-lbl {
         display: none;
@@ -919,9 +749,6 @@ html[data-theme='midnight'] {
 
     html.nav-h .sc-nav-find:not(.sc-nav-hfind),
     html.nav-h .sc-nav-rail-find,
-    html.nav-h .sc-nav-grip,
-    html.nav-h .sc-nav-more-anchor,
-    html.nav-h .sc-nav-zone,
     html.nav-h .sc-nav-list > .sc-nav-msg {
         display: none;
     }
@@ -1121,9 +948,7 @@ html[data-theme='midnight'] {
         display: grid;
     }
 
-    .sc-hdr-size,
-    .sc-nav-more-anchor,
-    .sc-nav-grip {
+    .sc-hdr-size {
         display: none !important;
     }
 

@@ -29,6 +29,11 @@ const CACHE_VERSION_KEY = 'fleetbase_runtime_config_version';
 const CACHE_TTL = 1000 * 60 * 60; // 1 hour
 
 /**
+ * Waits between attempts while the console's own server cannot be reached; the last one repeats.
+ */
+export const RETRY_DELAYS = [500, 1000, 2000, 5000];
+
+/**
  * Coerce and sanitize runtime config values based on key.
  *
  * @param {String} key
@@ -112,6 +117,19 @@ function getCachedConfig() {
 }
 
 /**
+ * The last config this browser loaded, whatever its age or the app version it was saved by.
+ *
+ * @returns {Object|null}
+ */
+function getLastKnownConfig() {
+    try {
+        return JSON.parse(localStorage.getItem(CACHE_KEY))?.config ?? null;
+    } catch {
+        return null;
+    }
+}
+
+/**
  * Save config to localStorage cache
  *
  * @param {Object} config Config object
@@ -146,6 +164,36 @@ export function clearRuntimeConfigCache() {
 }
 
 /**
+ * Request the config file. A network failure or a 5xx means the server is down or starting: that is not the same as
+ * "there is no config file" (404), where the built-in defaults are right.
+ *
+ * @return {Promise<{config: Object|null, unreachable: Boolean}>}
+ */
+async function requestRuntimeConfig() {
+    let response;
+    try {
+        response = await fetch('/fleetbase.config.json', {
+            cache: 'default', // Use browser cache if available
+        });
+    } catch (e) {
+        debug(`[Runtime Config] Failed to load runtime config: ${e.message}`);
+        return { config: null, unreachable: true };
+    }
+
+    if (!response.ok) {
+        debug(`[Runtime Config] No fleetbase.config.json (${response.status})`);
+        return { config: null, unreachable: response.status >= 500 };
+    }
+
+    try {
+        return { config: await response.json(), unreachable: false };
+    } catch (e) {
+        debug(`[Runtime Config] Failed to read runtime config: ${e.message}`);
+        return { config: null, unreachable: false };
+    }
+}
+
+/**
  * Load and apply runtime config with localStorage caching.
  *
  * Strategy:
@@ -153,11 +201,16 @@ export function clearRuntimeConfigCache() {
  * 2. If cache hit and valid, use it immediately
  * 3. If cache miss, fetch from server and cache the result
  * 4. Cache is valid for 1 hour
+ * 5. Server unreachable (a tab restored before the server is up): use the last known config, else wait for the
+ *    server. Never boot on the built-in API host then: such a tab talks to the wrong API, and because all tabs share
+ *    one session, its failed session check signs the user out everywhere right after signing in.
  *
  * @export
+ * @param {Object} options
+ * @param {Array<Number>} options.retryDelays
  * @return {Promise<void>}
  */
-export default async function loadRuntimeConfig() {
+export default async function loadRuntimeConfig({ retryDelays = RETRY_DELAYS } = {}) {
     if (config.APP.disableRuntimeConfig) {
         return;
     }
@@ -173,26 +226,25 @@ export default async function loadRuntimeConfig() {
     }
 
     // Cache miss - fetch from server
-    try {
-        const startTime = performance.now();
-        const response = await fetch('/fleetbase.config.json', {
-            cache: 'default', // Use browser cache if available
-        });
+    let result = await requestRuntimeConfig();
 
-        if (!response.ok) {
-            debug('[Runtime Config] No fleetbase.config.json found, using built-in config defaults');
+    if (result.unreachable && isProduction) {
+        const lastKnownConfig = getLastKnownConfig();
+        if (lastKnownConfig) {
+            debug('[Runtime Config] Server unreachable, using the last known config');
+            applyRuntimeConfig(lastKnownConfig);
             return;
         }
 
-        const runtimeConfig = await response.json();
-        const endTime = performance.now();
+        for (let attempt = 0; result.unreachable; attempt++) {
+            const delay = retryDelays[Math.min(attempt, retryDelays.length - 1)];
+            await new Promise((resolve) => setTimeout(resolve, delay));
+            result = await requestRuntimeConfig();
+        }
+    }
 
-        debug(`[Runtime Config] Fetched from server in ${(endTime - startTime).toFixed(2)}ms`);
-
-        // Apply and cache
-        applyRuntimeConfig(runtimeConfig);
-        setCachedConfig(runtimeConfig);
-    } catch (e) {
-        debug(`[Runtime Config] Failed to load runtime config: ${e.message}`);
+    if (result.config) {
+        applyRuntimeConfig(result.config);
+        setCachedConfig(result.config);
     }
 }

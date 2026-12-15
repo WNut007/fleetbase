@@ -1,11 +1,11 @@
 import { module, test } from 'qunit';
 import { setupRenderingTest } from '@fleetbase/console/tests/helpers';
-import { render, click, fillIn, triggerKeyEvent, settled, find, waitFor } from '@ember/test-helpers';
+import { render, click, fillIn, triggerKeyEvent, find, findAll } from '@ember/test-helpers';
 import { hbs } from 'ember-cli-htmlbars';
 import registerMainNavStubs from '@fleetbase/console/tests/helpers/main-nav-stubs';
-import { NAV_POS_KEY, NAV_MINI_KEY, NAV_ORDER_KEY } from '@fleetbase/console/services/main-nav';
+import { NAV_POS_KEY, NAV_MINI_KEY } from '@fleetbase/console/services/main-nav';
 
-const KEYS = [NAV_POS_KEY, NAV_MINI_KEY, `${NAV_ORDER_KEY}:u1`];
+const KEYS = [NAV_POS_KEY, NAV_MINI_KEY];
 
 module('Integration | Component | main-nav', function (hooks) {
     setupRenderingTest(hooks);
@@ -80,20 +80,23 @@ module('Integration | Component | main-nav', function (hooks) {
         assert.strictEqual(document.activeElement, find('[data-test-nav-find]'));
     });
 
-    test('the ⋯ menu moves an item and shows the saved toast', async function (assert) {
+    test('the menu cannot be reordered: nothing is draggable, no grips, no ⋯ menus, no reset', async function (assert) {
+        registerMainNavStubs(this.owner);
+        await render(hbs`<MainNav /><MainNav::LayoutMenu />`);
+
+        assert.dom('#sc-nav [draggable="true"]').doesNotExist();
+        assert.strictEqual(findAll('#sc-nav a[data-test-nav-item]').filter((a) => a.draggable).length, 0, 'links are not draggable either');
+        assert.dom('.sc-nav-grip, .sc-nav-more').doesNotExist();
+        assert.dom('[data-test-nav-reset]').doesNotExist();
+    });
+
+    test('clicking an item opens its page', async function (assert) {
         const calls = registerMainNavStubs(this.owner);
         await render(hbs`<MainNav />`);
 
-        await click('[data-test-nav-more="scheduler"]');
-        // not awaited: settled() would also wait out the toast (1.8 s), so poll for it instead
-        const moved = click('[data-test-nav-more-menu] [data-test-nav-move-up]');
-        await waitFor('[data-test-nav-toast]', { timeout: 1500 });
-        assert.dom('[data-test-nav-toast]').includesText('บันทึกลำดับเมนูแล้ว');
-        await moved;
-        const ops = [...document.querySelectorAll('[data-test-nav-group="ops"] [data-nav-entry]')].map((el) => el.dataset.navEntry);
-        assert.deepEqual(ops.slice(0, 2), ['scheduler', 'orders']);
-        await settled();
-        assert.strictEqual(calls.put.length, 1, 'saved to the server');
+        await click('[data-test-nav-item="vehicles"]');
+        assert.strictEqual(calls.transitions.length, 1);
+        assert.strictEqual(calls.transitions[0][0], 'console.fleet-ops.management.vehicles');
     });
 
     test('profile menu: vertical / horizontal with descriptions, and the menu follows the choice', async function (assert) {

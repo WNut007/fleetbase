@@ -1,9 +1,8 @@
 // Console main menu redesign (docs/cc-menu-redesign.md): screenshots + checks on the candidate (console :4203).
 // 1440x900, Slate: vertical, icon rail with a label tip, horizontal with a drop-down open, search "รถ", search
-// "invoice", a drag in progress; Midnight: vertical; phone 390x844: the drawer. Thai UI (set in the browser only).
-// Read-only against the shared DB: only the sign-in calls may write; every other non-GET call (the menu order PUT
-// included) is blocked and listed, so the drag shot never saves. The drag is shown with synthetic dragstart /
-// dragover events and cancelled with dragend.
+// "invoice"; Midnight: vertical; phone 390x844: the drawer. Thai UI (set in the browser only).
+// Read-only against the shared DB: only the sign-in calls may write; every other non-GET call is blocked and
+// listed. Also checks that nothing in the menu can be dragged or reordered.
 // Run: PERF_SCRIPT=menu-shots.mjs PERF_ANALYZE=noop.mjs CONSOLE_PORT=4203 PERF_CRED=<file> sh scripts/perf/run.sh <out>
 // The credential file is "email password" or labelled lines (email: / password:); values are never printed.
 import { createRequire } from 'node:module';
@@ -147,30 +146,11 @@ await shot('slate-search-invoice', { count: await page.$eval('[data-test-nav-cou
 await page.keyboard.press('Escape');
 await sleep(300);
 
-// 3. Slate, a drag in progress: "vehicles" over "trailers" (synthetic events; no drop, nothing saved)
-if (await page.$('[data-test-nav-group="res"].is-collapsed')) await page.click('[data-test-nav-group="res"] .sc-nav-gh');
-await sleep(400);
-report.drag = await page.evaluate(async () => {
-    const src = document.querySelector('#sc-nav [data-test-nav-item="vehicles"]');
-    const dst = document.querySelector('#sc-nav [data-test-nav-item="trailers"]');
-    if (!src || !dst) return 'items not found';
-    const dt = new DataTransfer();
-    src.dispatchEvent(new DragEvent('dragstart', { bubbles: true, cancelable: true, dataTransfer: dt }));
-    await new Promise((r) => setTimeout(r, 120));
-    const r = dst.getBoundingClientRect();
-    dst.dispatchEvent(new DragEvent('dragover', { bubbles: true, cancelable: true, dataTransfer: dt, clientX: r.left + 40, clientY: r.top + 3 }));
-    await new Promise((r) => setTimeout(r, 250));
-    return {
-        dragging: !!document.querySelector('#sc-nav .is-dragging'),
-        srcClass: document.querySelector('#sc-nav [data-test-nav-item="vehicles"]')?.className,
-        dstClass: document.querySelector('#sc-nav [data-test-nav-item="trailers"]')?.className,
-        navClass: document.querySelector('#sc-nav').className,
-        dropIndicator: !!document.querySelector('#sc-nav .is-drop'),
-        pinZone: !!document.querySelector('[data-test-nav-pin-zone]'),
-    };
-});
-await shot('slate-drag');
-await page.evaluate(() => document.querySelector('#sc-nav [data-test-nav-item="vehicles"]')?.dispatchEvent(new DragEvent('dragend', { bubbles: true })));
+// 3. No reordering: nothing draggable, no grips / move menus, no nav-order calls
+report.reorder = await page.evaluate(() => ({
+    draggable: [...document.querySelectorAll('#sc-nav a, #sc-nav [draggable]')].filter((el) => el.draggable && el.dataset.testNavItem).length,
+    controls: document.querySelectorAll('.sc-nav-grip, .sc-nav-more, [data-test-nav-reset]').length,
+}));
 
 // 4. Slate, icon rail with a label tip
 await open({ mini: '1' });
@@ -224,5 +204,5 @@ report.errors = errors;
 report.blocked = blocked;
 report.navOrderCalls = navOrderCalls;
 fs.writeFileSync('/out/menu-shots.json', JSON.stringify(report, null, 2));
-console.log('errors', errors.length, 'blocked', blocked.length, 'nav-order calls', navOrderCalls.join(', '));
+console.log('errors', errors.length, 'blocked', blocked.length, 'nav-order calls', navOrderCalls.length, 'reorder', JSON.stringify(report.reorder));
 await browser.close();

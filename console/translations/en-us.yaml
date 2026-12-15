@@ -899,25 +899,10 @@ console:
       mini: "Icons"
       vertical-description: "Menu on the left, can shrink to icons"
       horizontal-description: "Menu bar on top, more room for pages"
-      reset: "Reset menu order"
     size:
       toggle: "Shrink or expand the menu"
       collapse: "Shrink the menu to icons"
       expand: "Expand the menu"
-    drag:
-      pin-zone: "Drop here to pin to the top"
-    move:
-      menu: "Reorder"
-      entry-menu: "Reorder {name}"
-      group-menu: "Reorder group {name}"
-      up: "Move up"
-      down: "Move down"
-      pin: "Pin to the top"
-      to-group: "Move to group"
-    toast:
-      saved: "Menu order saved"
-      group-saved: "Group order saved"
-      reset: "Menu order reset"
     aria:
       menu: "Main menu"
       open-menu: "Open the menu"

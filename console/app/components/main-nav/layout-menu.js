@@ -33,9 +33,4 @@ export default class MainNavLayoutMenuComponent extends Component {
         event?.preventDefault();
         this.mainNav.setPos(pos);
     }
-
-    @action reset(event) {
-        event?.preventDefault();
-        this.mainNav.resetOrder();
-    }
 }

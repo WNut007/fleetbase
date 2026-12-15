@@ -1,20 +1,13 @@
-{{! One menu link. @view from MainNav#itemView; @list = the order list it sits in (top / group id) when it can be moved;
-    @child = inside a sub; @result = a horizontal search result. }}
+{{! One menu link. @view from MainNav#itemView; @child = inside a sub; @result = a horizontal search result. }}
 <div class="sc-nav-entry {{if @view.hidden 'is-hidden'}} {{if @child 'is-child'}}">
     <a
         href={{@view.href}}
-        class="sc-nav-item {{if @view.active 'is-active'}} {{if @view.selected 'is-on'}} {{if @view.dragging 'is-dragging'}} {{if @view.dropBefore 'is-drop'}}"
-        draggable={{if (and @list @nav.canDrag) "true" "false"}}
+        class="sc-nav-item {{if @view.active 'is-active'}} {{if @view.selected 'is-on'}}"
+        draggable="false"
         aria-current={{if @view.active "page"}}
         aria-label={{@view.item.label}}
-        data-nav-entry={{unless @result @view.item.id}}
         data-test-nav-item={{@view.item.id}}
         {{on "click" (fn @nav.open @view.item)}}
-        {{on "keydown" (fn @nav.entryKey @view.item.id)}}
-        {{on "dragstart" (fn @nav.dragStart "item" @view.item.id)}}
-        {{on "dragover" (fn @nav.dragOverEntry @view.item.id @list)}}
-        {{on "drop" (fn @nav.dropOnEntry @view.item.id @list)}}
-        {{on "dragend" @nav.endDrag}}
         {{on "mouseenter" (fn @nav.showTip @view.item.label)}}
         {{on "mouseleave" @nav.hideTip}}
     >
@@ -28,11 +21,5 @@
         {{#if @result}}
             <span class="sc-nav-gname">{{@view.groupLabel}}</span>
         {{/if}}
-        {{#if @list}}
-            <MainNav::Icon @name="dots-six-vertical" class="sc-nav-grip" />
-        {{/if}}
     </a>
-    {{#if @list}}
-        <MainNav::More @id={{@view.item.id}} @open={{@view.menuOpen}} @canPin={{not-eq @list "top"}} @nav={{@nav}} @label={{@view.item.label}} />
-    {{/if}}
 </div>

@@ -267,6 +267,46 @@ module('Unit | Utility | runtime-config', function (hooks) {
         assert.strictEqual(get(config, 'API.host'), before, 'boot continues on the built-in config');
     });
 
+    test('server unreachable in production: the last known config is used, however old, never the built-in API host', async function (assert) {
+        asProduction();
+        writeCache({ API_HOST: 'https://last-known.example.com' }, { version: 'some-other-version', age: CACHE_TTL * 24 });
+
+        await loadRuntimeConfig({ retryDelays: [1] });
+
+        assert.strictEqual(this.requests.length, 1, 'the server is asked first');
+        assert.strictEqual(get(config, 'API.host'), 'https://last-known.example.com');
+        assert.strictEqual(window.localStorage.getItem(CACHE_VERSION_KEY), 'some-other-version', 'not stamped as fresh: the next load asks the server again');
+    });
+
+    test('server unreachable in production with nothing cached: boot waits for the server', async function (assert) {
+        asProduction();
+        const answers = [
+            () => Promise.reject(new TypeError('Failed to fetch')),
+            () => Promise.resolve({ ok: false, status: 502 }),
+            () => Promise.resolve({ ok: true, json: () => Promise.resolve({ API_HOST: 'https://server.example.com' }) }),
+        ];
+        window.fetch = (...args) => {
+            this.requests.push(args);
+            return answers[this.requests.length - 1]();
+        };
+
+        await loadRuntimeConfig({ retryDelays: [1] });
+
+        assert.strictEqual(this.requests.length, 3, 'asked again until the server answered');
+        assert.strictEqual(get(config, 'API.host'), 'https://server.example.com');
+    });
+
+    test('no config file (404) in production keeps the built-in defaults without asking again', async function (assert) {
+        asProduction();
+        const before = get(config, 'API.host');
+        this.respondWith({ ok: false, status: 404 });
+
+        await loadRuntimeConfig({ retryDelays: [1] });
+
+        assert.strictEqual(this.requests.length, 1);
+        assert.strictEqual(get(config, 'API.host'), before);
+    });
+
     test('loadRuntimeConfig still applies a config it cannot cache', async function (assert) {
         set(config, 'APP.disableRuntimeConfig', false);
         this.respondWith({ ok: true, json: () => Promise.resolve({ API_HOST: 'https://uncacheable.example.com' }) });

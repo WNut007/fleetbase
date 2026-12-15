@@ -1,5 +1,5 @@
 {{! Console main menu (docs/cc-menu-redesign.md). Layout classes on <html>: nav-mini (icon rail) / nav-h (horizontal bar). }}
-<aside id="sc-nav" class="sc-nav sc-nav--{{this.layout}} {{if this.drag 'is-dragging'}}" aria-label={{t "console.main-nav.aria.menu"}} data-test-main-nav={{this.layout}}>
+<aside id="sc-nav" class="sc-nav sc-nav--{{this.layout}}" aria-label={{t "console.main-nav.aria.menu"}} data-test-main-nav={{this.layout}}>
     <div class="sc-nav-brand">
         <LinkTo @route="console.home" class="sc-nav-brand-link" title="Ship Code TMS" data-test-nav-brand>
             <img class="sc-nav-brand-logo" src="/images/main-nav/shipcode-tms-logo-white.svg" alt="Ship Code TMS" />
@@ -45,85 +45,41 @@
 
         <div class="sc-nav-top" data-test-nav-top>
             {{#each this.topItems key="key" as |row|}}
-                <MainNav::Item @view={{row}} @list="top" @nav={{this}} />
+                <MainNav::Item @view={{row}} @nav={{this}} />
             {{/each}}
         </div>
 
-        {{#if this.showPinZone}}
-            <div class="sc-nav-zone {{if (eq this.over.kind 'zone') 'is-over'}}" {{on "dragover" this.dragOverZone}} {{on "drop" this.dropOnZone}} data-test-nav-pin-zone>
-                {{t "console.main-nav.drag.pin-zone"}}
-            </div>
-        {{/if}}
-
         {{#each this.groups key="key" as |g|}}
             <div
-                class="sc-nav-group {{unless g.expanded 'is-collapsed'}} {{if g.hasActive 'has-active'}} {{if g.fly 'is-fly'}} {{if g.last 'is-last'}} {{if g.hidden 'is-hidden'}} {{if g.dragging 'is-dragging'}} {{if g.dropBefore 'is-drop'}} {{if g.dropInto 'is-drop-into'}}"
+                class="sc-nav-group {{unless g.expanded 'is-collapsed'}} {{if g.hasActive 'has-active'}} {{if g.fly 'is-fly'}} {{if g.last 'is-last'}} {{if g.hidden 'is-hidden'}}"
                 data-group={{g.group.id}}
                 data-test-nav-group={{g.group.id}}
             >
                 <button
                     type="button"
                     class="sc-nav-gh"
-                    draggable={{if this.canDrag "true" "false"}}
                     aria-expanded={{if g.expanded "true" "false"}}
-                    data-nav-group={{g.group.id}}
                     {{on "click" (fn this.toggleGroup g.group.id)}}
-                    {{on "keydown" (fn this.groupKey g.group.id)}}
-                    {{on "dragstart" (fn this.dragStart "group" g.group.id)}}
-                    {{on "dragover" (fn this.dragOverGroup g.group.id)}}
-                    {{on "drop" (fn this.dropOnGroup g.group.id)}}
-                    {{on "dragend" this.endDrag}}
                     {{on "mouseenter" (fn this.showTip g.group.label)}}
                     {{on "mouseleave" this.hideTip}}
                 >
                     <MainNav::Icon @name={{g.group.icon}} class="sc-nav-gi" />
                     <span class="sc-nav-lbl">{{g.group.label}}</span>
                     <MainNav::Icon @name="caret-down" class="sc-nav-chev" />
-                    <MainNav::Icon @name="dots-six-vertical" class="sc-nav-grip" />
                 </button>
-                <span class="sc-nav-more-anchor">
-                    <button
-                        type="button"
-                        class="sc-nav-more sc-nav-more--group"
-                        aria-haspopup="menu"
-                        aria-expanded={{if g.menuOpen "true" "false"}}
-                        title={{t "console.main-nav.move.menu"}}
-                        aria-label={{t "console.main-nav.move.group-menu" name=g.group.label}}
-                        {{on "click" (fn this.toggleEntryMenu g.group.id)}}
-                        data-test-nav-group-more={{g.group.id}}
-                    ><MainNav::Icon @name="dots-three" /></button>
-                    {{#if g.menuOpen}}
-                        <div class="sc-nav-more-menu" role="menu" data-test-nav-more-menu>
-                            <button type="button" role="menuitem" {{on "click" (fn this.groupBy g.group.id -1)}}><MainNav::Icon @name="arrow-up" />{{t "console.main-nav.move.up"}}</button>
-                            <button type="button" role="menuitem" {{on "click" (fn this.groupBy g.group.id 1)}}><MainNav::Icon @name="arrow-down" />{{t "console.main-nav.move.down"}}</button>
-                        </div>
-                    {{/if}}
-                </span>
                 <div class="sc-nav-items">
                     {{#each g.entries key="key" as |entry|}}
                         {{#if entry.isSub}}
                             <div
-                                class="sc-nav-sub {{if entry.fly 'is-fly'}} {{if entry.hidden 'is-hidden'}} {{if entry.hasActive 'has-active'}} {{if entry.dragging 'is-dragging'}} {{if entry.dropBefore 'is-drop'}}"
+                                class="sc-nav-sub {{if entry.fly 'is-fly'}} {{if entry.hidden 'is-hidden'}} {{if entry.hasActive 'has-active'}}"
                                 data-test-nav-sub={{entry.sub.id}}
                                 {{on "mouseenter" (fn this.openSubFly entry.sub.id)}}
                                 {{on "mouseleave" (fn this.closeSubFly entry.sub.id)}}
                             >
-                                <span
-                                    class="sc-nav-sub-head"
-                                    tabindex="0"
-                                    draggable={{if this.canDrag "true" "false"}}
-                                    data-nav-entry={{entry.sub.id}}
-                                    {{on "keydown" (fn this.entryKey entry.sub.id)}}
-                                    {{on "dragstart" (fn this.dragStart "item" entry.sub.id)}}
-                                    {{on "dragover" (fn this.dragOverEntry entry.sub.id g.group.id)}}
-                                    {{on "drop" (fn this.dropOnEntry entry.sub.id g.group.id)}}
-                                    {{on "dragend" this.endDrag}}
-                                >
+                                <span class="sc-nav-sub-head" tabindex="0">
                                     <MainNav::Icon @name={{entry.sub.icon}} class="sc-nav-ii" />
                                     <span class="sc-nav-lbl">{{entry.sub.label}}</span>
-                                    <MainNav::Icon @name="dots-six-vertical" class="sc-nav-grip" />
                                 </span>
-                                <MainNav::More @id={{entry.sub.id}} @open={{entry.menuOpen}} @canPin={{false}} @nav={{this}} @label={{entry.sub.label}} />
                                 <div class="sc-nav-sub-items" data-title={{entry.sub.label}} style={{if entry.fly this.flyStyle}}>
                                     {{#each entry.children key="key" as |row|}}
                                         <MainNav::Item @view={{row}} @child={{true}} @nav={{this}} />
@@ -131,7 +87,7 @@
                                 </div>
                             </div>
                         {{else}}
-                            <MainNav::Item @view={{entry}} @list={{g.group.id}} @nav={{this}} />
+                            <MainNav::Item @view={{entry}} @nav={{this}} />
                         {{/if}}
                     {{/each}}
                 </div>
@@ -173,6 +129,3 @@
     {{/if}}
 </aside>
 <div class="sc-nav-backdrop" hidden={{not this.mainNav.drawerOpen}} {{on "click" (fn this.mainNav.setDrawer false)}} data-test-nav-backdrop></div>
-{{#if this.mainNav.toast}}
-    <div class="sc-nav-toast" role="status" data-test-nav-toast><MainNav::Icon @name="check-circle" />{{this.mainNav.toast}}</div>
-{{/if}}

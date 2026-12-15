@@ -1,4 +1,4 @@
-{{! Profile menu: "เมนู" (vertical / horizontal, as QMS) and "reset menu order". Rendered as a component item of the
+{{! Profile menu: "เมนู" (vertical / horizontal, as QMS). Rendered as a component item of the
     user drop-down (console controller mutateUserMenuItems), next to the theme picker. }}
 <div class="sc-navpos" role="group" aria-label={{t "console.main-nav.layout.title"}} data-test-nav-layout-menu>
     <a href="#" class="next-dd-item sc-navpos-toggle" role="menuitem" aria-haspopup="true" aria-expanded={{if this.open "true" "false"}} {{on "click" this.toggle}} data-test-nav-layout-toggle>
@@ -22,8 +22,4 @@
             </a>
         {{/each}}
     {{/if}}
-    <a href="#" class="next-dd-item sc-navpos-reset" role="menuitem" {{on "click" this.reset}} data-test-nav-reset>
-        <MainNav::Icon @name="arrow-counter-clockwise" class="sc-navpos-icon" />
-        <span>{{t "console.main-nav.layout.reset"}}</span>
-    </a>
 </div>

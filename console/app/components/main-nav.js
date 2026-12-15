@@ -1,9 +1,8 @@
 import Component from '@glimmer/component';
-import { tracked } from '@glimmer/tracking';
+import { tracked, cached } from '@glimmer/tracking';
 import { inject as service } from '@ember/service';
 import { action } from '@ember/object';
 import { htmlSafe } from '@ember/template';
-import { TOP, isSub } from '../utils/main-nav/order';
 import { splitMatch } from '../utils/main-nav/search';
 
 const PHONE = '(max-width: 800px)';
@@ -11,7 +10,7 @@ const PHONE = '(max-width: 800px)';
 /**
  * The console main menu (docs/cc-menu-redesign.md), like the ShipCode QMS sidebar: vertical 248px, icon rail 64px
  * (html.nav-mini) or a horizontal bar (html.nav-h); an off-canvas drawer on phones. State lives in services/main-nav;
- * this component only holds what the pointer is doing (drag, flyout, label tip, ⋯ menu).
+ * this component only holds what the pointer is doing (flyout, label tip).
  */
 export default class MainNavComponent extends Component {
     @service mainNav;
@@ -22,14 +21,10 @@ export default class MainNavComponent extends Component {
     @tracked flyTop = 0;
     @tracked tip = null;
     @tracked tipTop = 0;
-    @tracked drag = null; // { kind: 'item' | 'group', id }
-    @tracked over = null; // { kind: 'item' | 'gend' | 'group' | 'zone', id }
-    @tracked menuFor = null; // entry id whose ⋯ menu is open
     findInput = null;
 
     constructor() {
         super(...arguments);
-        this.mainNav.loadOrder();
         document.addEventListener('keydown', this.onDocumentKey);
         document.addEventListener('click', this.onDocumentClick, true);
     }
@@ -65,10 +60,6 @@ export default class MainNavComponent extends Component {
         return Boolean(this.mainNav.hits.q) && this.layout !== 'h';
     }
 
-    get canDrag() {
-        return this.layout !== 'h' && !this.mainNav.hits.q;
-    }
-
     // ── view models ────────────────────────────────────────────────────────────────────────────────────────────────
 
     itemView(item) {
@@ -86,9 +77,6 @@ export default class MainNavComponent extends Component {
             active: item.id === nav.activeId,
             selected: q && item.id === nav.selectedId,
             hidden: this.filtering && !nav.hits.ids.has(item.id),
-            dragging: this.drag?.kind === 'item' && this.drag.id === item.id,
-            dropBefore: this.over?.kind === 'item' && this.over.id === item.id,
-            menuOpen: this.menuFor === item.id,
         };
     }
 
@@ -101,10 +89,12 @@ export default class MainNavComponent extends Component {
         }
     }
 
+    @cached
     get topItems() {
         return this.menu.top.map((item) => this.itemView(item));
     }
 
+    @cached
     get groups() {
         const nav = this.mainNav;
         const activeGroup = nav.activeEntry?.groupId;
@@ -120,9 +110,6 @@ export default class MainNavComponent extends Component {
                     hidden: this.filtering && children.every((c) => c.hidden),
                     hasActive: children.some((c) => c.active),
                     fly: this.fly === entry.id,
-                    dragging: this.drag?.kind === 'item' && this.drag.id === entry.id,
-                    dropBefore: this.over?.kind === 'item' && this.over.id === entry.id,
-                    menuOpen: this.menuFor === entry.id,
                 };
             });
             const hidden = this.filtering && entries.every((e) => e.hidden);
@@ -135,10 +122,6 @@ export default class MainNavComponent extends Component {
                 expanded,
                 hasActive: group.id === activeGroup,
                 fly: this.fly === group.id,
-                dragging: this.drag?.kind === 'group' && this.drag.id === group.id,
-                dropBefore: this.over?.kind === 'group' && this.over.id === group.id,
-                dropInto: this.over?.kind === 'gend' && this.over.id === group.id,
-                menuOpen: this.menuFor === group.id,
             };
         });
         if (groups.length) groups[groups.length - 1].last = true;
@@ -146,19 +129,12 @@ export default class MainNavComponent extends Component {
     }
 
     /** Horizontal bar search results (a drop-down under the box). */
+    @cached
     get results() {
         const nav = this.mainNav;
         if (!nav.hits.q) return [];
         const byId = new Map(nav.rows.map((r) => [r.id, r]));
         return nav.hits.list.map((id) => ({ ...this.itemView(byId.get(id)), groupLabel: byId.get(id).groupLabel }));
-    }
-
-    get showPinZone() {
-        return this.drag?.kind === 'item' && this.layout === 'v' && !isSub(this.drag.id) && this.mainNav.listOf(this.drag.id) !== TOP;
-    }
-
-    get moveTargets() {
-        return this.menu.groups.map((g) => ({ id: g.id, label: g.label }));
     }
 
     // ── navigation ─────────────────────────────────────────────────────────────────────────────────────────────────
@@ -185,7 +161,7 @@ export default class MainNavComponent extends Component {
     // ── icon rail: label tips and sub flyouts ──────────────────────────────────────────────────────────────────────
 
     @action showTip(label, event) {
-        if (this.layout !== 'mini' || this.drag) return;
+        if (this.layout !== 'mini') return;
         const r = event.currentTarget.getBoundingClientRect();
         this.tip = label;
         this.tipTop = Math.round(r.top + r.height / 2);
@@ -196,7 +172,7 @@ export default class MainNavComponent extends Component {
     }
 
     @action openSubFly(subId, event) {
-        if (this.layout !== 'mini' || this.drag) return;
+        if (this.layout !== 'mini') return;
         const r = event.currentTarget.getBoundingClientRect();
         this.flyTop = Math.max(8, Math.min(r.top, window.innerHeight - 320));
         this.fly = subId;
@@ -236,138 +212,11 @@ export default class MainNavComponent extends Component {
         requestAnimationFrame(() => this.findInput?.focus());
     }
 
-    // ── drag to reorder ────────────────────────────────────────────────────────────────────────────────────────────
-
-    @action dragStart(kind, id, event) {
-        if (!this.canDrag) {
-            event.preventDefault();
-            return;
-        }
-        event.stopPropagation();
-        event.dataTransfer.effectAllowed = 'move';
-        event.dataTransfer.setData('text/plain', id);
-        this.drag = { kind, id };
-        this.tip = null;
-        this.fly = null;
-        this.menuFor = null;
-    }
-
-    @action dragOverEntry(id, list, event) {
-        // a group being dragged falls through to its group handler (drop before that group)
-        if (!this.drag || !list || this.drag.kind === 'group') return;
-        event.preventDefault();
-        event.stopPropagation();
-        if (this.drag.kind === 'item' && (this.over?.kind !== 'item' || this.over.id !== id)) this.over = { kind: 'item', id };
-    }
-
-    @action dropOnEntry(id, list, event) {
-        if (this.drag?.kind === 'group') return;
-        event.preventDefault();
-        event.stopPropagation();
-        const drag = this.drag;
-        this.endDrag();
-        if (!list || drag?.kind !== 'item' || drag.id === id) return;
-        if (list === TOP && isSub(drag.id)) return;
-        this.mainNav.moveEntry(drag.id, list, id);
-    }
-
-    @action dragOverGroup(groupId, event) {
-        if (!this.drag) return;
-        event.preventDefault();
-        event.stopPropagation();
-        const kind = this.drag.kind === 'group' ? 'group' : 'gend';
-        if (this.over?.kind !== kind || this.over.id !== groupId) this.over = { kind, id: groupId };
-    }
-
-    @action dropOnGroup(groupId, event) {
-        event.preventDefault();
-        event.stopPropagation();
-        const drag = this.drag;
-        this.endDrag();
-        if (!drag) return;
-        if (drag.kind === 'group') this.mainNav.moveGroup(drag.id, groupId);
-        else this.mainNav.moveEntry(drag.id, groupId, null);
-    }
-
-    @action dragOverZone(event) {
-        if (!this.drag) return;
-        event.preventDefault();
-        if (this.over?.kind !== 'zone') this.over = { kind: 'zone' };
-    }
-
-    @action dropOnZone(event) {
-        event.preventDefault();
-        const drag = this.drag;
-        this.endDrag();
-        if (drag?.kind === 'item') this.mainNav.pinToTop(drag.id);
-    }
-
-    @action endDrag() {
-        this.drag = null;
-        this.over = null;
-    }
-
-    // ── keyboard reorder: ⋯ menu and Alt+↑ / Alt+↓ ──────────────────────────────────────────────────────────────────
-
-    @action toggleEntryMenu(id, event) {
-        event.preventDefault();
-        event.stopPropagation();
-        this.menuFor = this.menuFor === id ? null : id;
-    }
-
-    @action moveBy(id, delta, event) {
-        event?.preventDefault();
-        event?.stopPropagation();
-        this.menuFor = null;
-        this.mainNav.moveEntryBy(id, delta);
-        this.refocus(id);
-    }
-
-    @action groupBy(id, delta, event) {
-        event?.preventDefault();
-        event?.stopPropagation();
-        this.menuFor = null;
-        this.mainNav.moveGroupBy(id, delta);
-        this.refocus(id, 'group');
-    }
-
-    @action pin(id, event) {
-        event?.preventDefault();
-        event?.stopPropagation();
-        this.menuFor = null;
-        this.mainNav.pinToTop(id);
-        this.refocus(id);
-    }
-
-    @action moveTo(id, groupId, event) {
-        event?.preventDefault();
-        event?.stopPropagation();
-        this.menuFor = null;
-        this.mainNav.moveEntry(id, groupId, null);
-        this.refocus(id);
-    }
-
-    @action entryKey(id, event) {
-        if (!event.altKey || (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') || this.layout === 'h') return;
-        this.moveBy(id, event.key === 'ArrowUp' ? -1 : 1, event);
-    }
-
-    @action groupKey(id, event) {
-        if (!event.altKey || (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') || this.layout === 'h') return;
-        this.groupBy(id, event.key === 'ArrowUp' ? -1 : 1, event);
-    }
-
-    /** Keep the keyboard on the entry that moved (it re-renders in its new place). */
-    refocus(id, kind = 'entry') {
-        requestAnimationFrame(() => document.querySelector(`#sc-nav [data-nav-${kind}="${CSS.escape(id)}"]`)?.focus());
-    }
-
     // ── document listeners ─────────────────────────────────────────────────────────────────────────────────────────
 
     closeFloating() {
-        this.fly = null;
-        this.tip = null;
-        this.menuFor = null;
+        if (this.fly !== null) this.fly = null;
+        if (this.tip !== null) this.tip = null;
     }
 
     onDocumentKey = (event) => {
@@ -387,8 +236,8 @@ export default class MainNavComponent extends Component {
     };
 
     onDocumentClick = (event) => {
-        if (!this.fly && !this.menuFor) return;
-        if (event.target?.closest?.('.sc-nav-items, .sc-nav-sub-items, .sc-nav-more, .sc-nav-more-menu')) return;
+        if (!this.fly) return;
+        if (event.target?.closest?.('.sc-nav-items, .sc-nav-sub-items')) return;
         if (event.target?.closest?.('.sc-nav-gh') && this.layout === 'h') return;
         this.closeFloating();
     };

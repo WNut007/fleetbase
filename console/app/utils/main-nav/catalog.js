@@ -5,8 +5,7 @@
  *
  * Shapes
  *   item  { id, label, icon, route, query?, models?, permission?, visiblePermission?, gate?, admin?, match? }
- *   sub   { id: 'sub:...', label, icon, gate?, admin?, children: [item, ...] }   (a titled list inside a group;
- *          moves as one entry, its children keep their order)
+ *   sub   { id: 'sub:...', label, icon, gate?, admin?, children: [item, ...] }   (a titled list inside a group)
  *   group { id, label, icon, entries: [item | sub, ...] }
  * `label` is the i18n key under console.main-nav.items / .groups / .subs. `gate` = the extension that must be
  * installed and visible (header id: fleet-ops, ledger, iam, developers, registry-bridge). `admin` = system admins only.
@@ -14,6 +13,11 @@
  *
  * Old menu -> new group: see MENU_MAPPING at the bottom (also listed in the report).
  */
+
+/** groupId of the items above the groups. */
+export const TOP = 'top';
+
+export const isSub = (id) => typeof id === 'string' && id.startsWith('sub:');
 
 const FO = 'console.fleet-ops';
 const LEDGER = 'console.ledger';

@@ -1,16 +1,19 @@
 import Service, { inject as service } from '@ember/service';
-import { tracked } from '@glimmer/tracking';
-import { action } from '@ember/object';
-import { debounce, later, cancel } from '@ember/runloop';
-import { TOP_ITEMS, GROUPS, REGISTRY_ROUTES } from '../utils/main-nav/catalog';
-import { TOP, defaultOrder, mergeOrder, moveEntry, moveGroup, moveEntryBy, moveGroupBy, sameOrder, isSub, listOf } from '../utils/main-nav/order';
+import { tracked, cached } from '@glimmer/tracking';
+import { action, get } from '@ember/object';
+import { TOP, TOP_ITEMS, GROUPS, REGISTRY_ROUTES, isSub } from '../utils/main-nav/catalog';
 import { computeHits } from '../utils/main-nav/search';
 
 export const NAV_POS_KEY = 'tms.navPos';
 export const NAV_MINI_KEY = 'tms.navMini';
-export const NAV_ORDER_KEY = 'tms.navOrder';
 const LOCALES = { th: 'th-th', en: 'en-us' };
-const SAVE_DELAY = 400;
+/** Registry lists the menu reads. Modules may add to them after the first page (utils/deferred-extension). */
+const REGISTRY_LISTS = [
+    ['header', 'menu-item'],
+    ['console:settings', 'menu-item'],
+    ['console:admin', 'menu-item'],
+    ['console:admin', 'menu-panel'],
+];
 
 function readStorage(key) {
     try {
@@ -22,21 +25,20 @@ function readStorage(key) {
 
 function writeStorage(key, value) {
     try {
-        if (value === null) window.localStorage.removeItem(key);
-        else window.localStorage.setItem(key, value);
+        window.localStorage.setItem(key, value);
     } catch {
         // storage unavailable (private mode): the choice lasts for this page only
     }
 }
 
 /**
- * The console main menu (docs/cc-menu-redesign.md): which items this user may open, in their saved order, plus the
+ * The console main menu (docs/cc-menu-redesign.md): which items this user may open, plus the
  * layout (vertical / icon rail / horizontal), search and the active page. One instance for the whole console.
  *
  * Layout: classes on <html> (nav-h = horizontal bar, nav-mini = icon rail), remembered per browser in localStorage
  * (tms.navPos / tms.navMini) and applied before first paint by the inline script in app/index.html.
- * Order: per user on the server (int/v1/ui-preferences/nav-order -> users.options, read once per session),
- * with a browser copy (tms.navOrder:<user>) so the saved order shows at once and survives a failed request.
+ * Speed: the menu (about 100 items, each with permission checks and labels) is built once and cached; it is rebuilt only
+ * when the user, the language or the registered modules change. A page change only looks up the active item.
  */
 export default class MainNavService extends Service {
     @service router;
@@ -44,22 +46,15 @@ export default class MainNavService extends Service {
     @service currentUser;
     @service universe;
     @service intl;
-    @service fetch;
     @service('universe/menu-service') menuService;
+    @service('universe/registry-service') registryService;
 
     @tracked pos = readStorage(NAV_POS_KEY) === 'horizontal' ? 'horizontal' : 'vertical';
     @tracked mini = readStorage(NAV_MINI_KEY) === '1';
-    @tracked savedOrder = null;
     @tracked openGroupId = null;
     @tracked query = '';
     @tracked selected = 0;
     @tracked drawerOpen = false;
-    @tracked toast = null;
-    @tracked orderLoaded = false;
-
-    #saveTimer = null;
-    #toastTimer = null;
-    #loadedFor = null;
 
     constructor() {
         super(...arguments);
@@ -70,8 +65,6 @@ export default class MainNavService extends Service {
     willDestroy() {
         super.willDestroy(...arguments);
         this.router.off('routeDidChange', this, this.onRouteChange);
-        cancel(this.#saveTimer);
-        cancel(this.#toastTimer);
     }
 
     // ── layout ─────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -245,16 +238,10 @@ export default class MainNavService extends Service {
 
     // ── the menu ───────────────────────────────────────────────────────────────────────────────────────────────────
 
-    get defaultOrder() {
-        return defaultOrder(TOP_ITEMS, GROUPS);
-    }
-
-    get order() {
-        return mergeOrder(this.savedOrder, this.defaultOrder);
-    }
-
     /** Every entry the user may see, by id: items (with labels) and subs (with their visible children). */
+    @cached
     get catalog() {
+        this.#watchRegistry();
         const entries = {};
         const groups = {};
         for (const item of TOP_ITEMS) {
@@ -280,22 +267,24 @@ export default class MainNavService extends Service {
         return { entries, groups };
     }
 
-    /** The menu as shown: top items and the non-empty groups, in the user's order. */
-    get menu() {
-        const { entries, groups } = this.catalog;
-        const order = this.order;
-        const placed = (list) => (order.items[list] ?? []).map((id) => entries[id]).filter(Boolean);
-        const top = placed(TOP).map((e) => ({ ...e, groupId: TOP }));
-        const shownGroups = order.groups.map((gid) => ({ ...groups[gid], entries: placed(gid).map((e) => this.#inGroup(e, gid)) })).filter((g) => g.entries.length);
-        return { top, groups: shownGroups };
+    /** Rebuild the cached menu when a module adds an item to a list that already exists (plain arrays do not track that). */
+    #watchRegistry() {
+        for (const [section, list] of REGISTRY_LISTS) get(this.registryService.getRegistry(section, list), '[]');
     }
 
-    #inGroup(entry, groupId) {
-        if (!entry.isSub) return { ...entry, groupId };
-        return { ...entry, groupId, children: entry.children.map((c) => ({ ...c, groupId })) };
+    /** The menu as shown: top items and the non-empty groups, in catalog order. */
+    @cached
+    get menu() {
+        const { entries, groups } = this.catalog;
+        const shown = (list) => list.map((entry) => entries[entry.id]).filter(Boolean);
+        return {
+            top: shown(TOP_ITEMS),
+            groups: GROUPS.map((group) => ({ ...groups[group.id], entries: shown(group.entries) })).filter((group) => group.entries.length),
+        };
     }
 
     /** Visible items (sub children included) in menu order, with their group / sub labels: search and keyboard. */
+    @cached
     get rows() {
         const { top, groups } = this.menu;
         const rows = [];
@@ -319,17 +308,10 @@ export default class MainNavService extends Service {
         return rows;
     }
 
-    get visibleGroupIds() {
-        return this.menu.groups.map((g) => g.id);
-    }
-
-    isEntryVisible(id) {
-        return id in this.catalog.entries;
-    }
-
     // ── active page / breadcrumbs ──────────────────────────────────────────────────────────────────────────────────
 
     /** The item for the current page: the longest route prefix wins; `match` settles items that share a route. */
+    @cached
     get activeEntry() {
         const name = this.router.currentRouteName ?? '';
         const route = this.router.currentRoute;
@@ -383,6 +365,7 @@ export default class MainNavService extends Service {
 
     // ── search ─────────────────────────────────────────────────────────────────────────────────────────────────────
 
+    @cached
     get hits() {
         return computeHits(this.rows, this.query);
     }
@@ -393,8 +376,9 @@ export default class MainNavService extends Service {
     }
 
     @action setQuery(value) {
-        this.query = value ?? '';
-        this.selected = 0;
+        const query = value ?? '';
+        if (query !== this.query) this.query = query;
+        if (this.selected !== 0) this.selected = 0;
     }
 
     @action moveSelection(delta) {
@@ -418,94 +402,5 @@ export default class MainNavService extends Service {
             return this.universe.transitionMenuItem(row.registryRoute, row.registryItem);
         }
         return row.query ? this.router.transitionTo(row.route, { queryParams: row.query }) : this.router.transitionTo(row.route);
-    }
-
-    // ── order ──────────────────────────────────────────────────────────────────────────────────────────────────────
-
-    get #storageKey() {
-        return `${NAV_ORDER_KEY}:${this.currentUser.id ?? 'anon'}`;
-    }
-
-    /** Browser copy first (no flash), then the server copy once per user per session. */
-    async loadOrder() {
-        const userId = this.currentUser.id;
-        if (!userId || userId === 'anon' || this.#loadedFor === userId) return;
-        this.#loadedFor = userId;
-
-        try {
-            const local = readStorage(this.#storageKey);
-            if (local) this.savedOrder = JSON.parse(local);
-        } catch {
-            this.savedOrder = null;
-        }
-
-        try {
-            const response = await this.fetch.get('ui-preferences/nav-order', {});
-            if (response && 'order' in response && response.order && !sameOrder(response.order, this.savedOrder)) {
-                this.savedOrder = response.order;
-                writeStorage(this.#storageKey, JSON.stringify(response.order));
-            }
-        } catch {
-            // offline or an older API: the browser copy stays
-        } finally {
-            this.orderLoaded = true;
-        }
-    }
-
-    #commit(order, message = 'saved') {
-        if (sameOrder(order, this.order)) return;
-        this.savedOrder = order;
-        writeStorage(this.#storageKey, JSON.stringify(order));
-        this.#saveTimer = debounce(this, this.#push, order, SAVE_DELAY);
-        this.flash(message);
-    }
-
-    #push(order) {
-        return this.fetch.put('ui-preferences/nav-order', { order }).catch(() => {});
-    }
-
-    @action moveEntry(id, toList, beforeId = null) {
-        const next = moveEntry(this.order, id, toList, beforeId);
-        if (toList !== TOP) this.openGroupId = toList;
-        this.#commit(next);
-    }
-
-    @action pinToTop(id) {
-        this.moveEntry(id, TOP, null);
-    }
-
-    @action moveGroup(id, beforeId = null) {
-        this.#commit(moveGroup(this.order, id, beforeId), 'group-saved');
-    }
-
-    @action moveEntryBy(id, delta) {
-        const next = moveEntryBy(this.order, id, delta, (x) => this.isEntryVisible(x), this.visibleGroupIds);
-        const list = listOf(next, id);
-        if (list && list !== TOP) this.openGroupId = list;
-        this.#commit(next);
-    }
-
-    @action moveGroupBy(id, delta) {
-        this.#commit(moveGroupBy(this.order, id, delta, this.visibleGroupIds), 'group-saved');
-    }
-
-    @action resetOrder() {
-        this.savedOrder = null;
-        writeStorage(this.#storageKey, null);
-        cancel(this.#saveTimer);
-        this.fetch.put('ui-preferences/nav-order', { order: null }).catch(() => {});
-        this.flash('reset');
-    }
-
-    listOf(id) {
-        return listOf(this.order, id);
-    }
-
-    // ── toast ──────────────────────────────────────────────────────────────────────────────────────────────────────
-
-    @action flash(kind) {
-        this.toast = this.intl.t(`console.main-nav.toast.${kind}`);
-        cancel(this.#toastTimer);
-        this.#toastTimer = later(this, () => (this.toast = null), 1800);
     }
 }

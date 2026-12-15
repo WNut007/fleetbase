@@ -1,11 +1,9 @@
 import { module, test } from 'qunit';
 import { setupTest } from '@fleetbase/console/tests/helpers';
-import { settled } from '@ember/test-helpers';
-import Service from '@ember/service';
 import register from '@fleetbase/console/tests/helpers/main-nav-stubs';
-import { NAV_POS_KEY, NAV_MINI_KEY, NAV_ORDER_KEY } from '@fleetbase/console/services/main-nav';
+import { NAV_POS_KEY, NAV_MINI_KEY } from '@fleetbase/console/services/main-nav';
 
-const KEYS = [NAV_POS_KEY, NAV_MINI_KEY, `${NAV_ORDER_KEY}:u1`];
+const KEYS = [NAV_POS_KEY, NAV_MINI_KEY];
 
 const ids = (menu) => ({ top: menu.top.map((i) => i.id), groups: menu.groups.map((g) => g.id) });
 const groupEntries = (menu, gid) => menu.groups.find((g) => g.id === gid)?.entries.map((e) => e.id) ?? [];
@@ -191,66 +189,40 @@ module('Unit | Service | main-nav', function (hooks) {
         assert.strictEqual(nav.activeId, null, 'pages outside the menu: no active item');
     });
 
-    test('order: saved per user (browser copy + server), merged with new items, reset to the default', async function (assert) {
-        const calls = register(this.owner, { server: { groups: ['settings', 'ops'], items: { top: ['orders'], ops: ['scheduler'] } } });
+    test('the menu is built once: a page change, a search or a second read does not check permissions again', function (assert) {
+        const calls = register(this.owner);
         const nav = this.owner.lookup('service:main-nav');
+        const router = this.owner.lookup('service:router');
 
-        await nav.loadOrder();
-        assert.deepEqual(calls.get, ['ui-preferences/nav-order'], 'read once from the server');
-        assert.deepEqual(ids(nav.menu).top, ['dashboard', 'live-map', 'orders'], 'the server pin is applied; dashboard / live map (not in it) keep their default place at the start');
-        assert.strictEqual(ids(nav.menu).groups[0], 'settings');
-        assert.deepEqual(groupEntries(nav.menu, 'ops').slice(0, 2), ['scheduler', 'orchestrator'], 'new items keep their default place');
-        assert.ok(window.localStorage.getItem(`${NAV_ORDER_KEY}:u1`), 'browser copy written');
+        const menu = nav.menu;
+        assert.strictEqual(nav.activeId, 'dashboard');
+        const checks = calls.can.length;
+        assert.ok(checks > 0 && checks < 400, `${checks} checks for the whole menu`);
 
-        await nav.loadOrder();
-        assert.strictEqual(calls.get.length, 1, 'not again in the same session');
-
-        nav.moveEntry('vehicles', 'top', null);
-        assert.strictEqual(nav.toast, 'บันทึกลำดับเมนูแล้ว');
-        await settled();
-        assert.strictEqual(calls.put.length, 1, 'one PUT after the debounce');
-        assert.strictEqual(calls.put[0][0], 'ui-preferences/nav-order');
-        assert.deepEqual(calls.put[0][1].order.items.top, ['dashboard', 'live-map', 'orders', 'vehicles']);
-
-        nav.moveGroup('res', 'settings');
-        await settled();
-        assert.strictEqual(calls.put[1][1].order.groups[0], 'res');
-
-        nav.resetOrder();
-        await settled();
-        assert.deepEqual(calls.put[2], ['ui-preferences/nav-order', { order: null }]);
-        assert.strictEqual(window.localStorage.getItem(`${NAV_ORDER_KEY}:u1`), null);
-        assert.deepEqual(ids(nav.menu).top, ['dashboard', 'live-map']);
+        router.currentRouteName = 'console.fleet-ops.management.drivers.index';
+        assert.strictEqual(nav.activeId, 'drivers', 'the active item follows the page');
+        nav.setQuery('รถ');
+        assert.ok(nav.hits.list.length);
+        assert.strictEqual(nav.menu, menu, 'the same menu');
+        assert.strictEqual(calls.can.length, checks, 'no further permission checks');
     });
 
-    test('order: the browser copy shows at once; a failed server call keeps it', async function (assert) {
-        window.localStorage.setItem(`${NAV_ORDER_KEY}:u1`, JSON.stringify({ groups: ['rep', 'ops'], items: { top: ['issues'] } }));
+    test('the menu is rebuilt when a module registers an item later', function (assert) {
         register(this.owner);
-        this.owner.register(
-            'service:fetch',
-            class extends Service {
-                get() {
-                    return Promise.reject(new Error('offline'));
-                }
-                put() {
-                    return Promise.reject(new Error('offline'));
-                }
-            }
-        );
-        const nav = this.owner.lookup('service:main-nav');
-        await nav.loadOrder();
-        assert.deepEqual(ids(nav.menu).top, ['dashboard', 'live-map', 'issues']);
-        assert.strictEqual(ids(nav.menu).groups[0], 'rep');
-        assert.true(nav.orderLoaded);
-    });
+        const registry = this.owner.lookup('service:universe/registry-service');
+        registry.register('console:settings', 'menu-item', 'first', { slug: 'first', title: 'First' });
 
-    test('keyboard reorder through the service (Alt+↑/↓ and the ⋯ menu)', async function (assert) {
-        register(this.owner);
         const nav = this.owner.lookup('service:main-nav');
-        nav.moveEntryBy('scheduler', -1);
-        assert.deepEqual(groupEntries(nav.menu, 'ops').slice(0, 2), ['scheduler', 'orders']);
-        nav.moveGroupBy('res', -1);
-        assert.strictEqual(ids(nav.menu).groups[0], 'res');
-        await settled();
+        const items = this.owner.lookup('service:universe/menu-service').settingsMenuItems;
+        const settingsIds = () =>
+            nav.menu.groups
+                .find((g) => g.id === 'settings')
+                .entries.find((e) => e.id === 'sub:set-org')
+                .children.map((c) => c.id);
+        assert.notOk(settingsIds().includes('reg:settings:late'));
+
+        items.push({ slug: 'late', title: 'Late module' });
+        registry.register('console:settings', 'menu-item', 'late', { slug: 'late', title: 'Late module' });
+        assert.ok(settingsIds().includes('reg:settings:late'), 'shown without a reload');
     });
 });
