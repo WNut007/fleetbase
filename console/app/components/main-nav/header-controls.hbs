@@ -1,4 +1,4 @@
-{{! Left of the top header: phone menu button, rail grip (vertical layouts), breadcrumb org › group › page. }}
+{{! Left of the top header: phone menu button, menu size button (vertical layouts), breadcrumb org › group › page. }}
 <div class="sc-hdr" data-test-nav-header>
     <button
         type="button"
@@ -18,7 +18,7 @@
             aria-pressed={{if this.mainNav.isMini "true" "false"}}
             {{on "click" this.mainNav.toggleMini}}
             data-test-nav-size
-        ><span class="sc-hdr-size-grip"></span><MainNav::Icon @name="caret-left" /></button>
+        ><MainNav::Icon @name="caret-left" /></button>
     {{/unless}}
     <nav class="sc-crumbs" aria-label={{t "console.main-nav.aria.breadcrumb"}} data-test-nav-crumbs>
         <span class="sc-crumb-org">{{this.mainNav.crumbs.org}}</span>

@@ -124,16 +124,11 @@ html[data-theme='midnight'] {
     display: inline-flex;
     align-items: stretch;
     flex: none;
-    width: 44px;
+    width: 28px;
     height: 28px;
     border: 1px solid var(--border);
     background: var(--surface);
     border-radius: 2px;
-}
-
-.sc-hdr-size-grip {
-    width: 33%;
-    border-right: 1px solid var(--border);
 }
 
 .sc-hdr-size .sc-nav-icon {
