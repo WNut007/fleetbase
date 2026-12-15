@@ -5193,6 +5193,9 @@ vroom:
     title: ตั้งค่า VROOM
     api-key: VROOM API Key
 ember-ui:
+    save-guard:
+        date: "วันที่ไม่ถูกต้อง แก้ช่องที่ขึ้นกรอบแดงก่อนบันทึก (วว/ดด/ปปปป)"
+        number: "ใส่ได้เฉพาะตัวเลข"
     components:
         drawer:
             back: กลับ
@@ -5416,6 +5419,16 @@ ember-ui:
                 remove-widget-from-the-dashboard: เอา Widget ออกจาก Dashboard
             widget-panel:
                 clear-search: ล้างการค้นหา
+        entry-grid:
+            sort: "คลิกเพื่อเรียง"
+            drag: "ลากเพื่อเรียง"
+            delete: "ลบแถว"
+            add: "เพิ่มแถว"
+            empty: "ยังไม่มีรายการ"
+            hint: "ลากที่ ⋮⋮ เพื่อเรียงลำดับ · คลิกแถวเพื่อแก้ไข"
+            hint-fixed: "คลิกแถวเพื่อแก้ไข"
+        date-picker:
+            type-as: "พิมพ์วันที่แบบ วว/ดด/ปปปป เช่น 15/01/2570"
         date-time-input:
             date-input: ช่องวันที่
             time-input: ช่องเวลา
@@ -5512,6 +5525,7 @@ ember-ui:
                     create-new: สร้างใหม่
                     'no': ไม่มี{_resource}
                 panel:
+                    unsaved: "มีการแก้ไขที่ยังไม่บันทึก"
                     header-actions:
                         create-model: สร้าง
                         save-changes: บันทึกการเปลี่ยนแปลง

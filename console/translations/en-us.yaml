@@ -1280,6 +1280,9 @@ layout:
         keyboard-shortcuts: Show keyboard shortcuts
         changelog: Changelog
 ember-ui:
+    save-guard:
+        date: "A date is not valid. Fix the box with the red border before saving (dd/mm/yyyy)"
+        number: "Numbers only"
     components:
         drawer:
             back: Back
@@ -1503,6 +1506,16 @@ ember-ui:
                 remove-widget-from-the-dashboard: Remove widget from the dashboard
             widget-panel:
                 clear-search: Clear search
+        entry-grid:
+            sort: "Click to sort"
+            drag: "Drag to reorder"
+            delete: "Delete row"
+            add: "Add row"
+            empty: "No items yet"
+            hint: "Drag ⋮⋮ to reorder · click a row to edit"
+            hint-fixed: "Click a row to edit"
+        date-picker:
+            type-as: "Type the date as dd/mm/yyyy, e.g. 15/01/2027"
         date-time-input:
             date-input: Date Input
             time-input: Time Input
@@ -1599,6 +1612,7 @@ ember-ui:
                     create-new: Create New
                     'no': No {_resource}
                 panel:
+                    unsaved: "Unsaved changes"
                     header-actions:
                         create-model: Create {model}
                         save-changes: Save Changes
