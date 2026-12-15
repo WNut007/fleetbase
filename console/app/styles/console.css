@@ -103,7 +103,7 @@ body.fleetbase-console .snm-dropdown-card {
     justify-content: space-between;
     gap: 1rem;
     width: 100%;
-    padding: 0.625rem 2.5rem;
+    padding: 10px 14px;
     border-bottom: 1px solid #e5e7eb;
     background-color: #fff;
     box-shadow: 0 1px 2px rgb(15 23 42 / 5%);
@@ -141,14 +141,16 @@ body[data-theme='dark'] .console-dashboard-title h1 {
     justify-content: flex-end;
 }
 
+/* GridStack puts 8px around every widget: 16px between widgets, and the wrapper takes the outer 8px back, so the
+   dashboard starts on the page gutter. */
 .console-dashboard-create-wrapper {
-    padding: 1rem 2.5rem;
+    padding: 0;
+    margin: -8px;
 }
 
 /*
  * The fleet-ops overview dashboard draws its own header (logo, title, filters and the dashboard menu), so the
- * console bar above it goes; the page sits on the theme background with ~20px margins (gridstack insets each
- * widget by 10px). Other dashboards keep the bar.
+ * console bar above it goes; the page sits on the theme background. Other dashboards keep the bar.
  */
 .console-dashboard-page:has(+ .console-dashboard-create-wrapper .sc-ov-header) {
     display: none;
@@ -158,9 +160,6 @@ body[data-theme='dark'] .console-dashboard-title h1 {
     background: var(--bg);
 }
 
-.console-dashboard-create-wrapper:has(.sc-ov-header) {
-    padding: 4px 10px 10px;
-}
 
 @media (width <= 767px) {
     .console-dashboard-page {
@@ -176,9 +175,6 @@ body[data-theme='dark'] .console-dashboard-title h1 {
         flex-wrap: wrap;
     }
 
-    .console-dashboard-create-wrapper {
-        padding: 1rem;
-    }
 }
 
 /*
