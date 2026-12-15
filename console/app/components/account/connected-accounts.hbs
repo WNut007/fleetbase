@@ -6,7 +6,7 @@
             <h4 class="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-2">{{t "auth.login.oauth.linked-heading"}}</h4>
             <div class="space-y-2" data-test-linked-providers>
                 {{#each this.identities as |identity|}}
-                    <div class="flex items-center justify-between rounded-md border border-gray-200 dark:border-gray-700 px-3 py-2">
+                    <div class="flex items-center justify-between rounded border border-gray-200 dark:border-gray-700 px-3 py-2">
                         <div class="flex items-center">
                             <span class="mr-3 inline-flex text-gray-700 dark:text-gray-200">
                                 <Auth::OauthProviderLogo @provider={{identity.provider}} @icon={{identity.icon}} />
@@ -39,7 +39,7 @@
             </h4>
             <div class="space-y-2" data-test-available-providers>
                 {{#each this.available as |provider|}}
-                    <div class="flex items-center justify-between rounded-md border border-dashed border-gray-300 dark:border-gray-700 px-3 py-2">
+                    <div class="flex items-center justify-between rounded border border-dashed border-gray-300 dark:border-gray-700 px-3 py-2">
                         <div class="flex items-center">
                             <span class="mr-3 inline-flex text-gray-700 dark:text-gray-200">
                                 <Auth::OauthProviderLogo @provider={{provider.id}} @icon={{provider.icon}} />

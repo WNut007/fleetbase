@@ -80,7 +80,7 @@
 
             {{#if this.serverConfig.last_sync_error}}
                 <div
-                    class="mt-4 flex items-start rounded-md border border-red-400 bg-red-50 px-3 py-2 text-xs text-red-800 dark:border-red-700 dark:bg-red-900 dark:text-red-100"
+                    class="mt-4 flex items-start rounded border border-red-400 bg-red-50 px-3 py-2 text-xs text-red-800 dark:border-red-700 dark:bg-red-900 dark:text-red-100"
                     data-test-socket-sync-error
                 >
                     <FaIcon @icon="triangle-exclamation" class="mr-2 mt-0.5" />
@@ -90,7 +90,7 @@
 
             {{#if this.isOutOfSync}}
                 <div
-                    class="mt-4 flex items-start rounded-md border border-yellow-400 bg-yellow-50 px-3 py-2 text-xs text-yellow-800 dark:border-yellow-700 dark:bg-yellow-900 dark:text-yellow-100"
+                    class="mt-4 flex items-start rounded border border-yellow-400 bg-yellow-50 px-3 py-2 text-xs text-yellow-800 dark:border-yellow-700 dark:bg-yellow-900 dark:text-yellow-100"
                     data-test-socket-out-of-sync
                 >
                     <FaIcon @icon="clock" class="mr-2 mt-0.5" />
@@ -105,25 +105,25 @@
                 prefix and reason. The 50 most frequent are shown. Tokens and ids are never included.
             </p>
             {{#if this.denials.length}}
-                <div class="overflow-x-auto border-t border-gray-200 dark:border-gray-700" data-test-socket-denials>
-                    <table class="min-w-full text-sm">
+                <div class="table-wrapper table-fluid is-panel" data-test-socket-denials>
+                    <table>
                         <thead>
-                            <tr class="text-left text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400">
-                                <th class="px-4 py-2">Client</th>
-                                <th class="px-4 py-2">Channel prefix</th>
-                                <th class="px-4 py-2">Reason</th>
-                                <th class="px-4 py-2 text-right">Count</th>
-                                <th class="px-4 py-2">Last</th>
+                            <tr>
+                                <th>Client</th>
+                                <th>Channel prefix</th>
+                                <th>Reason</th>
+                                <th class="sc-cell-number">Count</th>
+                                <th>Last</th>
                             </tr>
                         </thead>
                         <tbody>
                             {{#each this.denials as |row|}}
-                                <tr class="border-t border-gray-100 text-gray-800 dark:border-gray-800 dark:text-gray-200" data-test-socket-denial>
-                                    <td class="px-4 py-2 font-mono text-xs">{{or row.client "unknown"}}</td>
-                                    <td class="px-4 py-2 font-mono text-xs">{{or row.prefix "(token)"}}</td>
-                                    <td class="px-4 py-2 font-mono text-xs">{{row.reason}}</td>
-                                    <td class="px-4 py-2 text-right">{{row.count}}</td>
-                                    <td class="px-4 py-2 text-xs">{{row.lastAtLabel}}</td>
+                                <tr data-test-socket-denial>
+                                    <td class="sc-cell-code">{{or row.client "unknown"}}</td>
+                                    <td class="sc-cell-code">{{or row.prefix "(token)"}}</td>
+                                    <td class="sc-cell-code">{{row.reason}}</td>
+                                    <td class="sc-cell-number">{{row.count}}</td>
+                                    <td>{{row.lastAtLabel}}</td>
                                 </tr>
                             {{/each}}
                         </tbody>
@@ -135,7 +135,7 @@
         </ContentPanel>
 
         <ContentPanel @title="Socket Settings" @open={{true}} @wrapperClass="bordered-classic">
-            <div class="mb-4 rounded-md border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-900 dark:border-blue-900 dark:bg-blue-900 dark:text-blue-100" data-test-socket-key-help>
+            <div class="mb-4 rounded border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-900 dark:border-blue-900 dark:bg-blue-900 dark:text-blue-100" data-test-socket-key-help>
                 <p>
                     Settings saved here override the environment on the API and the socket server. The socket server picks up a change within about 30 seconds, without a restart.
                     Tick "Use environment" to clear a setting and go back to the environment value.
@@ -240,7 +240,7 @@
     {{/if}}
 
     <ContentPanel @title="SocketCluster Connection" @open={{true}} @wrapperClass="bordered-classic">
-        <div id="output" class="font-mono rounded-lg max-h-full px-6 py-4 overflow-y-scroll bg-black shadow-inner dark:shadow-none">
+        <div id="output" class="font-mono rounded max-h-full px-6 py-4 overflow-y-scroll bg-black shadow-inner dark:shadow-none">
             <div class="flex items-center justify-between mb-4">
                 <div class="block w-1/2 font-mono text-sm font-semibold text-green-300">
                     Output
@@ -258,7 +258,7 @@
 
             <div>
                 {{#each this.events as |event|}}
-                    <div class="mb-3 text-sm font-mono rounded-lg shadow-sm flex flex-row" data-test-socket-event>
+                    <div class="mb-3 text-sm font-mono rounded shadow-sm flex flex-row" data-test-socket-event>
                         <div class="text-{{event.color}}-300 uppercase text-sm font-mono pr-2 flex-shrink-0">
                             [{{event.time}}]:
                         </div>
@@ -277,7 +277,7 @@
         </div>
         {{#if this.testResponse}}
             <div
-                class="flex flex-row items-center rounded-lg border
+                class="flex flex-row items-center rounded border
                     {{if (eq this.testResponse.status 'error') 'border-red-900 bg-red-800 text-red-100' 'border-green-900 bg-green-800 text-green-100'}}
                     shadow-sm my-2 px-4 py-2"
             >

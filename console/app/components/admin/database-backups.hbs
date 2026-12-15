@@ -20,7 +20,7 @@
 
         {{#if this.lastRunFailed}}
             <div
-                class="mt-4 flex items-start rounded-md border border-red-400 bg-red-50 px-3 py-2 text-xs text-red-800 dark:border-red-700 dark:bg-red-900 dark:text-red-100"
+                class="mt-4 flex items-start rounded border border-red-400 bg-red-50 px-3 py-2 text-xs text-red-800 dark:border-red-700 dark:bg-red-900 dark:text-red-100"
                 data-test-failed-warning
             >
                 <FaIcon @icon="triangle-exclamation" class="mr-2 mt-0.5" />
@@ -30,7 +30,7 @@
 
         {{#if this.isStale}}
             <div
-                class="mt-4 flex items-center rounded-md border border-yellow-400 bg-yellow-50 px-3 py-2 text-xs text-yellow-800 dark:border-yellow-700 dark:bg-yellow-900 dark:text-yellow-100"
+                class="mt-4 flex items-center rounded border border-yellow-400 bg-yellow-50 px-3 py-2 text-xs text-yellow-800 dark:border-yellow-700 dark:bg-yellow-900 dark:text-yellow-100"
                 data-test-stale-warning
             >
                 <FaIcon @icon="triangle-exclamation" class="mr-2" />

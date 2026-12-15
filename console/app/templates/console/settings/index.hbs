@@ -57,7 +57,7 @@
                             src={{img.url}}
                             @fallbackSrc={{config "defaultValues.placeholderImage"}}
                             alt={{img.label}}
-                            class="h-20 w-64 border border-gray-200 dark:border-gray-700 rounded-md object-contain"
+                            class="h-20 w-64 border border-gray-200 dark:border-gray-700 rounded object-contain"
                         />
                         <FileUpload @name={{img.label}} @accept="image/*" @onFileAdded={{fn this.uploadFile img.type}} as |queue|>
                             <span tabindex={{0}} class="sc-btn sc-btn--ghost sc-btn--34" data-test-upload={{img.type}}>

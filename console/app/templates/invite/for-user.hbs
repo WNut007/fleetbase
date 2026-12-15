@@ -1,6 +1,6 @@
 <div class="min-h-screen bg-gray-50 dark:bg-gray-900 flex flex-col justify-center py-12">
     <div class="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
-        <div class="bg-white dark:bg-gray-800 py-8 px-4 shadow sm:rounded-lg sm:px-10">
+        <div class="bg-white dark:bg-gray-800 py-8 px-4 shadow sm:rounded sm:px-10">
             <div class="mb-6">
                 <Image src={{@model.logo_url}} @fallbackSrc="/images/shipcode-tms-logo.svg" alt={{t "app.name"}} width="160" height="56" class="mx-auto mb-3" />
                 <h2 class="text-center text-base font-extrabold text-gray-900 dark:text-white truncate">
@@ -8,7 +8,7 @@
                 </h2>
             </div>
 
-            <div class="flex px-3 py-2 mb-6 rounded-md shadow-sm bg-blue-200">
+            <div class="flex px-3 py-2 mb-6 rounded shadow-sm bg-blue-200">
                 <div>
                     <FaIcon @icon="info-circle" class="text-blue-900 mr-4" />
                 </div>

@@ -1,7 +1,18 @@
 /*
  * Anuphan (SIL OFL 1.1, licence: public/fonts/anuphan/OFL.txt), self-hosted from @fontsource/anuphan 5.3.0.
  * Thai + Latin subsets, weights 400/500/600/700, woff2, font-display: swap. index.html preloads 400 + 600.
+ *
+ * Roboto Mono (SIL OFL 1.1, licence: public/fonts/roboto-mono/LICENSE), from @fontsource/roboto-mono 5.3.1:
+ * numbers, dates, record numbers and tags (--mono, ember-ui themes.css). Weight 400 here; 500-700 in login.css.
  */
+@font-face {
+    font-family: 'Roboto Mono';
+    font-style: normal;
+    font-display: swap;
+    font-weight: 400;
+    src: url('/fonts/roboto-mono/roboto-mono-latin-400-normal.woff2') format('woff2');
+}
+
 @font-face {
     font-family: 'Anuphan';
     font-style: normal;

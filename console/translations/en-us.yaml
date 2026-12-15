@@ -1788,6 +1788,8 @@ ember-ui:
             showing: Showing
             to: to
             summary: Showing {from}–{to} of {total} results
+            total: '{total} records in all'
+            page: Page
             count: '{total} results'
         query-builder:
             actions:
@@ -1947,6 +1949,13 @@ ember-ui:
                 driver-name:
                     no-driver-assigned: No driver assigned
             no-records-found: No records found
+            empty-state:
+                no-match: No {resource} match “{query}”
+                no-filter-match: No {resource} match the filters
+                none-yet: No {resource} yet
+                records: records
+                try-another: Try another search or filter
+                clear-search: Clear search
         template-builder:
             element-renderer:
                 image: Image

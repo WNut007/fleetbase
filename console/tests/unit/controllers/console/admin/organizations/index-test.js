@@ -646,9 +646,9 @@ module('Unit | Controller | console/admin/organizations/index | saved views', fu
         this.viewItems = () => this.controller.actionButtons[0].items.filter((item) => !item.separator);
     });
 
-    test('the table starts on its first page, twenty at a time, newest first', function (assert) {
+    test('the table starts on its first page, fifty at a time, newest first', function (assert) {
         assert.strictEqual(this.controller.page, 1);
-        assert.strictEqual(this.controller.limit, 20);
+        assert.strictEqual(this.controller.limit, 50);
         assert.strictEqual(this.controller.sort, '-created_at');
         assert.deepEqual(this.controller.companies, [], 'nothing is listed before the model loads');
     });

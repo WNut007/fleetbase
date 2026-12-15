@@ -89,18 +89,18 @@ module('Unit | Service | theme (Ship Code themes)', function (hooks) {
         assert.strictEqual(theme.uiTheme, 'light');
     });
 
-    test('Light Paper uses the forest-green accent; Slate stays the default', function (assert) {
+    test('Light Paper uses the TMS navy accent; Slate stays the default', function (assert) {
         const theme = this.owner.lookup('service:theme');
         const token = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim().toLowerCase();
 
         theme.setTheme('light');
-        assert.strictEqual(token('--accent'), '#1f4d2b');
-        assert.strictEqual(token('--accent-bg'), '#e8f0ea');
-        assert.strictEqual(token('--accent-hover'), '#163a20');
+        assert.strictEqual(token('--accent'), '#1e40af');
+        assert.strictEqual(token('--accent-bg'), '#e6ecfa');
+        assert.strictEqual(token('--accent-hover'), '#1e3a8a');
         assert.strictEqual(token('--accent-fg'), '#ffffff');
 
         theme.setTheme('slate');
-        assert.notStrictEqual(token('--accent'), '#1f4d2b', 'Slate keeps its own accent');
+        assert.strictEqual(token('--accent'), '#2563eb', 'Slate keeps its own accent');
         assert.strictEqual(resolveUiTheme(undefined), 'slate', 'Slate is still the default');
     });
 

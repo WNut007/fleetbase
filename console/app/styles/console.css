@@ -13,14 +13,6 @@ body[data-theme='dark'] .two-fa-enforcement-alert button#two-fa-setup-button.btn
     cursor: default;
 }
 
-.fleetbase-pagination-meta-info-wrapper.within-layout-section-header {
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    justify-content: right;
-    flex: 1;
-}
-
 .without-padding {
     padding: 0 !important;
 }

@@ -32,7 +32,7 @@
                 <h4 class="mb-3 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">App</h4>
                 <InputGroup @name="Logo" @helpText="Shown on the consent screen and under Account → Auth. A square image works best.">
                     <div class="flex flex-row items-center space-x-3">
-                        <div class="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-md border border-gray-200 bg-gray-50 dark:border-gray-700 dark:bg-gray-800">
+                        <div class="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded border border-gray-200 bg-gray-50 dark:border-gray-700 dark:bg-gray-800">
                             {{#if this.form.logo_url}}
                                 <img src={{this.form.logo_url}} alt="" class="h-full w-full object-contain" data-test-oauth-app-logo-preview />
                             {{else}}
@@ -78,7 +78,7 @@
                     />
                 </InputGroup>
                 <InputGroup @name="Allowed scopes" @helpText="The app can ask for these and nothing else. Organization scopes make the person pick an organization they administer.">
-                    <div class="space-y-1.5 rounded-md border border-gray-200 p-3 dark:border-gray-700">
+                    <div class="space-y-1.5 rounded border border-gray-200 p-3 dark:border-gray-700">
                         {{#each this.scopes as |scope|}}
                             <label class="flex items-start text-sm text-gray-700 dark:text-gray-300">
                                 <input type="checkbox" class="form-checkbox mr-2 mt-0.5" checked={{this.hasScope scope.scope}} {{on "change" (fn this.toggleScope scope.scope)}} />
@@ -258,7 +258,7 @@
         {{/each}}
     </div>
 {{else if (not this.load.isRunning)}}
-    <div class="rounded-md border border-dashed border-gray-300 px-4 py-8 text-center text-sm text-gray-500 dark:border-gray-700 dark:text-gray-400">
+    <div class="rounded border border-dashed border-gray-300 px-4 py-8 text-center text-sm text-gray-500 dark:border-gray-700 dark:text-gray-400">
         <FaIcon @icon="plug" class="mb-2 text-gray-400" />
         <p>No apps yet. Register one to offer “Continue with Fleetbase”.</p>
     </div>

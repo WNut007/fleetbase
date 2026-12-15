@@ -45,7 +45,7 @@
     <InputGroup @name="From Name" @helpText="Input the name for Fleetbase to send emails from." @value={{this.fromName}} @placeholder="From Name" disabled={{this.isLoading}} />
     {{#if this.testResponse}}
         <div
-            class="flex flex-row items-center rounded-lg border
+            class="flex flex-row items-center rounded border
                 {{if (eq this.testResponse.status 'error') 'border-red-900 bg-red-800 text-red-100' 'border-green-900 bg-green-800 text-green-100'}}
                 shadow-sm my-2 px-4 py-2"
         >

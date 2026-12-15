@@ -6,7 +6,7 @@
         <Layout::Settings::Section @icon="user" @title={{t "common.your-profile"}} @description={{t "console.account.index.section-desc"}}>
             <Layout::Settings::Row @label={{t "console.account.index.photos"}} @help={{t "console.account.index.photo-help"}} @wide={{true}}>
                 <div class="flex flex-row flex-wrap items-center gap-3">
-                    <Image src={{this.user.avatar_url}} @fallbackSrc={{config "defaultValues.userImage"}} alt={{this.user.name}} class="w-20 h-20 rounded-md object-cover" />
+                    <Image src={{this.user.avatar_url}} @fallbackSrc={{config "defaultValues.userImage"}} alt={{this.user.name}} class="w-20 h-20 rounded object-cover" />
                     <FileUpload @name={{t "console.account.index.photos"}} @accept="image/*" @onFileAdded={{this.uploadNewPhoto}} as |queue|>
                         <span tabindex={{0}} class="sc-btn sc-btn--ghost sc-btn--34" data-test-upload-avatar>
                             {{#if queue.files.length}}

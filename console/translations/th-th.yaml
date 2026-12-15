@@ -5701,6 +5701,8 @@ ember-ui:
             showing: แสดง
             to: ถึง
             summary: แสดง {from}–{to} จาก {total} รายการ
+            total: ทั้งหมด {total} รายการ
+            page: หน้า
             count: '{total} รายการ'
         query-builder:
             actions:
@@ -5860,6 +5862,13 @@ ember-ui:
                 driver-name:
                     no-driver-assigned: ยังไม่ได้มอบหมายคนขับ
             no-records-found: ไม่พบข้อมูล
+            empty-state:
+                no-match: ไม่พบ{resource}ที่ตรงกับ “{query}”
+                no-filter-match: ไม่พบ{resource}ที่ตรงกับตัวกรอง
+                none-yet: ยังไม่มี{resource}
+                records: รายการ
+                try-another: ลองเปลี่ยนคำค้นหรือตัวกรอง
+                clear-search: ล้างการค้นหา
         template-builder:
             element-renderer:
                 image: รูปภาพ

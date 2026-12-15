@@ -1,6 +1,6 @@
 <EmberWormhole @to="next-view-section-subheader-actions">
     <div class="flex items-center gap-2">
-        <div class="inline-flex overflow-hidden rounded-md border border-gray-300 shadow-sm dark:border-gray-700" role="group" aria-label="Time window" data-test-windows>
+        <div class="inline-flex overflow-hidden rounded border border-gray-300 shadow-sm dark:border-gray-700" role="group" aria-label="Time window" data-test-windows>
             {{#each this.windows as |option|}}
                 <button
                     type="button"
@@ -12,7 +12,7 @@
                 >{{option.label}}</button>
             {{/each}}
         </div>
-        <div class="inline-flex overflow-hidden rounded-md border border-gray-300 shadow-sm dark:border-gray-700" role="group" aria-label="Sort by">
+        <div class="inline-flex overflow-hidden rounded border border-gray-300 shadow-sm dark:border-gray-700" role="group" aria-label="Sort by">
             <button
                 type="button"
                 class="border-r border-gray-300 px-2 py-1 text-xs font-medium dark:border-gray-700
@@ -36,7 +36,7 @@
     {{#if this.data}}
         {{#unless this.data.available}}
             <div
-                class="flex items-center rounded-md border border-yellow-400 bg-yellow-50 px-3 py-2 text-xs text-yellow-800 dark:border-yellow-700 dark:bg-yellow-900/40 dark:text-yellow-100"
+                class="flex items-center rounded border border-yellow-400 bg-yellow-50 px-3 py-2 text-xs text-yellow-800 dark:border-yellow-700 dark:bg-yellow-900/40 dark:text-yellow-100"
                 data-test-unavailable
             >
                 <FaIcon @icon="triangle-exclamation" class="mr-2" />
@@ -45,17 +45,17 @@
         {{/unless}}
         {{#unless this.data.tracking}}
             <div
-                class="flex items-center rounded-md border border-blue-300 bg-blue-50 px-3 py-2 text-xs text-blue-800 dark:border-blue-700 dark:bg-blue-900/40 dark:text-blue-100"
+                class="flex items-center rounded border border-blue-300 bg-blue-50 px-3 py-2 text-xs text-blue-800 dark:border-blue-700 dark:bg-blue-900/40 dark:text-blue-100"
                 data-test-not-tracking
             >
                 <FaIcon @icon="circle-info" class="mr-2" />
                 Consumer tracking is turned off in
-                <LinkTo @route="console.admin.rate-limits" class="mx-1 underline">Rate Limits</LinkTo>, so no new requests are being counted.
+                <LinkTo @route="console.admin.rate-limits" class="mx-1 sc-link">Rate Limits</LinkTo>, so no new requests are being counted.
             </div>
         {{/unless}}
 
         <div
-            class="grid grid-cols-2 divide-gray-200 overflow-hidden rounded-md border border-gray-200 bg-white shadow-sm sm:grid-cols-5 sm:divide-x dark:divide-gray-700 dark:border-gray-700 dark:bg-gray-800"
+            class="grid grid-cols-2 divide-gray-200 overflow-hidden rounded border border-gray-200 bg-white shadow-sm sm:grid-cols-5 sm:divide-x dark:divide-gray-700 dark:border-gray-700 dark:bg-gray-800"
             data-test-stats
         >
             {{#each this.stats as |stat|}}
@@ -72,7 +72,7 @@
         </div>
 
         {{#each this.charts as |chart|}}
-            <div class="rounded-md border border-gray-200 bg-white p-3 shadow-sm dark:border-gray-700 dark:bg-gray-800" data-test-timeline>
+            <div class="rounded border border-gray-200 bg-white p-3 shadow-sm dark:border-gray-700 dark:bg-gray-800" data-test-timeline>
                 <div class="text-[10px] font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Requests over the {{this.windowDescription}}</div>
                 <div class="h-48">
                     <Chart @type="line" @labels={{chart.labels}} @datasets={{chart.datasets}} @options={{chart.options}} @wrapperClass="h-full" />
@@ -80,7 +80,7 @@
             </div>
         {{/each}}
 
-        <div class="overflow-hidden rounded-md border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800" data-test-consumers-table>
+        <div class="overflow-hidden rounded border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800" data-test-consumers-table>
             {{#if this.consumers.length}}
                 <Table @rows={{this.consumers}} @columns={{this.columns}} />
             {{else}}

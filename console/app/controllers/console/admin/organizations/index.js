@@ -40,7 +40,7 @@ export default class ConsoleAdminOrganizationsController extends Controller {
      *
      * @var {Integer}
      */
-    @tracked limit = 20;
+    @tracked limit = 50;
 
     /**
      * The filterable param `sort`

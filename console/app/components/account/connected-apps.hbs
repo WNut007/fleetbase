@@ -3,7 +3,7 @@
         <p class="text-sm text-gray-700 dark:text-gray-300 mb-4">{{t "oauth.connected-apps.help"}}</p>
         <div class="space-y-2" data-test-connected-apps>
             {{#each this.apps key="id" as |connectedApp|}}
-                <div class="rounded-md border border-gray-200 dark:border-gray-700 px-3 py-2">
+                <div class="rounded border border-gray-200 dark:border-gray-700 px-3 py-2">
                     <div class="flex items-start justify-between">
                         <div class="flex items-start min-w-0">
                             {{#if connectedApp.app.logo_url}}
