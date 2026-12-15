@@ -33,10 +33,11 @@ module('Integration | Component | layout/header/theme-picker', function (hooks) 
         else window.localStorage.setItem(UI_THEME_STORAGE_KEY, saved.key);
     });
 
-    test('it lists the three themes with Slate checked, and a click applies and persists the choice', async function (assert) {
+    test('it lists the four themes with Slate checked, and a click applies and persists the choice', async function (assert) {
         await render(hbs`<Layout::Header::ThemePicker />`);
 
-        assert.dom('[data-test-theme-option]').exists({ count: 3 });
+        assert.dom('[data-test-theme-option]').exists({ count: 4 });
+        assert.dom('[data-test-theme-option="green"]').hasText('QMS Green');
         assert.dom('[data-test-theme-option="light"]').hasText('Light Paper');
         assert.dom('[data-test-theme-option="slate"]').hasAttribute('aria-checked', 'true');
         assert.dom('[data-test-theme-option="midnight"]').hasAttribute('aria-checked', 'false');

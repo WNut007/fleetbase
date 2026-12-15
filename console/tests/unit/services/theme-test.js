@@ -56,6 +56,19 @@ module('Unit | Service | theme (Ship Code themes)', function (hooks) {
         assert.strictEqual(this.options['ui-theme'], 'light');
     });
 
+    test('QMS Green is a light theme of its own', function (assert) {
+        const theme = this.owner.lookup('service:theme');
+
+        theme.setTheme('green');
+        assert.strictEqual(document.documentElement.dataset.theme, 'green');
+        assert.strictEqual(document.body.dataset.theme, 'light');
+        assert.strictEqual(this.options['ui-theme'], 'green');
+        assert.strictEqual(resolveUiTheme('green'), 'green');
+
+        theme.applyTheme('light', { persist: false });
+        assert.strictEqual(theme.uiTheme, 'green', 're-applying the mode keeps the theme');
+    });
+
     test('a stored choice wins on boot, and a re-apply without persisting keeps it', function (assert) {
         this.options['ui-theme'] = 'midnight';
         const theme = this.owner.lookup('service:theme');

@@ -11,13 +11,13 @@
       } catch (e) {}
     </script>
     <script>
-      // Ship Code theme before first paint (no flash): Light Paper / Slate / Midnight, default Slate. The theme
+      // Ship Code theme before first paint (no flash): Light Paper / Slate / Midnight / QMS Green, default Slate. The theme
       // service (app/services/theme.js) keeps this key and the user's option in sync after boot.
       (function () {
         var theme = 'slate';
         try {
           var stored = localStorage.getItem('sc:ui-theme');
-          if (stored === 'light' || stored === 'slate' || stored === 'midnight') theme = stored;
+          if (stored === 'light' || stored === 'slate' || stored === 'midnight' || stored === 'green') theme = stored;
         } catch (e) {}
         document.documentElement.setAttribute('data-theme', theme);
       })();

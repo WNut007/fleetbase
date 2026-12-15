@@ -14,11 +14,11 @@ import { tracked } from '@glimmer/tracking';
  * Mirrors ember-core's ThemeService (applyTheme / activeTheme); re-check on ember-core upgrades (docs/perf-plan.md
  * Upgrade checklist).
  */
-export const UI_THEMES = ['light', 'slate', 'midnight'];
+export const UI_THEMES = ['light', 'slate', 'midnight', 'green'];
 export const DEFAULT_UI_THEME = 'slate';
 export const UI_THEME_STORAGE_KEY = 'sc:ui-theme';
 
-const MODE = { light: 'light', slate: 'light', midnight: 'dark' };
+const MODE = { light: 'light', slate: 'light', midnight: 'dark', green: 'light' };
 
 /** A theme name from anything a caller passes: a UI theme, or Fleetbase's 'dark' / 'light' mode. */
 export function resolveUiTheme(theme) {

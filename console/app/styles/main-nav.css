@@ -6,7 +6,7 @@
  */
 /* stylelint-disable no-descending-specificity -- state rules (hover, filtering, layouts) override the base rules below them on purpose */
 
-/* ── theme tokens (QMS spec §2; the three console themes only) ─────────────────────────────────────────────── */
+/* ── theme tokens (QMS spec §2; every console theme) ─────────────────────────────────────────────── */
 :root,
 html[data-theme='slate'] {
     --sidebar-bg: #1c2a3a;
@@ -16,7 +16,8 @@ html[data-theme='slate'] {
     --sidebar-hover: rgb(255 255 255 / 6%);
 }
 
-html[data-theme='light'] {
+html[data-theme='light'],
+html[data-theme='green'] {
     --sidebar-bg: #0b1f3a;
     --sidebar-text: #c9d3e0;
     --sidebar-dim: #7d8ca3;
@@ -42,6 +43,12 @@ html[data-theme='midnight'] {
     --nav-line: rgb(255 255 255 / 8%);
     --nav-shadow: 0 24px 64px rgb(0 0 0 / 28%);
     --nav-mono: 'Roboto Mono', ui-monospace, monospace;
+}
+
+/* QMS Green: the product colour of the QMS menu instead of the TMS blue */
+html[data-theme='green'] {
+    --nav-hi: #2dd4bf;
+    --nav-count: #0d9488;
 }
 
 /* ── shell ──────────────────────────────────────────────────────────────────────────────────────────────────── */
