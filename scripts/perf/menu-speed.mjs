@@ -47,7 +47,7 @@ await page.evaluate(() => {
     const E = requirejs('ember').default;
     const app = E.Namespace.NAMESPACES.find((n) => n._applicationInstances?.size);
     const router = [...app._applicationInstances][0].lookup('service:router');
-    const m = (window.__m = { long: [] });
+    const m = (window.__m = { long: [], nav: [...app._applicationInstances][0].lookup('service:main-nav') });
     new PerformanceObserver((l) => l.getEntries().forEach((e) => m.long.push([e.startTime, e.duration]))).observe({ entryTypes: ['longtask'] });
     router.on('routeDidChange', () => {
         const route = router.currentRouteName;
@@ -73,6 +73,7 @@ const items = [];
 for (const id of ITEMS) if (await page.$(`#sc-nav [data-test-nav-item="${id}"]`)) items.push(id);
 console.log('clicking', items.join(' '), '/ menu items shown:', (await page.$$('#sc-nav [data-test-nav-item]')).length);
 
+const buildsBefore = await page.evaluate(() => window.__m.nav.builds ?? null);
 const rows = [];
 async function click(id, round) {
     await page.evaluate((x) => (window.__m.want = x), id);
@@ -114,6 +115,8 @@ const sum = (rs) => Object.fromEntries(['page', 'active', 'blocked', 'longest'].
 const summary = { first: sum(rows.filter((r) => r.round === 1)), warm: sum(rows.filter((r) => r.round > 1 && r.round < ROUNDS)) };
 fs.writeFileSync('/out/menu-speed.json', JSON.stringify({ rows, summary }, null, 2));
 console.table(rows);
+const menuState = await page.evaluate(() => ({ builds: window.__m.nav.builds ?? null, deadLinks: [...document.querySelectorAll('#sc-nav a[data-test-nav-item]')].filter((a) => a.getAttribute('href') === '#').map((a) => a.dataset.testNavItem) }));
+console.log('menu list builds before / after all clicks:', buildsBefore, '/', menuState.builds, '| links without a URL:', menuState.deadLinks.join(' '));
 console.log('median ms', JSON.stringify(summary));
 
 // Inclusive time per function (a function counts once per stack), so a costly getter shows whoever calls it.

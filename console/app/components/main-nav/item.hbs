@@ -1,25 +1,25 @@
-{{! One menu link. @view from MainNav#itemView; @child = inside a sub; @result = a horizontal search result. }}
-<div class="sc-nav-entry {{if @view.hidden 'is-hidden'}} {{if @child 'is-child'}}">
+{{! One menu link. @item = a NavItem of the built menu (utils/main-nav/nodes); @child = inside a sub; @result = a horizontal search result. }}
+<div class="sc-nav-entry {{if @item.hidden 'is-hidden'}} {{if @child 'is-child'}}">
     <a
-        href={{@view.href}}
-        class="sc-nav-item {{if @view.active 'is-active'}} {{if @view.selected 'is-on'}}"
+        href={{@item.href}}
+        class="sc-nav-item {{if @item.active 'is-active'}} {{if @item.selected 'is-on'}}"
         draggable="false"
-        aria-current={{if @view.active "page"}}
-        aria-label={{@view.item.label}}
-        data-test-nav-item={{@view.item.id}}
-        {{on "click" (fn @nav.open @view.item)}}
-        {{on "mouseenter" (fn @nav.showTip @view.item.label)}}
+        aria-current={{if @item.active "page"}}
+        aria-label={{@item.label}}
+        data-test-nav-item={{@item.id}}
+        {{on "click" (fn @nav.open @item)}}
+        {{on "mouseenter" (fn @nav.showTip @item.label)}}
         {{on "mouseleave" @nav.hideTip}}
     >
-        <MainNav::Icon @name={{@view.item.icon}} class="sc-nav-ii" />
+        <MainNav::Icon @name={{@item.icon}} class="sc-nav-ii" />
         <span class="sc-nav-lbl">
-            {{~@view.label.pre~}}
-            {{~#if @view.label.mid}}<mark>{{@view.label.mid}}</mark>{{/if~}}
-            {{~@view.label.post~}}
-            {{~#if @view.other}}<small>{{@view.other.pre}}<mark>{{@view.other.mid}}</mark>{{@view.other.post}}</small>{{/if~}}
+            {{~@item.mark.pre~}}
+            {{~#if @item.mark.mid}}<mark>{{@item.mark.mid}}</mark>{{/if~}}
+            {{~@item.mark.post~}}
+            {{~#if @item.other}}<small>{{@item.other.pre}}<mark>{{@item.other.mid}}</mark>{{@item.other.post}}</small>{{/if~}}
         </span>
         {{#if @result}}
-            <span class="sc-nav-gname">{{@view.groupLabel}}</span>
+            <span class="sc-nav-gname">{{@item.groupLabel}}</span>
         {{/if}}
     </a>
 </div>

@@ -44,50 +44,50 @@
         {{/if}}
 
         <div class="sc-nav-top" data-test-nav-top>
-            {{#each this.topItems key="key" as |row|}}
-                <MainNav::Item @view={{row}} @nav={{this}} />
+            {{#each this.mainNav.menu.top key="id" as |item|}}
+                <MainNav::Item @item={{item}} @nav={{this}} />
             {{/each}}
         </div>
 
-        {{#each this.groups key="key" as |g|}}
+        {{#each this.mainNav.menu.groups key="id" as |group|}}
             <div
-                class="sc-nav-group {{unless g.expanded 'is-collapsed'}} {{if g.hasActive 'has-active'}} {{if g.fly 'is-fly'}} {{if g.last 'is-last'}} {{if g.hidden 'is-hidden'}}"
-                data-group={{g.group.id}}
-                data-test-nav-group={{g.group.id}}
+                class="sc-nav-group {{unless (this.isExpanded group) 'is-collapsed'}} {{if group.hasActive 'has-active'}} {{if (eq this.fly group.id) 'is-fly'}} {{if group.last 'is-last'}} {{if group.hidden 'is-hidden'}}"
+                data-group={{group.id}}
+                data-test-nav-group={{group.id}}
             >
                 <button
                     type="button"
                     class="sc-nav-gh"
-                    aria-expanded={{if g.expanded "true" "false"}}
-                    {{on "click" (fn this.toggleGroup g.group.id)}}
-                    {{on "mouseenter" (fn this.showTip g.group.label)}}
+                    aria-expanded={{if (this.isExpanded group) "true" "false"}}
+                    {{on "click" (fn this.toggleGroup group.id)}}
+                    {{on "mouseenter" (fn this.showTip group.label)}}
                     {{on "mouseleave" this.hideTip}}
                 >
-                    <MainNav::Icon @name={{g.group.icon}} class="sc-nav-gi" />
-                    <span class="sc-nav-lbl">{{g.group.label}}</span>
+                    <MainNav::Icon @name={{group.icon}} class="sc-nav-gi" />
+                    <span class="sc-nav-lbl">{{group.label}}</span>
                     <MainNav::Icon @name="caret-down" class="sc-nav-chev" />
                 </button>
                 <div class="sc-nav-items">
-                    {{#each g.entries key="key" as |entry|}}
+                    {{#each group.entries key="id" as |entry|}}
                         {{#if entry.isSub}}
                             <div
-                                class="sc-nav-sub {{if entry.fly 'is-fly'}} {{if entry.hidden 'is-hidden'}} {{if entry.hasActive 'has-active'}}"
-                                data-test-nav-sub={{entry.sub.id}}
-                                {{on "mouseenter" (fn this.openSubFly entry.sub.id)}}
-                                {{on "mouseleave" (fn this.closeSubFly entry.sub.id)}}
+                                class="sc-nav-sub {{if (eq this.fly entry.id) 'is-fly'}} {{if entry.hidden 'is-hidden'}} {{if entry.hasActive 'has-active'}}"
+                                data-test-nav-sub={{entry.id}}
+                                {{on "mouseenter" (fn this.openSubFly entry.id)}}
+                                {{on "mouseleave" (fn this.closeSubFly entry.id)}}
                             >
                                 <span class="sc-nav-sub-head" tabindex="0">
-                                    <MainNav::Icon @name={{entry.sub.icon}} class="sc-nav-ii" />
-                                    <span class="sc-nav-lbl">{{entry.sub.label}}</span>
+                                    <MainNav::Icon @name={{entry.icon}} class="sc-nav-ii" />
+                                    <span class="sc-nav-lbl">{{entry.label}}</span>
                                 </span>
-                                <div class="sc-nav-sub-items" data-title={{entry.sub.label}} style={{if entry.fly this.flyStyle}}>
-                                    {{#each entry.children key="key" as |row|}}
-                                        <MainNav::Item @view={{row}} @child={{true}} @nav={{this}} />
+                                <div class="sc-nav-sub-items" data-title={{entry.label}} style={{if (eq this.fly entry.id) this.flyStyle}}>
+                                    {{#each entry.children key="id" as |item|}}
+                                        <MainNav::Item @item={{item}} @child={{true}} @nav={{this}} />
                                     {{/each}}
                                 </div>
                             </div>
                         {{else}}
-                            <MainNav::Item @view={{entry}} @nav={{this}} />
+                            <MainNav::Item @item={{entry}} @nav={{this}} />
                         {{/if}}
                     {{/each}}
                 </div>
@@ -114,8 +114,8 @@
             <div class="sc-nav-hres" data-test-nav-hres>
                 {{#if this.results.length}}
                     <div class="sc-nav-msg">{{t "console.main-nav.search.hint"}}</div>
-                    {{#each this.results key="key" as |row|}}
-                        <MainNav::Item @view={{row}} @result={{true}} @nav={{this}} />
+                    {{#each this.results key="id" as |item|}}
+                        <MainNav::Item @item={{item}} @result={{true}} @nav={{this}} />
                     {{/each}}
                 {{else}}
                     <div class="sc-nav-msg is-empty">{{t "console.main-nav.search.empty" query=this.mainNav.query}}</div>

@@ -1,21 +1,19 @@
 import Component from '@glimmer/component';
-import { tracked, cached } from '@glimmer/tracking';
+import { tracked } from '@glimmer/tracking';
 import { inject as service } from '@ember/service';
 import { action } from '@ember/object';
 import { htmlSafe } from '@ember/template';
-import { splitMatch } from '../utils/main-nav/search';
 
 const PHONE = '(max-width: 800px)';
 
 /**
  * The console main menu (docs/cc-menu-redesign.md), like the ShipCode QMS sidebar: vertical 248px, icon rail 64px
- * (html.nav-mini) or a horizontal bar (html.nav-h); an off-canvas drawer on phones. State lives in services/main-nav;
- * this component only holds what the pointer is doing (flyout, label tip).
+ * (html.nav-mini) or a horizontal bar (html.nav-h); an off-canvas drawer on phones. The list and its state live
+ * in services/main-nav, which builds it once when this component opens; this component only holds what the pointer is
+ * doing (flyout, label tip).
  */
 export default class MainNavComponent extends Component {
     @service mainNav;
-    @service router;
-    @service intl;
 
     @tracked fly = null; // group id (horizontal drop-down) or sub id (rail flyout)
     @tracked flyTop = 0;
@@ -25,6 +23,7 @@ export default class MainNavComponent extends Component {
 
     constructor() {
         super(...arguments);
+        this.mainNav.build();
         document.addEventListener('keydown', this.onDocumentKey);
         document.addEventListener('click', this.onDocumentClick, true);
     }
@@ -52,89 +51,20 @@ export default class MainNavComponent extends Component {
         return this.isPhone ? 'v' : this.mainNav.layout;
     }
 
-    get menu() {
-        return this.mainNav.menu;
-    }
-
     get filtering() {
         return Boolean(this.mainNav.hits.q) && this.layout !== 'h';
     }
 
-    // ── view models ────────────────────────────────────────────────────────────────────────────────────────────────
-
-    itemView(item) {
-        const nav = this.mainNav;
-        const q = nav.hits.q;
-        const label = splitMatch(item.label, q);
-        const other = item.label === item.th ? item.en : item.th;
-        const otherHit = q && !label.mid ? splitMatch(other, q) : { mid: '' };
-        return {
-            key: item.id,
-            item,
-            label,
-            other: otherHit.mid ? otherHit : null,
-            href: this.hrefFor(item),
-            active: item.id === nav.activeId,
-            selected: q && item.id === nav.selectedId,
-            hidden: this.filtering && !nav.hits.ids.has(item.id),
-        };
-    }
-
-    hrefFor(item) {
-        if (item.registryRoute) return '#';
-        try {
-            return item.query ? this.router.urlFor(item.route, { queryParams: item.query }) : this.router.urlFor(item.route);
-        } catch {
-            return '#';
-        }
-    }
-
-    @cached
-    get topItems() {
-        return this.menu.top.map((item) => this.itemView(item));
-    }
-
-    @cached
-    get groups() {
-        const nav = this.mainNav;
-        const activeGroup = nav.activeEntry?.groupId;
-        const groups = this.menu.groups.map((group) => {
-            const entries = group.entries.map((entry) => {
-                if (!entry.isSub) return { isItem: true, ...this.itemView(entry) };
-                const children = entry.children.map((child) => this.itemView(child));
-                return {
-                    key: entry.id,
-                    isSub: true,
-                    sub: entry,
-                    children,
-                    hidden: this.filtering && children.every((c) => c.hidden),
-                    hasActive: children.some((c) => c.active),
-                    fly: this.fly === entry.id,
-                };
-            });
-            const hidden = this.filtering && entries.every((e) => e.hidden);
-            const expanded = this.layout === 'v' ? this.filtering || nav.openGroup === group.id : this.layout === 'h' ? this.fly === group.id : true;
-            return {
-                key: group.id,
-                group,
-                entries,
-                hidden,
-                expanded,
-                hasActive: group.id === activeGroup,
-                fly: this.fly === group.id,
-            };
-        });
-        if (groups.length) groups[groups.length - 1].last = true;
-        return groups;
-    }
+    /** Vertical: the open group (all of them while searching). Horizontal: the one drop-down. Icon rail: always. */
+    isExpanded = (group) => {
+        if (this.layout === 'v') return this.filtering || this.mainNav.openGroup === group.id;
+        return this.layout === 'h' ? this.fly === group.id : true;
+    };
 
     /** Horizontal bar search results (a drop-down under the box). */
-    @cached
     get results() {
-        const nav = this.mainNav;
-        if (!nav.hits.q) return [];
-        const byId = new Map(nav.rows.map((r) => [r.id, r]));
-        return nav.hits.list.map((id) => ({ ...this.itemView(byId.get(id)), groupLabel: byId.get(id).groupLabel }));
+        const { q, ids } = this.mainNav.hits;
+        return q ? this.mainNav.rows.filter((row) => ids.has(row.id)) : [];
     }
 
     // ── navigation ─────────────────────────────────────────────────────────────────────────────────────────────────

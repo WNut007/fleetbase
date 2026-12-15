@@ -1,19 +1,17 @@
 import Service, { inject as service } from '@ember/service';
-import { tracked, cached } from '@glimmer/tracking';
-import { action, get } from '@ember/object';
+import { tracked } from '@glimmer/tracking';
+import { action } from '@ember/object';
+import { scheduleOnce } from '@ember/runloop';
 import { TOP, TOP_ITEMS, GROUPS, REGISTRY_ROUTES, isSub } from '../utils/main-nav/catalog';
-import { computeHits } from '../utils/main-nav/search';
+import { NavItem, NavBranch, put } from '../utils/main-nav/nodes';
+import { computeHits, splitMatch } from '../utils/main-nav/search';
 
 export const NAV_POS_KEY = 'tms.navPos';
 export const NAV_MINI_KEY = 'tms.navMini';
 const LOCALES = { th: 'th-th', en: 'en-us' };
-/** Registry lists the menu reads. Modules may add to them after the first page (utils/deferred-extension). */
-const REGISTRY_LISTS = [
-    ['header', 'menu-item'],
-    ['console:settings', 'menu-item'],
-    ['console:admin', 'menu-item'],
-    ['console:admin', 'menu-panel'],
-];
+/** Registries the menu shows items from; other registrations (dashboard widgets, sign-in links) do not concern it. */
+const REGISTRIES = ['header', 'console:settings', 'console:admin'];
+const NO_HITS = computeHits([], '');
 
 function readStorage(key) {
     try {
@@ -37,8 +35,9 @@ function writeStorage(key, value) {
  *
  * Layout: classes on <html> (nav-h = horizontal bar, nav-mini = icon rail), remembered per browser in localStorage
  * (tms.navPos / tms.navMini) and applied before first paint by the inline script in app/index.html.
- * Speed: the menu (about 100 items, each with permission checks and labels) is built once and cached; it is rebuilt only
- * when the user, the language or the registered modules change. A page change only looks up the active item.
+ * The menu list is built once, as ShipCode QMS renders its menu once per page: build() runs when the console opens after
+ * sign-in (MainNav), and again only when the organization or the language changes or a module registers a menu item.
+ * Opening a page only moves the `active` flag from one item to another; a search only flags the items that match.
  */
 export default class MainNavService extends Service {
     @service router;
@@ -47,24 +46,42 @@ export default class MainNavService extends Service {
     @service universe;
     @service intl;
     @service('universe/menu-service') menuService;
-    @service('universe/registry-service') registryService;
 
     @tracked pos = readStorage(NAV_POS_KEY) === 'horizontal' ? 'horizontal' : 'vertical';
     @tracked mini = readStorage(NAV_MINI_KEY) === '1';
+    @tracked menu = { top: [], groups: [] };
+    @tracked activeEntry = null; // the item of the current page (breadcrumb, open group)
     @tracked openGroupId = null;
     @tracked query = '';
-    @tracked selected = 0;
+    @tracked hits = NO_HITS;
     @tracked drawerOpen = false;
+
+    /** Every visible item (sub children included) in menu order. */
+    rows = [];
+    /** How many times the list was built (tests, scripts/perf/menu-speed.mjs). */
+    builds = 0;
+
+    #current = null; // activeEntry, untracked: build() runs while MainNav renders and may not read what it then sets
+    #lit = null; // the item that carries the active class
+    #selected = 0; // index in hits.list
+    #locale = null;
 
     constructor() {
         super(...arguments);
         this.applyLayoutClasses();
         this.router.on('routeDidChange', this, this.onRouteChange);
+        this.currentUser.on('user.organization_switched', this, this.rebuild);
+        this.menuService.on('menuItem.registered', this, this.onRegistered);
+        this.menuService.on('menuPanel.registered', this, this.onRegistered);
+        this.intl.onLocaleChanged(this.onLocaleChanged, this);
     }
 
     willDestroy() {
         super.willDestroy(...arguments);
         this.router.off('routeDidChange', this, this.onRouteChange);
+        this.currentUser.off('user.organization_switched', this, this.rebuild);
+        this.menuService.off('menuItem.registered', this, this.onRegistered);
+        this.menuService.off('menuPanel.registered', this, this.onRegistered);
     }
 
     // ── layout ─────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -120,8 +137,10 @@ export default class MainNavService extends Service {
 
     onRouteChange() {
         if (this.drawerOpen) this.setDrawer(false);
+        if (!this.builds) return;
+        this.syncActive();
         const active = this.activeEntry;
-        if (active?.groupId && active.groupId !== TOP) this.openGroupId = active.groupId;
+        if (active && active.groupId !== TOP) put(this, 'openGroupId', active.groupId);
     }
 
     // ── visibility ─────────────────────────────────────────────────────────────────────────────────────────────────
@@ -224,95 +243,76 @@ export default class MainNavService extends Service {
         return { th: look(LOCALES.th), en: look(LOCALES.en) };
     }
 
-    decorateItem(item, groupId, sub = null) {
-        const { th, en } = item.text ? { th: item.text, en: item.text } : this.both('items', item.label);
-        return {
-            ...item,
-            groupId,
-            subId: sub?.id ?? null,
-            label: item.text ?? this.text('items', item.label),
-            th,
-            en,
+    // ── building the list ──────────────────────────────────────────────────────────────────────────────────────────
+
+    /** Build the whole menu: permission checks, labels and links of every item. See the class comment for when. */
+    build() {
+        if (this.isDestroying || this.isDestroyed) return;
+        const rows = [];
+        const add = (item, group = null, sub = null) => {
+            const { th, en } = item.text ? { th: item.text, en: item.text } : this.both('items', item.label);
+            const label = item.text ?? this.text('items', item.label);
+            const node = new NavItem({ ...item, label, th, en }, { group, sub, href: this.hrefFor(item) });
+            node.plain = node.mark = splitMatch(label, '');
+            rows.push(node);
+            return node;
         };
-    }
 
-    // ── the menu ───────────────────────────────────────────────────────────────────────────────────────────────────
-
-    /** Every entry the user may see, by id: items (with labels) and subs (with their visible children). */
-    @cached
-    get catalog() {
-        this.#watchRegistry();
-        const entries = {};
-        const groups = {};
-        for (const item of TOP_ITEMS) {
-            if (this.isAllowed(item)) entries[item.id] = this.decorateItem(item, TOP);
-        }
-        for (const group of GROUPS) {
-            const { th, en } = this.both('groups', group.label);
-            groups[group.id] = { ...group, label: this.text('groups', group.label), th, en };
-            for (const entry of group.entries) {
+        const top = TOP_ITEMS.filter((item) => this.isAllowed(item)).map((item) => add(item));
+        const groups = [];
+        for (const def of GROUPS) {
+            const group = new NavBranch({ id: def.id, icon: def.icon, label: this.text('groups', def.label), ...this.both('groups', def.label), entries: [] });
+            for (const entry of def.entries) {
+                if (!this.isAllowed(entry)) continue;
                 if (!isSub(entry.id)) {
-                    if (this.isAllowed(entry)) entries[entry.id] = this.decorateItem(entry, group.id);
+                    group.entries.push(add(entry, group));
                     continue;
                 }
-                if (!this.isAllowed(entry)) continue;
-                const subLabels = this.both('subs', entry.label);
-                const sub = { ...entry, isSub: true, label: this.text('subs', entry.label), th: subLabels.th, en: subLabels.en };
-                const children = [...entry.children.filter((c) => this.isAllowed(c)), ...(entry.registry ? this.registryChildren(entry.registry) : [])].map((c) =>
-                    this.decorateItem(c, group.id, sub)
-                );
-                if (children.length) entries[entry.id] = { ...sub, children };
+                const children = [...entry.children.filter((c) => this.isAllowed(c)), ...(entry.registry ? this.registryChildren(entry.registry) : [])];
+                if (!children.length) continue;
+                const sub = new NavBranch({ id: entry.id, isSub: true, icon: entry.icon, label: this.text('subs', entry.label), ...this.both('subs', entry.label) });
+                sub.children = children.map((child) => add(child, group, sub));
+                group.entries.push(sub);
             }
+            if (group.entries.length) groups.push(group);
         }
-        return { entries, groups };
+        if (groups.length) groups[groups.length - 1].last = true;
+
+        this.builds++;
+        this.#locale = this.intl.primaryLocale;
+        this.#lit = null;
+        this.rows = rows;
+        this.menu = { top, groups };
+        this.syncActive();
+        this.#filter();
     }
 
-    /** Rebuild the cached menu when a module adds an item to a list that already exists (plain arrays do not track that). */
-    #watchRegistry() {
-        for (const [section, list] of REGISTRY_LISTS) get(this.registryService.getRegistry(section, list), '[]');
+    /** Build again after the current work is done, once however many changes came in together. */
+    rebuild() {
+        if (this.builds) scheduleOnce('actions', this, this.build);
     }
 
-    /** The menu as shown: top items and the non-empty groups, in catalog order. */
-    @cached
-    get menu() {
-        const { entries, groups } = this.catalog;
-        const shown = (list) => list.map((entry) => entries[entry.id]).filter(Boolean);
-        return {
-            top: shown(TOP_ITEMS),
-            groups: GROUPS.map((group) => ({ ...groups[group.id], entries: shown(group.entries) })).filter((group) => group.entries.length),
-        };
+    onRegistered(_item, registryName) {
+        if (REGISTRIES.includes(registryName)) this.rebuild();
     }
 
-    /** Visible items (sub children included) in menu order, with their group / sub labels: search and keyboard. */
-    @cached
-    get rows() {
-        const { top, groups } = this.menu;
-        const rows = [];
-        const add = (item, group, sub) =>
-            rows.push({
-                ...item,
-                groupTh: group?.th ?? '',
-                groupEn: group?.en ?? '',
-                groupLabel: group?.label ?? '',
-                subTh: sub?.th ?? '',
-                subEn: sub?.en ?? '',
-                subLabel: sub?.label ?? '',
-            });
-        top.forEach((item) => add(item, null, null));
-        for (const group of groups) {
-            for (const entry of group.entries) {
-                if (entry.isSub) entry.children.forEach((child) => add(child, group, entry));
-                else add(entry, group, null);
-            }
+    onLocaleChanged() {
+        if (this.intl.primaryLocale !== this.#locale) this.rebuild();
+    }
+
+    hrefFor(item) {
+        if (item.registryRoute) return '#';
+        try {
+            return item.query ? this.router.urlFor(item.route, { queryParams: item.query }) : this.router.urlFor(item.route);
+        } catch {
+            return '#';
         }
-        return rows;
     }
 
     // ── active page / breadcrumbs ──────────────────────────────────────────────────────────────────────────────────
 
     /** The item for the current page: the longest route prefix wins; `match` settles items that share a route. */
-    @cached
-    get activeEntry() {
+    #findActive() {
         const name = this.router.currentRouteName ?? '';
         const route = this.router.currentRoute;
         const queryParams = route?.queryParams ?? {};
@@ -320,11 +320,10 @@ export default class MainNavService extends Service {
         let best = null;
         let bestScore = -1;
         for (const row of this.rows) {
-            const target = (row.registryRoute ?? row.route ?? '').replace(/\.index$/, '');
-            if (!target || !(name === target || name.startsWith(`${target}.`))) continue;
+            if (!row.target || !(name === row.target || name.startsWith(`${row.target}.`))) continue;
             if (row.registryRoute && row.slug !== slug) continue;
             if (row.match && !row.match(queryParams)) continue;
-            const score = target.length + (row.registryRoute ? 1000 : 0);
+            const score = row.target.length + (row.registryRoute ? 1000 : 0);
             if (score > bestScore) {
                 best = row;
                 bestScore = score;
@@ -338,6 +337,33 @@ export default class MainNavService extends Service {
             if (r.params && key in r.params) return r.params[key];
         }
         return null;
+    }
+
+    /** Point the menu at the current page. */
+    syncActive() {
+        const active = this.#findActive();
+        if (active !== this.#current) {
+            this.#current = active;
+            this.activeEntry = active;
+        }
+        this.#light(active);
+    }
+
+    /** Move the active class: off the old item (its group, its sub), on to the new one. Nothing else re-renders. */
+    #light(item) {
+        const old = this.#lit;
+        if (old === item) return;
+        this.#lit = item;
+        if (old) {
+            old.active = false;
+            if (old.sub && old.sub !== item?.sub) old.sub.hasActive = false;
+            if (old.group && old.group !== item?.group) old.group.hasActive = false;
+        }
+        if (item) {
+            item.active = true;
+            if (item.sub && item.sub !== old?.sub) item.sub.hasActive = true;
+            if (item.group && item.group !== old?.group) item.group.hasActive = true;
+        }
     }
 
     get activeId() {
@@ -365,25 +391,55 @@ export default class MainNavService extends Service {
 
     // ── search ─────────────────────────────────────────────────────────────────────────────────────────────────────
 
-    @cached
-    get hits() {
-        return computeHits(this.rows, this.query);
-    }
-
     get selectedId() {
-        const list = this.hits.list;
-        return list.length ? list[Math.min(this.selected, list.length - 1)] : null;
+        return this.hits.list[this.#selected] ?? null;
     }
 
     @action setQuery(value) {
         const query = value ?? '';
-        if (query !== this.query) this.query = query;
-        if (this.selected !== 0) this.selected = 0;
+        if (query === this.query) return;
+        this.query = query;
+        this.#filter();
+    }
+
+    /** Flag the items (and the subs / groups left empty) for the query, mark the matches, select the first hit. */
+    #filter() {
+        const hits = computeHits(this.rows, this.query);
+        const { q } = hits;
+        for (const row of this.rows) {
+            put(row, 'hidden', Boolean(q) && !hits.ids.has(row.id));
+            if (!q) {
+                put(row, 'mark', row.plain);
+                put(row, 'other', null);
+                continue;
+            }
+            const mark = splitMatch(row.label, q);
+            put(row, 'mark', mark.mid ? mark : row.plain);
+            const other = mark.mid ? null : splitMatch(row.label === row.th ? row.en : row.th, q);
+            put(row, 'other', other?.mid ? other : null);
+        }
+        for (const group of this.menu.groups) {
+            for (const entry of group.entries) {
+                if (!entry.isSub) continue;
+                const empty = entry.children.every((child) => child.hidden);
+                put(entry, 'hidden', empty);
+            }
+            const empty = group.entries.every((entry) => entry.hidden);
+            put(group, 'hidden', empty);
+        }
+        this.hits = q ? hits : NO_HITS;
+        this.#select(0);
+    }
+
+    #select(index) {
+        this.#selected = index;
+        const id = this.selectedId;
+        for (const row of this.rows) put(row, 'selected', row.id === id);
     }
 
     @action moveSelection(delta) {
         const n = this.hits.list.length;
-        if (n) this.selected = (Math.min(this.selected, n - 1) + delta + n) % n;
+        if (n) this.#select((this.#selected + delta + n) % n);
     }
 
     @action openSelected() {
@@ -396,11 +452,22 @@ export default class MainNavService extends Service {
 
     // ── navigation ─────────────────────────────────────────────────────────────────────────────────────────────────
 
-    /** Registry items go through universe (their virtual route); everything else is a plain link. */
+    /**
+     * Open an item: the active class moves at once, the page follows. If the page does not open (an unsaved form keeps the
+     * user, an error) the class goes back to the page shown. Registry items go through universe (their virtual route).
+     */
     @action go(row) {
-        if (row.registryRoute) {
-            return this.universe.transitionMenuItem(row.registryRoute, row.registryItem);
-        }
-        return row.query ? this.router.transitionTo(row.route, { queryParams: row.query }) : this.router.transitionTo(row.route);
+        this.#light(row);
+        let transition;
+        if (row.registryRoute) transition = this.universe.transitionMenuItem(row.registryRoute, row.registryItem);
+        else if (row.query) transition = this.router.transitionTo(row.route, { queryParams: row.query });
+        else transition = this.router.transitionTo(row.route);
+
+        transition?.then?.(null, (error) => {
+            if (this.isDestroying || this.isDestroyed) return;
+            if (this.#lit === row) this.syncActive();
+            if (error?.name !== 'TransitionAborted') throw error;
+        });
+        return transition;
     }
 }

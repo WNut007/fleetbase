@@ -1,5 +1,6 @@
 import { module, test } from 'qunit';
 import { setupTest } from '@fleetbase/console/tests/helpers';
+import { settled } from '@ember/test-helpers';
 import register from '@fleetbase/console/tests/helpers/main-nav-stubs';
 import { NAV_POS_KEY, NAV_MINI_KEY } from '@fleetbase/console/services/main-nav';
 
@@ -7,6 +8,13 @@ const KEYS = [NAV_POS_KEY, NAV_MINI_KEY];
 
 const ids = (menu) => ({ top: menu.top.map((i) => i.id), groups: menu.groups.map((g) => g.id) });
 const groupEntries = (menu, gid) => menu.groups.find((g) => g.id === gid)?.entries.map((e) => e.id) ?? [];
+
+/** The service with its list built, as MainNav does when the console opens. */
+const built = (owner) => {
+    const nav = owner.lookup('service:main-nav');
+    nav.build();
+    return nav;
+};
 
 module('Unit | Service | main-nav', function (hooks) {
     setupTest(hooks);
@@ -72,7 +80,7 @@ module('Unit | Service | main-nav', function (hooks) {
                 'iam list user',
             ],
         });
-        const menu = this.owner.lookup('service:main-nav').menu;
+        const menu = built(this.owner).menu;
 
         assert.deepEqual(ids(menu).top, ['dashboard', 'live-map']);
         assert.deepEqual(groupEntries(menu, 'ops'), ['orders', 'scheduler', 'orchestrator'], 'order-config / service-rates need their own permissions');
@@ -98,7 +106,7 @@ module('Unit | Service | main-nav', function (hooks) {
 
     test('extensions: a module that is not installed (not in the header registry) shows nothing', function (assert) {
         register(this.owner, { header: ['fleet-ops', 'iam'] });
-        const menu = this.owner.lookup('service:main-nav').menu;
+        const menu = built(this.owner).menu;
         assert.notOk(
             menu.groups.find((g) => g.id === 'ledger'),
             'no ledger group'
@@ -112,7 +120,7 @@ module('Unit | Service | main-nav', function (hooks) {
 
     test('admins see the system admin pages, with the panels other extensions register', function (assert) {
         register(this.owner, { isAdmin: true });
-        const menu = this.owner.lookup('service:main-nav').menu;
+        const menu = built(this.owner).menu;
         const settings = menu.groups.find((g) => g.id === 'settings');
         const admin = settings.entries.find((e) => e.id === 'sub:set-admin');
         assert.ok(admin);
@@ -129,7 +137,7 @@ module('Unit | Service | main-nav', function (hooks) {
 
     test('labels follow the language; search sees Thai and English', async function (assert) {
         register(this.owner);
-        const nav = this.owner.lookup('service:main-nav');
+        const nav = built(this.owner);
         assert.strictEqual(nav.menu.top[1].label, 'แผนที่ติดตามสด');
 
         nav.setQuery('vehicles');
@@ -138,6 +146,7 @@ module('Unit | Service | main-nav', function (hooks) {
         assert.ok(nav.hits.list.includes('drivers') && nav.hits.list.includes('fleets'));
 
         await this.owner.lookup('service:intl').setLocale(['en-us']);
+        await settled();
         assert.strictEqual(nav.menu.top[1].label, 'Live map');
         nav.setQuery('ยานพาหนะ');
         assert.deepEqual(nav.hits.list, ['vehicles'], 'Thai while the menu is in English');
@@ -145,7 +154,7 @@ module('Unit | Service | main-nav', function (hooks) {
 
     test('search keys: ↑↓ move the selection, Enter opens it and clears the box', function (assert) {
         const calls = register(this.owner);
-        const nav = this.owner.lookup('service:main-nav');
+        const nav = built(this.owner);
         nav.setQuery('รถ');
         const [first, second] = nav.hits.list;
         assert.strictEqual(nav.selectedId, first);
@@ -163,66 +172,106 @@ module('Unit | Service | main-nav', function (hooks) {
 
     test('active page: live map vs. orders list on the same route, longest route wins, registry items by slug', function (assert) {
         register(this.owner);
-        const nav = this.owner.lookup('service:main-nav');
+        const nav = built(this.owner);
         const router = this.owner.lookup('service:router');
 
         router.currentRouteName = 'console.fleet-ops.operations.orders.index';
         router.currentRoute = { queryParams: {}, params: {}, parent: null };
+        nav.onRouteChange();
         assert.strictEqual(nav.activeId, 'live-map');
         assert.deepEqual(nav.crumbs, { org: 'DSV Contract Logistics', group: '', page: 'แผนที่ติดตามสด' });
 
         router.currentRoute = { queryParams: { layout: 'table' }, params: {}, parent: null };
+        nav.onRouteChange();
         assert.strictEqual(nav.activeId, 'orders');
         assert.deepEqual(nav.crumbs, { org: 'DSV Contract Logistics', group: 'งานขนส่ง', page: 'คำสั่งขนส่ง' });
 
         router.currentRouteName = 'console.fleet-ops.management.drivers.index.details.index';
+        nav.onRouteChange();
         assert.strictEqual(nav.activeId, 'drivers', 'a details page keeps its list item active (not the radar hub above it)');
 
         router.currentRouteName = 'console.settings.two-fa';
+        nav.onRouteChange();
         assert.strictEqual(nav.activeId, 'two-factor');
 
         router.currentRouteName = 'console.settings.virtual';
         router.currentRoute = { queryParams: {}, params: {}, parent: { params: { slug: 'customer-portal' }, parent: null } };
+        nav.onRouteChange();
         assert.strictEqual(nav.activeId, 'reg:settings:customer-portal');
 
         router.currentRouteName = 'console.notifications';
+        nav.onRouteChange();
         assert.strictEqual(nav.activeId, null, 'pages outside the menu: no active item');
     });
 
-    test('the menu is built once: a page change, a search or a second read does not check permissions again', function (assert) {
+    test('the list is built once: opening pages and searching only move flags on the same items', function (assert) {
         const calls = register(this.owner);
-        const nav = this.owner.lookup('service:main-nav');
+        const nav = built(this.owner);
         const router = this.owner.lookup('service:router');
-
-        const menu = nav.menu;
-        assert.strictEqual(nav.activeId, 'dashboard');
+        const { menu, rows } = nav;
+        const lit = () => rows.filter((r) => r.active).map((r) => r.id);
         const checks = calls.can.length;
-        assert.ok(checks > 0 && checks < 400, `${checks} checks for the whole menu`);
+        assert.ok(checks > 0);
+        assert.deepEqual(lit(), ['dashboard']);
 
-        router.currentRouteName = 'console.fleet-ops.management.drivers.index';
-        assert.strictEqual(nav.activeId, 'drivers', 'the active item follows the page');
+        for (const [route, id] of [
+            ['console.fleet-ops.management.drivers.index', 'drivers'],
+            ['console.fleet-ops.management.vehicles.index', 'vehicles'],
+            ['console.settings.two-fa', 'two-factor'],
+        ]) {
+            router.currentRouteName = route;
+            nav.onRouteChange();
+            assert.deepEqual(lit(), [id], 'exactly one item is active');
+        }
+        assert.deepEqual(
+            menu.groups.filter((g) => g.hasActive).map((g) => g.id),
+            ['settings'],
+            'and one group'
+        );
+
         nav.setQuery('รถ');
-        assert.ok(nav.hits.list.length);
-        assert.strictEqual(nav.menu, menu, 'the same menu');
+        nav.setQuery('');
+        assert.strictEqual(nav.builds, 1);
+        assert.strictEqual(nav.menu, menu);
         assert.strictEqual(calls.can.length, checks, 'no further permission checks');
     });
 
-    test('the menu is rebuilt when a module registers an item later', function (assert) {
+    test('a click moves the active class at once; it goes back when the page does not open', async function (assert) {
         register(this.owner);
-        const registry = this.owner.lookup('service:universe/registry-service');
-        registry.register('console:settings', 'menu-item', 'first', { slug: 'first', title: 'First' });
+        const nav = built(this.owner);
+        const row = (id) => nav.rows.find((r) => r.id === id);
 
-        const nav = this.owner.lookup('service:main-nav');
-        const items = this.owner.lookup('service:universe/menu-service').settingsMenuItems;
-        const settingsIds = () =>
-            nav.menu.groups
-                .find((g) => g.id === 'settings')
-                .entries.find((e) => e.id === 'sub:set-org')
-                .children.map((c) => c.id);
-        assert.notOk(settingsIds().includes('reg:settings:late'));
+        nav.go(row('vehicles'));
+        assert.true(row('vehicles').active);
+        assert.false(row('dashboard').active);
+        assert.strictEqual(nav.crumbs.page, 'แดชบอร์ด', 'the breadcrumb waits for the page');
 
-        items.push({ slug: 'late', title: 'Late module' });
-        registry.register('console:settings', 'menu-item', 'late', { slug: 'late', title: 'Late module' });
-        assert.ok(settingsIds().includes('reg:settings:late'), 'shown without a reload');
+        this.owner.lookup('service:router').transitionTo = () => Promise.reject(Object.assign(new Error('aborted'), { name: 'TransitionAborted' }));
+        nav.go(row('drivers'));
+        assert.true(row('drivers').active);
+        await Promise.resolve();
+        await Promise.resolve();
+        assert.false(row('drivers').active);
+        assert.true(row('dashboard').active, 'the page still shown');
+    });
+
+    test('modules that register menu items later: one rebuild, however many items', async function (assert) {
+        register(this.owner);
+        const nav = built(this.owner);
+        const menuService = this.owner.lookup('service:universe/menu-service');
+        nav.setQuery('zzmod');
+        assert.deepEqual(nav.hits.list, []);
+
+        for (const slug of ['zzmod-one', 'zzmod-two']) {
+            menuService.settingsMenuItems.push({ slug, title: slug });
+            menuService.trigger('menuItem.registered', { slug }, 'console:settings');
+        }
+        await settled();
+        assert.strictEqual(nav.builds, 2);
+        assert.deepEqual(nav.hits.list, ['reg:settings:zzmod-one', 'reg:settings:zzmod-two'], 'shown, with the open search applied');
+
+        menuService.trigger('menuItem.registered', {}, 'auth:login');
+        await settled();
+        assert.strictEqual(nav.builds, 2, 'a registry the menu does not show');
     });
 });

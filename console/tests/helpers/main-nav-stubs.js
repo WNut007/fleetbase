@@ -1,4 +1,5 @@
 import Service from '@ember/service';
+import Evented from '@ember/object/evented';
 import { tracked } from '@glimmer/tracking';
 
 /**
@@ -43,6 +44,8 @@ export default function registerMainNavStubs(owner, { allowed = null, header = [
             id = 'u1';
             isAdmin = isAdmin;
             companyName = 'DSV Contract Logistics';
+            on() {}
+            off() {}
         }
     );
     owner.register(
@@ -56,7 +59,7 @@ export default function registerMainNavStubs(owner, { allowed = null, header = [
     );
     owner.register(
         'service:universe/menu-service',
-        class extends Service {
+        class extends Service.extend(Evented) {
             settingsMenuItems = [{ slug: 'customer-portal', title: 'Customer Portal' }];
             adminMenuItems = [];
             adminMenuPanels = [{ title: 'AI Config', items: [{ slug: 'ai-config', title: 'Provider Settings', view: 'provider-settings' }] }];
