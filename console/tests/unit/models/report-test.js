@@ -3,6 +3,7 @@ import { setupTest } from '@fleetbase/console/tests/helpers';
 import Service from '@ember/service';
 import ReportModel from '@fleetbase/console/models/report';
 import config from 'ember-get-config';
+import sessionStorageKey from '@fleetbase/ember-core/utils/session-storage-key';
 
 // A query_config shaped the way the model expects, with knobs for each feature.
 function queryConfig(overrides = {}) {
@@ -412,14 +413,14 @@ module('Unit | Model | report | static query API', function (hooks) {
     });
 
     test('a persisted session is sent as a bearer token', async function (assert) {
-        window.localStorage.setItem('ember_simple_auth-session', JSON.stringify({ authenticated: { token: 'session-token' } }));
+        window.localStorage.setItem(sessionStorageKey(), JSON.stringify({ authenticated: { token: 'session-token' } }));
 
         try {
             await ReportModel.getTables();
 
             assert.strictEqual(this.lastRequest().headers.Authorization, 'Bearer session-token');
         } finally {
-            window.localStorage.removeItem('ember_simple_auth-session');
+            window.localStorage.removeItem(sessionStorageKey());
         }
     });
 

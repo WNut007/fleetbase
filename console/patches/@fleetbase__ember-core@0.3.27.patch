@@ -415,3 +415,111 @@ index 1d21032..02eea3a 100644
          this.retriedChannels.clear();
          this.recoveryLog = [];
          this.socket.disconnect();
+diff --git a/addon/adapters/application.js b/addon/adapters/application.js
+index 89f5a66..0b304cb 100644
+--- a/addon/adapters/application.js
++++ b/addon/adapters/application.js
+@@ -10,6 +10,7 @@ import { dasherize } from '@ember/string';
+ import { pluralize } from 'ember-inflector';
+ import { decompress as decompressJson } from 'compress-json';
+ import getUserOptions from '../utils/get-user-options';
++import sessionStorageKey from '../utils/session-storage-key';
+ import config from 'ember-get-config';
+ 
+ /* istanbul ignore if -- runs at import; whichever of adapters/application or services/fetch loads first sets the host, so the other can never enter */
+@@ -98,7 +99,7 @@ export default class ApplicationAdapter extends RESTAdapter {
+ 
+         // If the session data is not yet available, check localStorage
+         if (!isAuthenticated) {
+-            const localStorageSession = JSON.parse(window.localStorage.getItem('ember_simple_auth-session'));
++            const localStorageSession = JSON.parse(window.localStorage.getItem(sessionStorageKey()));
+             if (localStorageSession) {
+                 const { authenticated } = localStorageSession;
+                 if (authenticated) {
+diff --git a/addon/services/current-user.js b/addon/services/current-user.js
+index dfa56fa..813bbfa 100644
+--- a/addon/services/current-user.js
++++ b/addon/services/current-user.js
+@@ -9,6 +9,7 @@ import { alias } from '@ember/object/computed';
+ import { storageFor } from 'ember-local-storage';
+ import { debug } from '@ember/debug';
+ import lookupUserIp, { getBrowserTimezone } from '../utils/lookup-user-ip';
++import sessionStorageKey from '../utils/session-storage-key';
+ 
+ /**
+  * CurrentUserService
+@@ -68,7 +69,7 @@ export default class CurrentUserService extends Service.extend(Evented) {
+         }
+ 
+         try {
+-            const localStorageSession = JSON.parse(window.localStorage.getItem('ember_simple_auth-session'));
++            const localStorageSession = JSON.parse(window.localStorage.getItem(sessionStorageKey()));
+             const authenticatedSession = localStorageSession?.authenticated;
+ 
+             if (authenticatedSession?.token && authenticatedSession?.user) {
+diff --git a/addon/utils/fleetbase-api-fetch.js b/addon/utils/fleetbase-api-fetch.js
+index c1664b9..3fca8c1 100644
+--- a/addon/utils/fleetbase-api-fetch.js
++++ b/addon/utils/fleetbase-api-fetch.js
+@@ -1,4 +1,5 @@
+ import config from 'ember-get-config';
++import sessionStorageKey from './session-storage-key';
+ 
+ export default async function fleetbaseApiFetch(method, uri, params = {}, fetchOptions = {}) {
+     // Prepare base URL
+@@ -10,7 +11,7 @@ export default async function fleetbaseApiFetch(method, uri, params = {}, fetchO
+     };
+ 
+     // Check localStorage for the session data
+-    const localStorageSession = JSON.parse(window.localStorage.getItem('ember_simple_auth-session'));
++    const localStorageSession = JSON.parse(window.localStorage.getItem(sessionStorageKey()));
+     let token;
+     if (localStorageSession) {
+         const { authenticated } = localStorageSession;
+diff --git a/addon/utils/is-authenticated.js b/addon/utils/is-authenticated.js
+index ddc795b..a8048db 100644
+--- a/addon/utils/is-authenticated.js
++++ b/addon/utils/is-authenticated.js
+@@ -1,15 +1,17 @@
++import sessionStorageKey from './session-storage-key';
++
+ /**
+  * Check whether the current browser session is authenticated.
+  *
+  * Reads the session payload Ember Simple Auth stores in
+- * localStorage (`ember_simple_auth-session`) and returns `true`
++ * localStorage (see `session-storage-key`) and returns `true`
+  * only if it finds a bearer token.
+  *
+  * @return {boolean}  `true` when a user appears to be logged in, otherwise `false`.
+  */
+ export default function isAuthenticated() {
+     try {
+-        const rawSession = window.localStorage.getItem('ember_simple_auth-session');
++        const rawSession = window.localStorage.getItem(sessionStorageKey());
+         if (!rawSession) {
+             return false; // nothing stored
+         }
+diff --git a/addon/utils/session-storage-key.js b/addon/utils/session-storage-key.js
+new file mode 100644
+index 0000000..ddc6bbd
+--- /dev/null
++++ b/addon/utils/session-storage-key.js
+@@ -0,0 +1,17 @@
++import config from 'ember-get-config';
++
++/**
++ * The entry ember-simple-auth uses by default. Consoles built before the key below still read and clear it.
++ */
++export const LEGACY_SESSION_KEY = 'ember_simple_auth-session';
++
++/**
++ * The localStorage entry that holds the signed-in session. It names the API the session belongs to: all tabs of one
++ * address share localStorage, and a tab that talks to another API (or an older build that fell back to its built-in
++ * API) cannot verify the session there and clears the entry, which would sign every tab out.
++ *
++ * @return {String}
++ */
++export default function sessionStorageKey() {
++    return `fleetbase-session:${config.API.host}`;
++}
