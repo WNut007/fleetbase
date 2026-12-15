@@ -453,8 +453,9 @@ export default class MainNavService extends Service {
     // ── navigation ─────────────────────────────────────────────────────────────────────────────────────────────────
 
     /**
-     * Open an item: the active class moves at once, the page follows. If the page does not open (an unsaved form keeps the
-     * user, an error) the class goes back to the page shown. Registry items go through universe (their virtual route).
+     * Open an item: the active class moves at once, the page follows. If the page does not open the class goes back to the
+     * page shown: after an abort (an unsaved form keeps the user) through routeDidChange, which Ember fires then too;
+     * after an error here. TransitionAborted alone is no reason to go back: a redirect on the way rejects with it. Registry items go through universe (their virtual route).
      */
     @action go(row) {
         this.#light(row);
@@ -464,9 +465,9 @@ export default class MainNavService extends Service {
         else transition = this.router.transitionTo(row.route);
 
         transition?.then?.(null, (error) => {
-            if (this.isDestroying || this.isDestroyed) return;
+            if (error?.name === 'TransitionAborted' || this.isDestroying || this.isDestroyed) return;
             if (this.#lit === row) this.syncActive();
-            if (error?.name !== 'TransitionAborted') throw error;
+            throw error;
         });
         return transition;
     }

@@ -236,7 +236,7 @@ module('Unit | Service | main-nav', function (hooks) {
         assert.strictEqual(calls.can.length, checks, 'no further permission checks');
     });
 
-    test('a click moves the active class at once; it goes back when the page does not open', async function (assert) {
+    test('a click moves the active class at once; it stays through a redirect and goes back when the page does not open', async function (assert) {
         register(this.owner);
         const nav = built(this.owner);
         const row = (id) => nav.rows.find((r) => r.id === id);
@@ -251,8 +251,11 @@ module('Unit | Service | main-nav', function (hooks) {
         assert.true(row('drivers').active);
         await Promise.resolve();
         await Promise.resolve();
+        assert.true(row('drivers').active, 'a redirect on the way rejects the first transition: the class stays');
+
+        nav.onRouteChange();
         assert.false(row('drivers').active);
-        assert.true(row('dashboard').active, 'the page still shown');
+        assert.true(row('dashboard').active, 'aborted (routeDidChange on the same page): back to the page shown');
     });
 
     test('modules that register menu items later: one rebuild, however many items', async function (assert) {

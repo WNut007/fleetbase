@@ -49,7 +49,10 @@ await page.evaluate(() => {
     const router = [...app._applicationInstances][0].lookup('service:router');
     const m = (window.__m = { long: [], nav: [...app._applicationInstances][0].lookup('service:main-nav') });
     new PerformanceObserver((l) => l.getEntries().forEach((e) => m.long.push([e.startTime, e.duration]))).observe({ entryTypes: ['longtask'] });
+    m.router = router;
+    router.on('routeWillChange', () => (m.will ??= performance.now()));
     router.on('routeDidChange', () => {
+        m.did ??= performance.now();
         const route = router.currentRouteName;
         requestAnimationFrame(() => requestAnimationFrame(() => (m.page ??= { at: performance.now(), route })));
     });
@@ -59,7 +62,8 @@ await page.evaluate(() => {
             if (!e.target.closest('#sc-nav')) return;
             m.t0 = e.timeStamp;
             m.page = undefined;
-            m.active = undefined;
+            m.active = m.will = m.did = undefined;
+            performance.clearResourceTimings();
         },
         true
     );
@@ -97,6 +101,40 @@ async function click(id, round) {
     });
 }
 
+/** Where a click's time goes, ms from the click; then the same page opened without the menu (control = the page alone). */
+async function timeline(id) {
+    await click(id, 'timeline');
+    const shown = await page.evaluate(() => {
+        const m = window.__m;
+        const at = (t) => (t ? Math.round(t - m.t0) : null);
+        const api = performance.getEntriesByType('resource').filter((e) => /\/int\//.test(e.name) && e.startTime < m.did);
+        return {
+            active: at(m.active),
+            willChange: at(m.will),
+            api: api.map((e) => `${e.name.replace(/^.*\/int\/v1\//, '').replace(/\?.*/, '')} ${at(e.startTime)}-${at(e.responseEnd)}`).join(', '),
+            didChange: at(m.did),
+            painted: at(m.page?.at),
+            longTasks: m.long.filter(([x, d]) => x + d > m.t0 && x < m.page?.at).map(([x, d]) => `${at(x)}+${Math.round(d)}`).join(' '),
+        };
+    });
+    rows.pop();
+    return { id, ...shown };
+}
+async function control(id) {
+    await page.evaluate((x) => {
+        const m = window.__m;
+        const item = m.nav.rows.find((r) => r.id === x);
+        m.sync ??= m.nav.syncActive;
+        m.nav.syncActive = () => {};
+        m.page = m.will = m.did = undefined;
+        m.t0 = performance.now();
+        m.router.transitionTo(item.route);
+    }, id);
+    await page.waitForFunction(() => window.__m.page, { timeout: 60000, polling: 50 }).catch(() => {});
+    await sleep(2500);
+    return page.evaluate(() => Math.round(window.__m.page?.at - window.__m.t0));
+}
+
 const cdp = await page.createCDPSession();
 let profile;
 for (let round = 1; round <= ROUNDS; round++) {
@@ -110,6 +148,11 @@ for (let round = 1; round <= ROUNDS; round++) {
 }
 fs.writeFileSync('/out/menu.cpuprofile', JSON.stringify(profile));
 
+const lines = [];
+for (const id of items) lines.push(await timeline(id));
+const alone = [];
+if (await page.evaluate(() => Boolean(window.__m.nav.rows?.length && window.__m.nav.builds))) for (let i = 0; i < 2; i++) for (const id of items) alone.push(await control(id));
+
 const med = (a) => [...a].sort((x, y) => x - y)[Math.floor(a.length / 2)];
 const sum = (rs) => Object.fromEntries(['page', 'active', 'blocked', 'longest'].map((k) => [k, med(rs.map((r) => r[k]))]));
 const summary = { first: sum(rows.filter((r) => r.round === 1)), warm: sum(rows.filter((r) => r.round > 1 && r.round < ROUNDS)) };
@@ -118,6 +161,8 @@ console.table(rows);
 const menuState = await page.evaluate(() => ({ builds: window.__m.nav.builds ?? null, deadLinks: [...document.querySelectorAll('#sc-nav a[data-test-nav-item]')].filter((a) => a.getAttribute('href') === '#').map((a) => a.dataset.testNavItem) }));
 console.log('menu list builds before / after all clicks:', buildsBefore, '/', menuState.builds, '| links without a URL:', menuState.deadLinks.join(' '));
 console.log('median ms', JSON.stringify(summary));
+console.log('TIMELINE (ms from the click)\n' + lines.map((l) => JSON.stringify(l)).join('\n'));
+console.log('control, same pages without the menu: median', med(alone), 'ms', JSON.stringify(alone));
 
 // Inclusive time per function (a function counts once per stack), so a costly getter shows whoever calls it.
 const byId = new Map(profile.nodes.map((n) => [n.id, n]));
