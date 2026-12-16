@@ -1,0 +1,70 @@
+<div class="sc-up-table-wrap" data-test-profile-role>
+    <table class="sc-up-table">
+        <thead>
+            <tr>
+                <th>{{t "common.role"}}</th>
+                <th>{{t "common.description"}}</th>
+            </tr>
+        </thead>
+        <tbody>
+            {{#if this.user.role.name}}
+                <tr>
+                    <td>{{this.user.role.name}}</td>
+                    <td>{{n-a this.user.role.description "—"}}</td>
+                </tr>
+            {{else}}
+                <tr>
+                    <td colspan="2" class="is-empty">{{t "console.account.profile.no-role"}}</td>
+                </tr>
+            {{/if}}
+        </tbody>
+    </table>
+</div>
+
+<h2 class="sc-up-h sc-up-h--gap">{{t "console.account.profile.effective-permissions"}}</h2>
+{{#if this.user.is_admin}}
+    <p class="sc-up-hint" data-test-profile-admin-permissions>{{t "console.account.profile.admin-permissions"}}</p>
+{{else}}
+    <div class="sc-up-table-wrap" data-test-profile-permissions>
+        <table class="sc-up-table">
+            <thead>
+                <tr>
+                    <th>{{t "console.account.profile.module"}}</th>
+                    <th class="is-centered">{{t "common.view"}}</th>
+                    <th class="is-centered">{{t "common.create"}}</th>
+                    <th class="is-centered">{{t "common.edit"}}</th>
+                    <th class="is-centered">{{t "common.delete"}}</th>
+                    <th class="is-centered">{{t "common.export"}}</th>
+                    <th class="is-centered">{{t "console.account.profile.other-actions"}}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {{#each this.rows key="key" as |row|}}
+                    <tr data-test-permission-row={{row.key}}>
+                        <td>{{row.label}}</td>
+                        {{#each row.cells as |allowed|}}
+                            <td class="is-centered">
+                                {{#if allowed}}
+                                    <PhIcon @name="check" @size="16" @label={{t "common.yes"}} class="sc-up-ok" />
+                                {{else}}
+                                    <span class="sc-up-dim">—</span>
+                                {{/if}}
+                            </td>
+                        {{/each}}
+                        <td class="is-centered" title={{row.othersText}}>
+                            {{#if row.hasOthers}}
+                                <PhIcon @name="check" @size="16" @label={{or row.othersText (t "common.yes")}} class="sc-up-ok" />
+                            {{else}}
+                                <span class="sc-up-dim">—</span>
+                            {{/if}}
+                        </td>
+                    </tr>
+                {{else}}
+                    <tr>
+                        <td colspan="7" class="is-empty">{{t "console.account.profile.no-permissions"}}</td>
+                    </tr>
+                {{/each}}
+            </tbody>
+        </table>
+    </div>
+{{/if}}

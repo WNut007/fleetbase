@@ -1,12 +1,24 @@
-import Controller from '@ember/controller';
+import Controller, { inject as controller } from '@ember/controller';
 import { tracked } from '@glimmer/tracking';
 import { action } from '@ember/object';
 import { alias } from '@ember/object/computed';
 import { debug } from '@ember/debug';
 import { inject as service } from '@ember/service';
 import { task } from 'ember-concurrency';
+import config from 'ember-get-config';
+import { initials } from '@fleetbase/ember-ui/utils/driver-chat';
+
+const TABS = ['roles', 'security'];
+// The API's stand-in picture for a user without a photo
+const NO_PHOTO = /\/no-avatar\.png(\?|$)/;
 
 export default class ConsoleAccountIndexController extends Controller {
+    /** The security page's controller: its forms are also the security tab here. */
+    @controller('console.account.auth') security;
+
+    queryParams = ['tab'];
+    @tracked tab = 'roles';
+
     /**
      * Inject the `currentUser` service.
      *
@@ -28,6 +40,9 @@ export default class ConsoleAccountIndexController extends Controller {
      */
     @service notifications;
 
+    @service modalsManager;
+    @service intl;
+
     /**
      * Alias to the currentUser service user record.
      *
@@ -46,6 +61,59 @@ export default class ConsoleAccountIndexController extends Controller {
     get formValues() {
         const u = this.user ?? {};
         return { name: u.name, phone: u.phone, date_of_birth: u.date_of_birth, timezone: u.timezone };
+    }
+
+    get activeTab() {
+        return TABS.includes(this.tab) ? this.tab : 'roles';
+    }
+
+    get hasPhoto() {
+        const url = this.user?.avatar_url;
+        return Boolean(url) && url !== config.defaultValues?.userImage && !NO_PHOTO.test(url);
+    }
+
+    get initials() {
+        return initials(this.user?.name);
+    }
+
+    /** The short name of the user's 2FA method, or null when they have none (or the system has 2FA off). */
+    get twoFaMethod() {
+        const { isSystemTwoFaEnabled, twoFaSettings } = this.security;
+        if (!isSystemTwoFaEnabled || !twoFaSettings?.enabled || !twoFaSettings.method) {
+            return null;
+        }
+
+        const key = `console.account.profile.two-fa-methods.${twoFaSettings.method}`;
+        return this.intl.exists(key) ? this.intl.t(key) : twoFaSettings.method;
+    }
+
+    @action showTab(tab) {
+        this.tab = tab;
+    }
+
+    /** Back to the initials, after a confirmation. Saved on its own, like the upload. */
+    @action deletePhoto() {
+        this.modalsManager.confirm({
+            title: this.intl.t('console.account.profile.delete-photo'),
+            body: this.intl.t('console.account.profile.delete-photo-body'),
+            acceptButtonText: this.intl.t('console.account.profile.delete-photo-confirm'),
+            acceptButtonScheme: 'danger',
+            confirm: async (modal) => {
+                modal.startLoading();
+                const { avatar_uuid, avatar_url } = this.user;
+
+                try {
+                    this.user.setProperties({ avatar_uuid: null, avatar_url: null });
+                    await this.user.save();
+                    this.notifications.success(this.intl.t('console.account.profile.photo-deleted'));
+                    modal.done();
+                } catch (error) {
+                    this.user.setProperties({ avatar_uuid, avatar_url });
+                    this.notifications.serverError(error);
+                    modal.stopLoading();
+                }
+            },
+        });
     }
 
     @action setDateOfBirth(value) {

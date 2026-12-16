@@ -1,0 +1,49 @@
+{{! One block of the security settings, shared by the security page and the profile page. @security = the
+    console.account.auth controller. }}
+{{#if @security.isSystemTwoFaEnabled}}
+    <Layout::Settings::Section @icon="shield-check" @title={{t "console.account.security.two-fa-title"}} @description={{t "console.account.security.two-fa-desc"}}>
+        <div class="sc-settings-pad">
+            {{#if (and @security.loadUserTwoFaSettings.isIdle @security.loadAuthenticator.isIdle)}}
+                {{! Redrawn when the settings change outside this form }}
+                {{#each (array @security.twoFaSettingsRevision) key="@identity"}}
+                    <TwoFaSettings
+                        @twoFaMethods={{@security.methods}}
+                        @twoFaSettings={{@security.twoFaSettings}}
+                        @onTwoFaToggled={{@security.onTwoFaToggled}}
+                        @onTwoFaMethodSelected={{@security.onTwoFaMethodSelected}}
+                        @beforeTwoFaMethodSelected={{@security.beforeTwoFaMethodSelected}}
+                    />
+                {{/each}}
+            {{else}}
+                <div class="flex items-center justify-center p-4"><Spinner /></div>
+            {{/if}}
+        </div>
+        <div class="flex justify-end">
+            <Button
+                @type="primary"
+                @text={{t "console.account.security.save-two-fa"}}
+                @icon="save"
+                @onClick={{@security.saveTwoFactorAuthSettings}}
+                @isLoading={{@security.saveUserTwoFaSettings.isRunning}}
+            />
+        </div>
+    </Layout::Settings::Section>
+
+    <Layout::Settings::Section @icon="device-mobile" @title={{t "console.account.security.authenticator-title"}} @description={{t "console.account.security.authenticator-desc"}}>
+        <Layout::Settings::Row @label={{t "console.account.security.authenticator-status"}}>
+            {{#if @security.authenticator.enabled}}
+                <span data-test-authenticator-on>{{t "console.account.security.authenticator-on" count=@security.authenticator.recovery_codes_remaining}}</span>
+            {{else}}
+                <span class="text-gray-500 dark:text-gray-400">{{t "console.account.security.authenticator-off"}}</span>
+            {{/if}}
+        </Layout::Settings::Row>
+        <div class="flex flex-wrap justify-end gap-2">
+            {{#if @security.authenticator.enabled}}
+                <Button @icon="key" @text={{t "console.account.security.new-recovery-codes"}} @onClick={{fn @security.manageAuthenticator "recovery-codes"}} />
+                <Button @type="danger" @icon="trash" @text={{t "console.account.security.remove-authenticator"}} @onClick={{fn @security.manageAuthenticator "disable"}} />
+            {{else}}
+                <Button @type="primary" @icon="mobile-screen" @text={{t "console.account.security.setup-authenticator"}} @onClick={{fn @security.manageAuthenticator "setup"}} />
+            {{/if}}
+        </div>
+    </Layout::Settings::Section>
+{{/if}}

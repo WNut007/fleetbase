@@ -148,4 +148,66 @@ module('Unit | Controller | console/account/index | profile', function (hooks) {
         assert.deepEqual(this.notifications().serverErrors, [failure]);
         assert.deepEqual(this.notifications().successes, []);
     });
+
+    test('hasPhoto ignores the stand-in picture', async function (assert) {
+        const controller = this.build();
+
+        for (const url of [null, undefined, 'https://cdn.example.com/static/no-avatar.png']) {
+            this.user.avatar_url = url;
+            assert.false(controller.hasPhoto, String(url));
+        }
+
+        this.user.avatar_url = 'https://cdn.example.com/me.png';
+        assert.true(controller.hasPhoto);
+    });
+
+    test('an unknown tab in the URL falls back to the roles tab', async function (assert) {
+        const controller = this.build();
+
+        controller.tab = 'history';
+        assert.strictEqual(controller.activeTab, 'roles');
+
+        controller.showTab('security');
+        assert.strictEqual(controller.activeTab, 'security');
+    });
+
+    test('twoFaMethod needs 2FA on for both the system and the user', async function (assert) {
+        const controller = this.build();
+        const { security } = controller;
+
+        security.isSystemTwoFaEnabled = true;
+        security.twoFaSettings = { enabled: false, method: 'email' };
+        assert.strictEqual(controller.twoFaMethod, null, 'off for the user');
+
+        security.twoFaSettings = { enabled: true, method: 'email' };
+        assert.ok(controller.twoFaMethod, 'on');
+
+        security.isSystemTwoFaEnabled = false;
+        assert.strictEqual(controller.twoFaMethod, null, 'off for the system');
+    });
+
+    test('deletePhoto asks first, then saves the user without an avatar', async function (assert) {
+        let options;
+        class ModalsManagerStub extends Service {
+            confirm(given) {
+                options = given;
+            }
+        }
+        this.owner.register('service:modals-manager', ModalsManagerStub);
+        const controller = this.build();
+        const modal = { startLoading() {}, stopLoading: () => assert.step('stopped'), done: () => assert.step('done') };
+        this.user.setProperties({ avatar_uuid: 'file_1', avatar_url: 'https://cdn.example.com/me.png' });
+
+        controller.deletePhoto();
+        assert.strictEqual(this.saved, 0, 'nothing is saved before the confirmation');
+
+        this.saveRejectsWith = new Error('offline');
+        await options.confirm(modal);
+        assert.strictEqual(this.user.avatar_uuid, 'file_1', 'a failed save puts the photo back');
+
+        this.saveRejectsWith = null;
+        await options.confirm(modal);
+        assert.strictEqual(this.user.avatar_uuid, null);
+        assert.verifySteps(['stopped', 'done']);
+    });
 });

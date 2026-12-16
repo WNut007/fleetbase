@@ -1,49 +1,176 @@
-{{! cc-review-1 §9: shared settings form (one บันทึก in the sticky bar — the old form saved twice: submit + click).
-    Date of birth on the Thai date picker; the photo uploads and saves on its own. }}
-<Layout::Section::Header @title={{t "common.profile"}} @subtitle={{t "console.account.index.subtitle"}} @subtitleClass="sc-page-subtitle" />
+{{! My profile, laid out like the QMS "โปรไฟล์ของฉัน" page: the person's card on the left (photo, fields, system record),
+    tabs on the right. One บันทึก in the sticky bar; the photo uploads and saves on its own. }}
+{{page-title (t "console.account.profile.title")}}
 <Layout::Section::Body class="overflow-y-scroll h-full">
     <Layout::Settings::Form @values={{this.formValues}} @ready={{true}} @onSave={{this.save}} @onReset={{this.reset}} data-test-profile-settings>
-        <Layout::Settings::Section @icon="user" @title={{t "common.your-profile"}} @description={{t "console.account.index.section-desc"}}>
-            <Layout::Settings::Row @label={{t "console.account.index.photos"}} @help={{t "console.account.index.photo-help"}} @wide={{true}}>
-                <div class="flex flex-row flex-wrap items-center gap-3">
-                    <Image src={{this.user.avatar_url}} @fallbackSrc={{config "defaultValues.userImage"}} alt={{this.user.name}} class="w-20 h-20 rounded object-cover" />
-                    <FileUpload @name={{t "console.account.index.photos"}} @accept="image/*" @onFileAdded={{this.uploadNewPhoto}} as |queue|>
-                        <span tabindex={{0}} class="sc-btn sc-btn--ghost sc-btn--34" data-test-upload-avatar>
-                            {{#if queue.files.length}}
-                                <Spinner />
-                                {{t "common.uploading"}}
-                            {{else}}
-                                <PhIcon @name="upload-simple" />
-                                {{t "console.account.index.upload-new"}}
-                            {{/if}}
-                        </span>
-                    </FileUpload>
+        <div class="sc-up">
+            <aside class="sc-up-card">
+                <div class="sc-up-id">
+                    <div class="sc-up-photo">
+                        {{#if this.hasPhoto}}
+                            <img src={{this.user.avatar_url}} alt={{this.user.name}} data-test-profile-photo />
+                        {{else}}
+                            <span class="sc-up-initials" aria-hidden="true" data-test-profile-initials>{{this.initials}}</span>
+                        {{/if}}
+                        <FileUpload
+                            @name="profile-photo"
+                            @accept="image/*"
+                            @labelClass="sc-up-cam"
+                            @onFileAdded={{this.uploadNewPhoto}}
+                            aria-label={{t "console.account.profile.change-photo"}}
+                            data-test-upload-avatar
+                            as |queue|
+                        >
+                            <span title={{t "console.account.profile.change-photo"}}>
+                                {{#if queue.files.length}}
+                                    <Spinner />
+                                {{else}}
+                                    <PhIcon @name="camera" @size="14" />
+                                {{/if}}
+                            </span>
+                        </FileUpload>
+                    </div>
+                    <h1 class="sc-up-name">{{this.user.name}}</h1>
+                    <div class="sc-up-tags" data-test-profile-tags>
+                        {{#if (eq this.user.status "active")}}
+                            <span class="sc-up-tag is-green">{{t "common.active"}}</span>
+                        {{else if this.user.status}}
+                            <span class="sc-up-tag">{{t "common.inactive"}}</span>
+                        {{/if}}
+                        {{#if this.user.is_admin}}
+                            <span class="sc-up-tag is-blue">{{t "console.account.profile.admin-tag"}}</span>
+                        {{/if}}
+                        {{#if this.twoFaMethod}}
+                            <span class="sc-up-tag" data-test-profile-two-fa>{{t "console.account.profile.two-fa-tag" method=this.twoFaMethod}}</span>
+                        {{/if}}
+                    </div>
+                    <div class="sc-up-act">
+                        <button
+                            type="button"
+                            class="sc-icon-btn"
+                            title={{t "console.account.security.password-title"}}
+                            aria-label={{t "console.account.security.password-title"}}
+                            {{on "click" (fn this.showTab "security")}}
+                            data-test-profile-password
+                        ><PhIcon @name="key" @size="16" /></button>
+                        <button
+                            type="button"
+                            class="sc-icon-btn"
+                            title={{t "console.account.profile.account-security"}}
+                            aria-label={{t "console.account.profile.account-security"}}
+                            {{on "click" (fn this.showTab "security")}}
+                            data-test-profile-security
+                        ><PhIcon @name="shield-check" @size="16" /></button>
+                        {{#if this.user.email}}
+                            <a
+                                href="mailto:{{this.user.email}}"
+                                class="sc-icon-btn"
+                                title={{t "console.account.profile.send-email"}}
+                                aria-label={{t "console.account.profile.send-email"}}
+                                data-test-profile-email
+                            ><PhIcon @name="envelope" @size="16" /></a>
+                        {{/if}}
+                        {{#if this.hasPhoto}}
+                            <button
+                                type="button"
+                                class="sc-icon-btn"
+                                title={{t "console.account.profile.delete-photo"}}
+                                aria-label={{t "console.account.profile.delete-photo"}}
+                                {{on "click" this.deletePhoto}}
+                                data-test-profile-delete-photo
+                            ><PhIcon @name="user-xmark" @size="16" /></button>
+                        {{/if}}
+                    </div>
                 </div>
-            </Layout::Settings::Row>
-            <Layout::Settings::Row @label={{t "common.name"}} @help={{t "console.account.index.name-help"}}>
-                <Input @value={{this.user.name}} class="form-input w-full" aria-label={{t "common.name"}} data-test-profile-name />
-            </Layout::Settings::Row>
-            <Layout::Settings::Row @label={{t "common.email"}} @help={{t "console.account.index.email-help"}}>
-                <Input @type="email" @value={{this.user.email}} disabled={{true}} class="form-input w-full" aria-label={{t "common.email"}} />
-            </Layout::Settings::Row>
-            <Layout::Settings::Row @label={{t "common.phone"}} @help={{t "console.account.index.phone"}}>
-                <PhoneInput @value={{this.user.phone}} @onInput={{fn (mut this.user.phone)}} class="form-input w-full" />
-            </Layout::Settings::Row>
-            <Layout::Settings::Row @label={{t "common.date-of-birth"}} @help={{t "console.account.index.dob-help"}}>
-                <DatePicker @value={{format-date-fns this.user.date_of_birth "yyyy-MM-dd"}} @onDateChanged={{this.setDateOfBirth}} class="w-full form-input" data-test-profile-dob />
-            </Layout::Settings::Row>
-            <Layout::Settings::Row @label={{t "common.timezone"}} @help={{t "console.account.index.timezone"}}>
-                <Layout::Settings::Select
-                    @value={{this.user.timezone}}
-                    @options={{this.timezones}}
-                    @onSelect={{fn (mut this.user.timezone)}}
-                    @searchEnabled={{true}}
-                    @placeholder={{t "console.account.index.timezone"}}
-                    @ariaLabel={{t "common.timezone"}}
-                    @name="timezone"
-                />
-            </Layout::Settings::Row>
-        </Layout::Settings::Section>
+
+                <div class="sc-up-sec">
+                    <h2 class="sc-up-h">{{t "console.account.profile.user-info"}}</h2>
+                    <div class="sc-up-fields">
+                        <div class="sc-up-field">
+                            <label for="profile-name">{{t "console.account.profile.full-name"}}<span class="sc-up-req">*</span></label>
+                            <Input @value={{this.user.name}} id="profile-name" autocomplete="name" class="form-input w-full" data-test-profile-name />
+                        </div>
+                        <div class="sc-up-field">
+                            <label for="profile-email">{{t "common.email"}}</label>
+                            <Input @type="email" @value={{this.user.email}} id="profile-email" disabled={{true}} title={{t "console.account.index.email-help"}} class="form-input w-full" />
+                        </div>
+                        <div class="sc-up-field">
+                            <span class="sc-up-label">{{t "common.phone"}}</span>
+                            <PhoneInput @value={{this.user.phone}} @onInput={{fn (mut this.user.phone)}} aria-label={{t "common.phone"}} class="form-input w-full" />
+                        </div>
+                        <div class="sc-up-field">
+                            <span class="sc-up-label">{{t "common.date-of-birth"}}</span>
+                            <DatePicker
+                                @value={{format-date-fns this.user.date_of_birth "yyyy-MM-dd"}}
+                                @onDateChanged={{this.setDateOfBirth}}
+                                aria-label={{t "common.date-of-birth"}}
+                                class="w-full form-input"
+                                data-test-profile-dob
+                            />
+                        </div>
+                        <div class="sc-up-field">
+                            <span class="sc-up-label">{{t "common.timezone"}}</span>
+                            <Layout::Settings::Select
+                                @value={{this.user.timezone}}
+                                @options={{this.timezones}}
+                                @onSelect={{fn (mut this.user.timezone)}}
+                                @searchEnabled={{true}}
+                                @placeholder={{t "console.account.index.timezone"}}
+                                @ariaLabel={{t "common.timezone"}}
+                                @name="timezone"
+                            />
+                        </div>
+                    </div>
+                </div>
+
+                <div class="sc-up-sec">
+                    <h2 class="sc-up-h">{{t "console.account.profile.system-record"}}</h2>
+                    <dl class="sc-up-meta" data-test-profile-record>
+                        <dt>{{t "common.created-at"}}</dt>
+                        <dd>{{n-a (format-date-fns this.user.created_at "d MMM yyyy HH:mm")}}</dd>
+                        <dt>{{t "console.account.profile.updated-at"}}</dt>
+                        <dd>{{n-a (format-date-fns this.user.updated_at "d MMM yyyy HH:mm")}}</dd>
+                        <dt>{{t "console.account.profile.last-login"}}</dt>
+                        <dd>{{n-a (format-date-fns this.user.last_login "d MMM yyyy HH:mm") (t "console.account.profile.never")}}</dd>
+                    </dl>
+                </div>
+            </aside>
+
+            <section class="sc-up-right">
+                <div class="sc-up-tabs" role="tablist">
+                    <button
+                        type="button"
+                        role="tab"
+                        id="profile-tab-roles"
+                        aria-controls="profile-pane"
+                        aria-selected="{{eq this.activeTab 'roles'}}"
+                        class={{if (eq this.activeTab "roles") "active"}}
+                        {{on "click" (fn this.showTab "roles")}}
+                    >{{t "common.role"}} <span class="sc-up-count">{{if this.user.role.name 1 0}}</span></button>
+                    <button
+                        type="button"
+                        role="tab"
+                        id="profile-tab-security"
+                        aria-controls="profile-pane"
+                        aria-selected="{{eq this.activeTab 'security'}}"
+                        class={{if (eq this.activeTab "security") "active"}}
+                        {{on "click" (fn this.showTab "security")}}
+                    >{{t "console.account.security.title"}}</button>
+                </div>
+                <div class="sc-up-body" id="profile-pane" role="tabpanel" aria-labelledby="profile-tab-{{this.activeTab}}" data-test-profile-pane={{this.activeTab}}>
+                    {{#if (eq this.activeTab "security")}}
+                        <div class="sc-settings-column">
+                            <Account::Security::ChangePassword @security={{this.security}} @buttonIcon="key" />
+                            <Account::Security::TwoFactor @security={{this.security}} />
+                            <Account::Security::ChangeEmail @security={{this.security}} />
+                            <Account::ConnectedAccounts />
+                            <Account::ConnectedApps />
+                        </div>
+                    {{else}}
+                        <Account::RolePermissions />
+                    {{/if}}
+                </div>
+            </section>
+        </div>
     </Layout::Settings::Form>
-    <Spacer @height="200px" />
 </Layout::Section::Body>

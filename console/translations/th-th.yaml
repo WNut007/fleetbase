@@ -909,6 +909,34 @@ console:
       menu-profile: โปรไฟล์
       menu-security: ความปลอดภัย
       menu-organizations: องค์กร
+    profile:
+      title: โปรไฟล์ของฉัน
+      user-info: ข้อมูลผู้ใช้
+      full-name: ชื่อ-นามสกุล
+      system-record: บันทึกระบบ
+      updated-at: แก้ไขล่าสุด
+      last-login: เข้าระบบล่าสุด
+      never: ยังไม่เคย
+      change-photo: เปลี่ยนรูป
+      delete-photo: ลบรูปโปรไฟล์
+      delete-photo-body: ลบรูปนี้และกลับไปแสดงอักษรย่อของชื่อ
+      delete-photo-confirm: ลบรูป
+      photo-deleted: ลบรูปแล้ว
+      account-security: ความปลอดภัยของบัญชี
+      send-email: ส่งอีเมล
+      admin-tag: ผู้ดูแลระบบ
+      two-fa-tag: '2 ชั้น: {method}'
+      two-fa-methods:
+        authenticator_app: แอป
+        email: อีเมล
+        sms: SMS
+      no-role: ยังไม่มีบทบาท
+      effective-permissions: 'สิทธิ์ที่ได้รับจริง (รวมบทบาท นโยบาย และสิทธิ์โดยตรง)'
+      admin-permissions: ผู้ดูแลระบบมีสิทธิ์ทุกโมดูล
+      no-permissions: ยังไม่มีสิทธิ์ใช้งานโมดูลใด
+      module: โมดูล
+      other-actions: อื่น ๆ
+      all-modules: ทุกโมดูล
     organizations:
       title: "องค์กรของฉัน"
       create: "สร้างองค์กร"

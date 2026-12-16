@@ -938,6 +938,35 @@ console:
       menu-security: Security
       menu-organizations: Organizations
 
+    profile:
+      title: My profile
+      user-info: User details
+      full-name: Full name
+      system-record: System record
+      updated-at: Last updated
+      last-login: Last sign-in
+      never: Never
+      change-photo: Change photo
+      delete-photo: Delete profile photo
+      delete-photo-body: Delete this photo and show your initials again
+      delete-photo-confirm: Delete photo
+      photo-deleted: Photo deleted
+      account-security: Account security
+      send-email: Send email
+      admin-tag: Administrator
+      two-fa-tag: '2FA: {method}'
+      two-fa-methods:
+        authenticator_app: App
+        email: Email
+        sms: SMS
+      no-role: No role yet
+      effective-permissions: 'Effective permissions (role, policies and direct permissions together)'
+      admin-permissions: Administrators have every permission in every module
+      no-permissions: No access to any module yet
+      module: Module
+      other-actions: Other
+      all-modules: All modules
+
     organizations:
       title: "Organizations"
       create: "Create organization"

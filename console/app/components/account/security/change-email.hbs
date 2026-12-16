@@ -1,0 +1,31 @@
+{{! One block of the security settings, shared by the security page and the profile page. @security = the
+    console.account.auth controller. }}
+<Layout::Settings::Section @icon="envelope" @title={{t "console.account.security.email-title"}} @description={{t "console.account.security.email-desc"}}>
+    <form id="change-email-form" aria-label={{t "console.account.security.email-title"}} {{on "submit" (perform @security.changeEmail)}}>
+        <Layout::Settings::Row @label={{t "console.account.security.current-email"}}>
+            <Input @type="email" @value={{@security.currentUser.user.email}} disabled={{true}} class="form-input w-full" aria-label={{t "console.account.security.current-email"}} />
+        </Layout::Settings::Row>
+        <Layout::Settings::Row @label={{t "console.account.security.new-email"}}>
+            <Input @type="email" @value={{@security.newEmail}} autocomplete="email" class="form-input w-full" aria-label={{t "console.account.security.new-email"}} data-test-new-email />
+        </Layout::Settings::Row>
+        <Layout::Settings::Row @label={{t "console.account.security.current-password"}} @help={{t "console.account.security.current-password-help"}}>
+            <Input
+                @type="password"
+                @value={{@security.currentPassword}}
+                autocomplete="current-password"
+                class="form-input w-full"
+                aria-label={{t "console.account.security.current-password"}}
+            />
+        </Layout::Settings::Row>
+        <div class="flex justify-end">
+            <Button
+                @type="primary"
+                @buttonType="submit"
+                @text={{t "console.account.security.send-verification"}}
+                @icon="envelope"
+                @disabled={{not (and @security.newEmail @security.currentPassword)}}
+                @isLoading={{@security.changeEmail.isRunning}}
+            />
+        </div>
+    </form>
+</Layout::Settings::Section>
