@@ -2,9 +2,9 @@ import { module, test } from 'qunit';
 import { setupTest } from '@fleetbase/console/tests/helpers';
 import { settled } from '@ember/test-helpers';
 import register from '@fleetbase/console/tests/helpers/main-nav-stubs';
-import { NAV_POS_KEY, NAV_MINI_KEY } from '@fleetbase/console/services/main-nav';
+import { NAV_POS_KEY, NAV_MINI_KEY, NAV_GROUP_KEY } from '@fleetbase/console/services/main-nav';
 
-const KEYS = [NAV_POS_KEY, NAV_MINI_KEY];
+const KEYS = [NAV_POS_KEY, NAV_MINI_KEY, NAV_GROUP_KEY];
 
 const ids = (menu) => ({ top: menu.top.map((i) => i.id), groups: menu.groups.map((g) => g.id) });
 const groupEntries = (menu, gid) => menu.groups.find((g) => g.id === gid)?.entries.map((e) => e.id) ?? [];
@@ -65,6 +65,50 @@ module('Unit | Service | main-nav', function (hooks) {
         const nav = this.owner.lookup('service:main-nav');
         assert.strictEqual(nav.layout, 'h');
         assert.true(document.documentElement.classList.contains('nav-h'));
+    });
+
+    test('open group: the first one by default; what the user opened or closed is kept', function (assert) {
+        register(this.owner);
+        const nav = built(this.owner);
+        nav.onRouteChange();
+        assert.strictEqual(nav.openGroup, 'ops', 'nothing saved, page outside the groups: the first group');
+        assert.strictEqual(window.localStorage.getItem(NAV_GROUP_KEY), null, 'the default is not saved');
+
+        nav.toggleGroup('res');
+        assert.strictEqual(nav.openGroup, 'res');
+        assert.strictEqual(window.localStorage.getItem(NAV_GROUP_KEY), 'res');
+
+        nav.toggleGroup('res');
+        assert.strictEqual(nav.openGroup, '', 'all closed stays closed');
+        assert.strictEqual(window.localStorage.getItem(NAV_GROUP_KEY), '');
+    });
+
+    test('open group: the saved one wins on load; opening a page of another group opens that group', function (assert) {
+        window.localStorage.setItem(NAV_GROUP_KEY, 'maint');
+        register(this.owner);
+        const nav = built(this.owner);
+        const router = this.owner.lookup('service:router');
+        router.currentRouteName = 'console.fleet-ops.management.drivers.index';
+        nav.onRouteChange();
+        assert.strictEqual(nav.openGroup, 'maint', 'the first page leaves the saved group open');
+
+        router.currentRouteName = 'console.fleet-ops.management.vehicles.index';
+        nav.onRouteChange();
+        assert.strictEqual(nav.openGroup, 'maint', 'same group as before: nothing moves');
+
+        router.currentRouteName = 'console.fleet-ops.operations.orders.index';
+        router.currentRoute = { queryParams: { layout: 'table' }, params: {}, parent: null };
+        nav.onRouteChange();
+        assert.strictEqual(nav.openGroup, 'ops');
+        assert.strictEqual(window.localStorage.getItem(NAV_GROUP_KEY), 'maint', 'only the user changes what is saved');
+    });
+
+    test('open group: a saved group the menu no longer has falls back to the default', function (assert) {
+        window.localStorage.setItem(NAV_GROUP_KEY, 'gone');
+        register(this.owner);
+        const nav = built(this.owner);
+        nav.onRouteChange();
+        assert.strictEqual(nav.openGroup, 'ops');
     });
 
     test('permission filtering: an item the user may not open is not shown; an empty group is not shown', function (assert) {

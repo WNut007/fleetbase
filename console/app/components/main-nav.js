@@ -24,12 +24,14 @@ export default class MainNavComponent extends Component {
     constructor() {
         super(...arguments);
         this.mainNav.build();
+        document.documentElement.classList.add('sc-app');
         document.addEventListener('keydown', this.onDocumentKey);
         document.addEventListener('click', this.onDocumentClick, true);
     }
 
     willDestroy() {
         super.willDestroy(...arguments);
+        document.documentElement.classList.remove('sc-app');
         document.removeEventListener('keydown', this.onDocumentKey);
         document.removeEventListener('click', this.onDocumentClick, true);
     }

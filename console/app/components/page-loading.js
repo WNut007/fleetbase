@@ -3,11 +3,12 @@ import { tracked } from '@glimmer/tracking';
 import { inject as service } from '@ember/service';
 import { registerDestructor } from '@ember/destroyable';
 import DelayedFlag from '@fleetbase/ember-ui/utils/delayed-flag';
+import paneTarget from '../utils/pane-target';
 
 /**
  * Page loading: while a page change takes longer than 300 ms, a thin accent bar under the header and a small card
  * with a spinner in the middle of the page. A change of query parameters only (filter, search, paging) shows the bar
- * alone: the list has its own skeleton rows.
+ * alone: the list has its own skeleton rows. So does a side pane beside its list: PaneLoading shows its skeleton.
  */
 export default class PageLoadingComponent extends Component {
     @service router;
@@ -28,7 +29,7 @@ export default class PageLoadingComponent extends Component {
 
     start = (transition) => {
         this.transition = transition;
-        this.isPageChange = transition?.to?.name !== transition?.from?.name;
+        this.isPageChange = transition?.to?.name !== transition?.from?.name && !paneTarget(transition);
         this.flag.set(true);
         // an aborted or failed change never reaches routeDidChange
         transition?.finally?.(() => {

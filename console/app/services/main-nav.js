@@ -8,6 +8,8 @@ import { computeHits, splitMatch } from '../utils/main-nav/search';
 
 export const NAV_POS_KEY = 'tms.navPos';
 export const NAV_MINI_KEY = 'tms.navMini';
+/** The open group of the vertical menu ('' = all closed), written only when the user opens or closes one. */
+export const NAV_GROUP_KEY = 'tms.navGroup';
 const LOCALES = { th: 'th-th', en: 'en-us' };
 /** Registries the menu shows items from; other registrations (dashboard widgets, sign-in links) do not concern it. */
 const REGISTRIES = ['header', 'console:settings', 'console:admin'];
@@ -51,7 +53,7 @@ export default class MainNavService extends Service {
     @tracked mini = readStorage(NAV_MINI_KEY) === '1';
     @tracked menu = { top: [], groups: [] };
     @tracked activeEntry = null; // the item of the current page (breadcrumb, open group)
-    @tracked openGroupId = null;
+    @tracked openGroupId = readStorage(NAV_GROUP_KEY);
     @tracked query = '';
     @tracked hits = NO_HITS;
     @tracked drawerOpen = false;
@@ -63,6 +65,7 @@ export default class MainNavService extends Service {
 
     #current = null; // activeEntry, untracked: build() runs while MainNav renders and may not read what it then sets
     #lit = null; // the item that carries the active class
+    #settled = false; // the page the console opened on is known
     #selected = 0; // index in hits.list
     #locale = null;
 
@@ -138,9 +141,14 @@ export default class MainNavService extends Service {
     onRouteChange() {
         if (this.drawerOpen) this.setDrawer(false);
         if (!this.builds) return;
+        const from = this.#current?.groupId;
         this.syncActive();
         const active = this.activeEntry;
-        if (active && active.groupId !== TOP) put(this, 'openGroupId', active.groupId);
+        // the first page keeps the saved open group (or the default); later pages open their own group
+        const opens = active && active.groupId !== TOP && active.groupId !== from;
+        if (this.#settled && opens) put(this, 'openGroupId', active.groupId);
+        else if (!this.#settled) put(this, 'openGroupId', this.openGroup);
+        this.#settled = true;
     }
 
     // ── visibility ─────────────────────────────────────────────────────────────────────────────────────────────────
@@ -381,12 +389,16 @@ export default class MainNavService extends Service {
 
     // ── groups (vertical accordion: only one open) ─────────────────────────────────────────────────────────────────
 
+    /** What the user left open; nothing saved yet: the current page's group, else the first one (งานขนส่ง), as QMS. */
     get openGroup() {
-        return this.openGroupId ?? (this.activeEntry && this.activeEntry.groupId !== TOP ? this.activeEntry.groupId : null);
+        const { groups } = this.menu;
+        if (this.openGroupId === '' || groups.some((group) => group.id === this.openGroupId)) return this.openGroupId;
+        return this.activeEntry && this.activeEntry.groupId !== TOP ? this.activeEntry.groupId : (groups[0]?.id ?? null);
     }
 
     @action toggleGroup(groupId) {
         this.openGroupId = this.openGroup === groupId ? '' : groupId;
+        writeStorage(NAV_GROUP_KEY, this.openGroupId);
     }
 
     // ── search ─────────────────────────────────────────────────────────────────────────────────────────────────────
