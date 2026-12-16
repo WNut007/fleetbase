@@ -15,6 +15,15 @@ module('Unit | Serializer | user', function (hooks) {
         assert.strictEqual(json.email, 'ron@fleetbase.io');
     });
 
+    test('the username is loaded but never sent', function (assert) {
+        const store = this.owner.lookup('service:store');
+        store.push(store.normalize('user', { uuid: 'user_1', name: 'Ron', username: 'ron' }));
+        const user = store.peekRecord('user', 'user_1');
+
+        assert.strictEqual(user.username, 'ron');
+        assert.notOk('username' in user.serialize());
+    });
+
     test('serialize removes server-managed timestamp keys', function (assert) {
         const store = this.owner.lookup('service:store');
         const json = store.createRecord('user', {}).serialize();

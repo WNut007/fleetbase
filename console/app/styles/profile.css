@@ -172,6 +172,10 @@ body .sc-up-h.sc-up-h--gap {
     color: var(--text-dim);
 }
 
+body .sc-up-field .sc-up-mono {
+    font-family: var(--mono);
+}
+
 .sc-up-req {
     margin-left: 2px;
     color: var(--danger);

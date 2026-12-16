@@ -87,6 +87,10 @@
                     <h2 class="sc-up-h">{{t "console.account.profile.user-info"}}</h2>
                     <div class="sc-up-fields">
                         <div class="sc-up-field">
+                            <label for="profile-username">{{t "common.username"}}</label>
+                            <input type="text" value={{n-a this.user.username}} id="profile-username" disabled class="form-input sc-up-mono w-full" data-test-profile-username />
+                        </div>
+                        <div class="sc-up-field">
                             <label for="profile-name">{{t "console.account.profile.full-name"}}<span class="sc-up-req">*</span></label>
                             <Input @value={{this.user.name}} id="profile-name" autocomplete="name" class="form-input w-full" data-test-profile-name />
                         </div>

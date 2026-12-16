@@ -50,6 +50,9 @@ export default class UserSerializer extends ApplicationSerializer.extend(Embedde
         // Never send password
         delete json.password;
 
+        // Shown on the profile page only; the API would store whatever is sent
+        delete json.username;
+
         // Verification flags
         delete json.email_verified_at;
         delete json.phone_verified_at;

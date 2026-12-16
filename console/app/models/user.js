@@ -15,6 +15,7 @@ export default class UserModel extends Model {
 
     /** @attributes */
     @attr('string') name;
+    @attr('string') username;
     @attr('string', { defaultValue: get(config, 'defaultValues.userImage') }) avatar_url;
     @attr('string') email;
     @attr('string') password;
