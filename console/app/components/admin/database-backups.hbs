@@ -208,7 +208,7 @@
 
         {{#if (or this.runRows.length this.loadRuns.isRunning)}}
             <div class="border-t border-gray-200 dark:border-gray-700" data-test-runs-table>
-                <Table @rows={{this.runRows}} @columns={{this.runColumns}} @isLoading={{this.loadRuns.isRunning}} />
+                <Table @rows={{this.runRows}} @columns={{this.runColumns}} @wrapperClass="no-table-extra-spacing" @isLoading={{this.loadRuns.isRunning}} />
                 <Pagination @meta={{this.runsMeta}} @count={{this.runRows.length}} @currentPage={{this.runsPage}} @onPageChange={{this.setRunsPage}} @isLoading={{this.loadRuns.isRunning}} />
             </div>
         {{else}}

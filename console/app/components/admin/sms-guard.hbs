@@ -146,7 +146,7 @@
         </div>
         {{#if (or (not this.overrideList.isEmpty) this.load.isRunning)}}
             <div class="border-t border-gray-200 dark:border-gray-700" data-test-overrides-table>
-                <Table @rows={{this.overrides}} @columns={{this.overrideColumns}} @isLoading={{or this.load.isRunning this.loadOverrides.isRunning}} />
+                <Table @rows={{this.overrides}} @columns={{this.overrideColumns}} @wrapperClass="no-table-extra-spacing" @isLoading={{or this.load.isRunning this.loadOverrides.isRunning}} />
                 <Pagination @meta={{this.overrideList.meta}} @count={{this.overrides.length}} @currentPage={{this.overrideList.page}} @onPageChange={{perform this.loadOverrides}} @isLoading={{this.isBusy}} />
             </div>
         {{/if}}
@@ -197,7 +197,7 @@
         </div>
         {{#if (or this.pauses.length this.load.isRunning)}}
             <div class="border-t border-gray-200 dark:border-gray-700" data-test-pauses-table>
-                <Table @rows={{this.pauses}} @columns={{this.pauseColumns}} @isLoading={{or this.load.isRunning this.loadPauses.isRunning}} />
+                <Table @rows={{this.pauses}} @columns={{this.pauseColumns}} @wrapperClass="no-table-extra-spacing" @isLoading={{or this.load.isRunning this.loadPauses.isRunning}} />
                 <Pagination @meta={{this.pausesMeta}} @count={{this.pauses.length}} @currentPage={{this.pausesPage}} @onPageChange={{this.setPausesPage}} @isLoading={{or this.isBusy this.loadPauses.isRunning}} />
             </div>
         {{else}}
@@ -209,7 +209,7 @@
         {{#if this.ledgerAvailable}}
             {{#if (or this.usage.length this.loadUsage.isRunning)}}
                 <div data-test-usage-table>
-                    <Table @rows={{this.usage}} @columns={{this.usageColumns}} @isLoading={{this.loadUsage.isRunning}} />
+                    <Table @rows={{this.usage}} @columns={{this.usageColumns}} @wrapperClass="no-table-extra-spacing" @isLoading={{this.loadUsage.isRunning}} />
                     <Pagination @meta={{this.usageMeta}} @count={{this.usage.length}} @currentPage={{this.usagePage}} @onPageChange={{this.setUsagePage}} @isLoading={{this.loadUsage.isRunning}} />
                 </div>
             {{else}}

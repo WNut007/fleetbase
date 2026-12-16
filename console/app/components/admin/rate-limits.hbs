@@ -78,7 +78,7 @@
 
         {{#if (or (not this.overrideList.isEmpty) this.load.isRunning)}}
             <div class="border-t border-gray-200 dark:border-gray-700" data-test-overrides-table>
-                <Table @rows={{this.overrides}} @columns={{this.overrideColumns}} @isLoading={{or this.load.isRunning this.loadOverrides.isRunning}} />
+                <Table @rows={{this.overrides}} @columns={{this.overrideColumns}} @wrapperClass="no-table-extra-spacing" @isLoading={{or this.load.isRunning this.loadOverrides.isRunning}} />
                 <Pagination @meta={{this.overrideList.meta}} @count={{this.overrides.length}} @currentPage={{this.overrideList.page}} @onPageChange={{perform this.loadOverrides}} @isLoading={{this.isBusy}} />
             </div>
         {{/if}}
