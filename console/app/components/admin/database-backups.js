@@ -23,6 +23,9 @@ export const STALE_AFTER_MS = 26 * 60 * 60 * 1000;
 
 const ERROR_PREVIEW_LENGTH = 80;
 
+/** Backups on one page of the history. */
+const RUNS_PER_PAGE = 25;
+
 // Backup schedules run in UTC, so run times are shown in UTC too.
 const DATE_FORMAT = { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'UTC', timeZoneName: 'short' };
 
@@ -119,6 +122,8 @@ export default class AdminDatabaseBackupsComponent extends Component {
     @tracked lastRun = null;
     @tracked lastSuccess = null;
     @tracked runs = [];
+    @tracked runsMeta = null;
+    @tracked runsPage = 1;
 
     frequencyOptions = FREQUENCIES;
     dayOptions = DAYS_OF_WEEK;
@@ -243,14 +248,16 @@ export default class AdminDatabaseBackupsComponent extends Component {
         }
     }
 
-    @task *loadRuns() {
+    @task({ restartable: true }) *loadRuns() {
         try {
-            const response = yield this.fetch.get('database-backups/runs', { limit: 25 });
+            const response = yield this.fetch.get('database-backups/runs', { page: this.runsPage, limit: RUNS_PER_PAGE });
             const runs = response?.runs ?? [];
             this.runs = runs;
+            this.runsMeta = response?.meta ?? null;
+            this.runsPage = this.runsMeta?.current_page ?? 1;
 
-            // Runs arrive newest first, so they also bring the status summary up to date.
-            if (runs.length) {
+            // Runs arrive newest first, so the first page also brings the status summary up to date.
+            if (runs.length && this.runsPage === 1) {
                 this.lastRun = runs[0];
                 this.lastSuccess = runs.find((run) => run.status === 'completed') ?? this.lastSuccess;
             }
@@ -310,6 +317,11 @@ export default class AdminDatabaseBackupsComponent extends Component {
             notify_on_failure: this.notifyOnFailure,
             notify_emails: emails.map((email) => email.trim()).filter(Boolean),
         };
+    }
+
+    @action setRunsPage(page) {
+        this.runsPage = page;
+        this.loadRuns.perform();
     }
 
     @action toggleEnabled(enabled) {

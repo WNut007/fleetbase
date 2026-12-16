@@ -3,6 +3,7 @@ import { inject as service } from '@ember/service';
 import { tracked } from '@glimmer/tracking';
 import { action } from '@ember/object';
 import { task } from 'ember-concurrency';
+import PagedOverrides from '../../utils/paged-overrides';
 
 /**
  * One organization override. Edited in place — its fields are tracked — so typing in the
@@ -44,7 +45,7 @@ export default class AdminRateLimitsComponent extends Component {
     @tracked maxAttempts = 120;
     @tracked decayMinutes = 1;
     @tracked trackConsumers = true;
-    @tracked overrides = [];
+    overrideList = new PagedOverrides(RateLimitOverride);
     @tracked defaults = {};
     @tracked unlimitedKeys = 0;
     @tracked companyToAdd = null;
@@ -107,8 +108,12 @@ export default class AdminRateLimitsComponent extends Component {
         this.load.perform();
     }
 
+    get overrides() {
+        return this.overrideList.rows;
+    }
+
     get isBusy() {
-        return this.load.isRunning || this.save.isRunning || this.reset.isRunning;
+        return this.load.isRunning || this.save.isRunning || this.reset.isRunning || this.loadOverrides.isRunning || this.addCompany.isRunning;
     }
 
     get differsFromDefaults() {
@@ -119,13 +124,13 @@ export default class AdminRateLimitsComponent extends Component {
             Number(this.maxAttempts) !== defaults.max_attempts ||
             Number(this.decayMinutes) !== defaults.decay_minutes ||
             this.trackConsumers !== defaults.track_consumers ||
-            this.overrides.length > 0
+            !this.overrideList.isEmpty
         );
     }
 
     @task *load() {
         try {
-            const response = yield this.fetch.get('rate-limits/settings');
+            const response = yield this.fetch.get('rate-limits/settings', this.overrideList.query);
             this.apply(response);
         } catch (error) {
             this.notifications.serverError(error);
@@ -144,7 +149,7 @@ export default class AdminRateLimitsComponent extends Component {
 
     @task *reset() {
         try {
-            const response = yield this.fetch.delete('rate-limits/settings');
+            const response = yield this.fetch.delete('rate-limits/settings', this.overrideList.query);
             this.apply(response);
             this.notifications.success('Rate limits reset to the environment defaults.');
         } catch (error) {
@@ -159,7 +164,7 @@ export default class AdminRateLimitsComponent extends Component {
         this.maxAttempts = settings.max_attempts ?? 120;
         this.decayMinutes = settings.decay_minutes ?? 1;
         this.trackConsumers = settings.track_consumers ?? true;
-        this.overrides = (settings.overrides ?? []).map((override) => new RateLimitOverride(override));
+        this.overrideList.replace(settings.overrides, response.overrides_meta);
         this.defaults = response.defaults ?? {};
         this.unlimitedKeys = response.unlimited_keys ?? 0;
     }
@@ -170,7 +175,7 @@ export default class AdminRateLimitsComponent extends Component {
             max_attempts: Number(this.maxAttempts),
             decay_minutes: Number(this.decayMinutes),
             track_consumers: this.trackConsumers,
-            overrides: this.overrides.map((override) => ({
+            ...this.overrideList.payload((override) => ({
                 company_uuid: override.company_uuid,
                 unlimited: Boolean(override.unlimited),
                 max_attempts: override.unlimited || override.max_attempts === '' || override.max_attempts === null ? null : Number(override.max_attempts),
@@ -187,27 +192,54 @@ export default class AdminRateLimitsComponent extends Component {
         this.trackConsumers = trackConsumers;
     }
 
-    @action addOverride(company) {
+    @task({ enqueue: true }) *addCompany(company) {
         const companyUuid = company?.uuid ?? company?.id;
         this.companyToAdd = null;
 
-        if (!companyUuid || this.overrides.some((override) => override.company_uuid === companyUuid)) {
+        if (!companyUuid || this.overrideList.has(companyUuid)) {
             return;
         }
 
-        this.overrides = [
-            ...this.overrides,
+        // It may have an override on a page that is not loaded: edit that one, never replace it unseen.
+        if (this.overrideList.isPaged && !this.overrideList.removed.has(companyUuid)) {
+            try {
+                const response = yield this.fetch.get('rate-limits/settings', { overrides_company: companyUuid });
+                const stored = response?.settings?.overrides?.[0];
+                if (stored) {
+                    this.overrideList.bring(stored);
+                    return;
+                }
+            } catch (error) {
+                this.notifications.serverError(error);
+                return;
+            }
+        }
+
+        this.overrideList.add(
             new RateLimitOverride({
                 company_uuid: companyUuid,
                 company_id: company.public_id,
                 company_name: company.name,
                 max_attempts: Number(this.maxAttempts) * 2,
-            }),
-        ];
+            })
+        );
+    }
+
+    @action addOverride(company) {
+        return this.addCompany.perform(company);
+    }
+
+    @task({ restartable: true }) *loadOverrides(page) {
+        try {
+            const response = yield this.fetch.get('rate-limits/settings', { ...this.overrideList.query, overrides_page: page });
+            this.overrideList.show(response?.settings?.overrides, response?.overrides_meta);
+        } catch (error) {
+            this.notifications.serverError(error);
+        }
     }
 
     @action updateOverride(override, key, value) {
-        override[key] = value;
+        this.overrideList.update(override, key, value);
     }
 
     @action updateOverrideInput(override, key, event) {
@@ -215,7 +247,7 @@ export default class AdminRateLimitsComponent extends Component {
     }
 
     @action removeOverride(override) {
-        this.overrides = this.overrides.filter((existing) => existing !== override);
+        this.overrideList.remove(override);
     }
 
     @action openOrganization(organization) {

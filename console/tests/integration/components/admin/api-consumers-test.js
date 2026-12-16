@@ -126,7 +126,7 @@ module('Integration | Component | admin/api-consumers', function (hooks) {
     test('it shows compact stats, a labelled timeline and a consumer table', async function (assert) {
         const component = await this.build();
 
-        assert.deepEqual(this.requests[0], { method: 'get', path: 'rate-limits/consumers', query: { window: 15, sort: 'hits', limit: 100 } });
+        assert.deepEqual(this.requests[0], { method: 'get', path: 'rate-limits/consumers', query: { window: 15, sort: 'hits', page: 1, limit: 50 } });
         assert.dom('#next-view-section-subheader-actions [data-test-window="15"]').hasAttribute('aria-pressed', 'true', 'controls live in the header');
         assert.dom('[data-test-stat="requests"]').containsText('400');
         assert.dom('[data-test-stat="throttled"]').containsText('10%');
@@ -208,15 +208,31 @@ module('Integration | Component | admin/api-consumers', function (hooks) {
         const component = await this.build();
 
         await click('[data-test-window="60"]');
-        assert.deepEqual(this.requests.at(-1).query, { window: 60, sort: 'hits', limit: 100 });
+        assert.deepEqual(this.requests.at(-1).query, { window: 60, sort: 'hits', page: 1, limit: 50 });
         assert.strictEqual(component.windowDescription, 'last hour');
 
         await click('[data-test-sort="throttled"]');
-        assert.deepEqual(this.requests.at(-1).query, { window: 60, sort: 'throttled', limit: 100 });
+        assert.deepEqual(this.requests.at(-1).query, { window: 60, sort: 'throttled', page: 1, limit: 50 });
 
         await click('[data-test-sort="hits"]');
         await click('[data-test-refresh]');
         assert.strictEqual(this.requests.length, 5);
+    });
+
+    test('it pages the consumers and starts over when the window or the order changes', async function (assert) {
+        const response = this.response;
+        this.response = { ...response, meta: { total: 60, per_page: 50, current_page: 1, last_page: 2 } };
+        await this.build();
+
+        this.response = { ...response, meta: { total: 60, per_page: 50, current_page: 2, last_page: 2 } };
+        await click('[data-test-consumers-table] [data-test-pagination-next]');
+        await flush();
+        assert.deepEqual(this.requests.at(-1).query, { window: 15, sort: 'hits', page: 2, limit: 50 });
+        assert.dom('[data-test-consumers-table] [data-test-pagination-page]').containsText('2 / 2');
+
+        await click('[data-test-sort="throttled"]');
+        await flush();
+        assert.deepEqual(this.requests.at(-1).query, { window: 15, sort: 'throttled', page: 1, limit: 50 });
     });
 
     test('its row actions clear a window, open the organization and manage limits', async function (assert) {

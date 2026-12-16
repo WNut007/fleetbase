@@ -3,6 +3,10 @@ import { inject as service } from '@ember/service';
 import { tracked } from '@glimmer/tracking';
 import { action } from '@ember/object';
 import { task } from 'ember-concurrency';
+import PagedOverrides from '../../utils/paged-overrides';
+
+/** Rows on one page of the pauses and of the usage. */
+const PER_PAGE = 25;
 
 /**
  * A comma separated field as a list of trimmed, non-empty entries.
@@ -86,9 +90,13 @@ export default class AdminSmsGuardComponent extends Component {
     @tracked alertEmails = '';
     @tracked blockedCountries = '';
     @tracked blockedPrefixes = '';
-    @tracked overrides = [];
+    overrideList = new PagedOverrides(SmsGuardOverride);
     @tracked pauses = [];
+    @tracked pausesMeta = null;
+    @tracked pausesPage = 1;
     @tracked usage = [];
+    @tracked usageMeta = null;
+    @tracked usagePage = 1;
     @tracked usageHours = 24;
     @tracked defaults = {};
     @tracked ledgerAvailable = false;
@@ -208,8 +216,18 @@ export default class AdminSmsGuardComponent extends Component {
         this.load.perform();
     }
 
+    get overrides() {
+        return this.overrideList.rows;
+    }
+
     get isBusy() {
-        return this.load.isRunning || this.save.isRunning || this.reset.isRunning || this.pause.isRunning || this.unpause.isRunning;
+        return (
+            this.load.isRunning || this.save.isRunning || this.reset.isRunning || this.pause.isRunning || this.unpause.isRunning || this.loadOverrides.isRunning || this.addCompany.isRunning
+        );
+    }
+
+    get pausesQuery() {
+        return { pauses_page: this.pausesPage, pauses_limit: PER_PAGE };
     }
 
     get isMonitoring() {
@@ -226,13 +244,13 @@ export default class AdminSmsGuardComponent extends Component {
             Number(this.companyPerHour) !== defaults.companyPerHour ||
             Number(this.platformPerDay) !== defaults.platformPerDay ||
             Number(this.pauseMinutes) !== defaults.pauseMinutes ||
-            this.overrides.length > 0
+            !this.overrideList.isEmpty
         );
     }
 
     @task *load() {
         try {
-            const response = yield this.fetch.get('sms-guard/settings');
+            const response = yield this.fetch.get('sms-guard/settings', { ...this.overrideList.query, ...this.pausesQuery });
             this.apply(response);
         } catch (error) {
             this.notifications.serverError(error);
@@ -241,10 +259,12 @@ export default class AdminSmsGuardComponent extends Component {
         yield this.loadUsage.perform();
     }
 
-    @task *loadUsage() {
+    @task({ restartable: true }) *loadUsage() {
         try {
-            const response = yield this.fetch.get('sms-guard/usage', { hours: this.usageHours });
+            const response = yield this.fetch.get('sms-guard/usage', { hours: this.usageHours, page: this.usagePage, limit: PER_PAGE });
             this.usage = (response?.usage ?? []).map((row) => this.usageRow(row));
+            this.usageMeta = response?.meta ?? null;
+            this.usagePage = this.usageMeta?.current_page ?? 1;
             this.ledgerAvailable = response?.ledger_available ?? this.ledgerAvailable;
         } catch (error) {
             this.notifications.serverError(error);
@@ -263,7 +283,7 @@ export default class AdminSmsGuardComponent extends Component {
 
     @task *reset() {
         try {
-            const response = yield this.fetch.delete('sms-guard/settings');
+            const response = yield this.fetch.delete('sms-guard/settings', { ...this.overrideList.query, ...this.pausesQuery });
             this.apply(response);
             this.notifications.success('SMS guard reset to the environment defaults.');
         } catch (error) {
@@ -282,8 +302,9 @@ export default class AdminSmsGuardComponent extends Component {
                 scope,
                 minutes: toLimit(this.pauseLength),
                 reason: this.pauseReason || 'manual',
+                ...this.pausesQuery,
             });
-            this.pauses = this.pauseRows(response?.pauses);
+            this.applyPauses(response);
             this.pauseTarget = null;
             this.pauseReason = '';
             this.notifications.success('SMS paused.');
@@ -294,8 +315,8 @@ export default class AdminSmsGuardComponent extends Component {
 
     @task *unpause(scope) {
         try {
-            const response = yield this.fetch.delete(`sms-guard/pauses/${encodeURIComponent(scope)}`);
-            this.pauses = this.pauseRows(response?.pauses);
+            const response = yield this.fetch.delete(`sms-guard/pauses/${encodeURIComponent(scope)}`, this.pausesQuery);
+            this.applyPauses(response);
             this.notifications.success('SMS resumed.');
         } catch (error) {
             this.notifications.serverError(error);
@@ -329,8 +350,8 @@ export default class AdminSmsGuardComponent extends Component {
         this.alertEmails = toList(settings.alert_emails).join(', ');
         this.blockedCountries = toList(validation.blocked_countries).join(', ');
         this.blockedPrefixes = toList(validation.blocked_prefixes).join(', ');
-        this.overrides = (settings.overrides ?? []).map((override) => new SmsGuardOverride(override));
-        this.pauses = this.pauseRows(response.pauses);
+        this.overrideList.replace(settings.overrides, response.overrides_meta);
+        this.applyPauses(response);
         this.ledgerAvailable = response.ledger_available ?? false;
         this.defaults = {
             enabled: defaults.enabled ?? true,
@@ -342,8 +363,15 @@ export default class AdminSmsGuardComponent extends Component {
         };
     }
 
+    applyPauses(response) {
+        this.pauses = this.pauseRows(response?.pauses);
+        this.pausesMeta = response?.pauses_meta ?? null;
+        this.pausesPage = this.pausesMeta?.current_page ?? 1;
+    }
+
     payload() {
         return {
+            ...this.pausesQuery,
             enabled: this.enabled,
             mode: this.mode,
             alert_emails: toList(this.alertEmails),
@@ -364,7 +392,7 @@ export default class AdminSmsGuardComponent extends Component {
                 conversion_min_issued: toLimit(this.conversionMinIssued),
                 conversion_min_percent: toLimit(this.conversionMinPercent) ?? 0,
             },
-            overrides: this.overrides.map((override) => ({
+            ...this.overrideList.payload((override) => ({
                 company_uuid: override.company_uuid,
                 unlimited: Boolean(override.unlimited),
                 per_day: override.unlimited ? null : toLimit(override.per_day),
@@ -400,27 +428,54 @@ export default class AdminSmsGuardComponent extends Component {
         this.mode = event.target.value === 'monitor' ? 'monitor' : 'enforce';
     }
 
-    @action addOverride(company) {
+    @task({ enqueue: true }) *addCompany(company) {
         const companyUuid = company?.uuid ?? company?.id;
         this.companyToAdd = null;
 
-        if (!companyUuid || this.overrides.some((override) => override.company_uuid === companyUuid)) {
+        if (!companyUuid || this.overrideList.has(companyUuid)) {
             return;
         }
 
-        this.overrides = [
-            ...this.overrides,
+        // It may have an override on a page that is not loaded: edit that one, never replace it unseen.
+        if (this.overrideList.isPaged && !this.overrideList.removed.has(companyUuid)) {
+            try {
+                const response = yield this.fetch.get('sms-guard/settings', { overrides_company: companyUuid });
+                const stored = response?.settings?.overrides?.[0];
+                if (stored) {
+                    this.overrideList.bring(stored);
+                    return;
+                }
+            } catch (error) {
+                this.notifications.serverError(error);
+                return;
+            }
+        }
+
+        this.overrideList.add(
             new SmsGuardOverride({
                 company_uuid: companyUuid,
                 company_id: company.public_id,
                 company_name: company.name,
                 per_day: toLimit(this.companyPerDay) === null ? null : Number(this.companyPerDay) * 2,
-            }),
-        ];
+            })
+        );
+    }
+
+    @action addOverride(company) {
+        return this.addCompany.perform(company);
+    }
+
+    @task({ restartable: true }) *loadOverrides(page) {
+        try {
+            const response = yield this.fetch.get('sms-guard/settings', { ...this.overrideList.query, overrides_page: page });
+            this.overrideList.show(response?.settings?.overrides, response?.overrides_meta);
+        } catch (error) {
+            this.notifications.serverError(error);
+        }
     }
 
     @action updateOverride(override, key, value) {
-        override[key] = value;
+        this.overrideList.update(override, key, value);
     }
 
     @action updateOverrideInput(override, key, event) {
@@ -428,7 +483,25 @@ export default class AdminSmsGuardComponent extends Component {
     }
 
     @action removeOverride(override) {
-        this.overrides = this.overrides.filter((existing) => existing !== override);
+        this.overrideList.remove(override);
+    }
+
+    @task({ restartable: true }) *loadPauses() {
+        try {
+            this.applyPauses(yield this.fetch.get('sms-guard/pauses', this.pausesQuery));
+        } catch (error) {
+            this.notifications.serverError(error);
+        }
+    }
+
+    @action setPausesPage(page) {
+        this.pausesPage = page;
+        this.loadPauses.perform();
+    }
+
+    @action setUsagePage(page) {
+        this.usagePage = page;
+        this.loadUsage.perform();
     }
 
     @action selectPauseTarget(company) {

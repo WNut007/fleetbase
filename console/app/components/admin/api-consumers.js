@@ -37,7 +37,10 @@ const WINDOW_DESCRIPTIONS = {
     10080: 'last 7 days',
 };
 
-export const CONSUMER_TYPES = {
+export /** Consumers on one page of the table. */
+const PER_PAGE = 50;
+
+const CONSUMER_TYPES = {
     api_key: { label: 'API key', icon: 'key' },
     token: { label: 'Access token', icon: 'id-badge' },
     user: { label: 'User', icon: 'user' },
@@ -72,6 +75,7 @@ export default class AdminApiConsumersComponent extends Component {
     @tracked window = 15;
     @tracked sort = 'hits';
     @tracked data = null;
+    @tracked page = 1;
 
     columns = [
         {
@@ -289,7 +293,8 @@ export default class AdminApiConsumersComponent extends Component {
 
     @task({ restartable: true }) *load() {
         try {
-            this.data = yield this.fetch.get('rate-limits/consumers', { window: this.window, sort: this.sort, limit: 100 });
+            this.data = yield this.fetch.get('rate-limits/consumers', { window: this.window, sort: this.sort, page: this.page, limit: PER_PAGE });
+            this.page = this.data?.meta?.current_page ?? 1;
         } catch (error) {
             this.notifications.serverError(error);
         }
@@ -306,11 +311,18 @@ export default class AdminApiConsumersComponent extends Component {
 
     @action setWindow(option) {
         this.window = option.value;
+        this.page = 1;
         this.load.perform();
     }
 
     @action setSort(sort) {
         this.sort = sort;
+        this.page = 1;
+        this.load.perform();
+    }
+
+    @action setPage(page) {
+        this.page = page;
         this.load.perform();
     }
 

@@ -83,6 +83,7 @@
         <div class="overflow-hidden rounded border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800" data-test-consumers-table>
             {{#if (or this.consumers.length this.load.isRunning)}}
                 <Table @rows={{this.consumers}} @columns={{this.columns}} @isLoading={{this.load.isRunning}} />
+                <Pagination @meta={{this.data.meta}} @count={{this.consumers.length}} @currentPage={{this.page}} @onPageChange={{this.setPage}} @isLoading={{this.load.isRunning}} />
             {{else}}
                 <div class="px-4 py-10 text-center text-sm text-gray-500 dark:text-gray-400" data-test-empty>No API requests in the {{this.windowDescription}}.</div>
             {{/if}}

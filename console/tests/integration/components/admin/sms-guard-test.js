@@ -146,8 +146,8 @@ module('Integration | Component | admin/sms-guard', function (hooks) {
             post(path, payload) {
                 return this.request('post', path, payload);
             }
-            delete(path) {
-                return this.request('delete', path);
+            delete(path, payload) {
+                return this.request('delete', path, payload);
             }
         }
         class NotificationsStub extends Service {
@@ -186,8 +186,8 @@ module('Integration | Component | admin/sms-guard', function (hooks) {
     test('it loads the policy, pauses and usage', async function (assert) {
         const component = await this.build();
 
-        assert.deepEqual(this.requests[0], { method: 'get', path: 'sms-guard/settings', payload: undefined });
-        assert.deepEqual(this.requests[1], { method: 'get', path: 'sms-guard/usage', payload: { hours: 24 } });
+        assert.deepEqual(this.requests[0], { method: 'get', path: 'sms-guard/settings', payload: { overrides_page: 1, overrides_limit: 25, pauses_page: 1, pauses_limit: 25 } });
+        assert.deepEqual(this.requests[1], { method: 'get', path: 'sms-guard/usage', payload: { hours: 24, page: 1, limit: 25 } });
         assert.strictEqual(component.mode, 'monitor');
         assert.true(component.isMonitoring);
         assert.strictEqual(component.companyPerDay, 200);
@@ -233,6 +233,8 @@ module('Integration | Component | admin/sms-guard', function (hooks) {
         assert.strictEqual(method, 'post');
         assert.strictEqual(path, 'sms-guard/settings');
         assert.deepEqual(payload, {
+            pauses_page: 1,
+            pauses_limit: 25,
             enabled: false,
             mode: 'enforce',
             alert_emails: ['ops@example.test', 'sec@example.test'],
@@ -289,7 +291,7 @@ module('Integration | Component | admin/sms-guard', function (hooks) {
         component.addOverride({ id: 'company-3', public_id: 'company_ghi', name: 'Gamma Freight' });
         component.addOverride({ uuid: 'company-2', name: 'Duplicate' });
         component.addOverride(null);
-        component.addOverride({ name: 'No identifier' });
+        await component.addOverride({ name: 'No identifier' });
 
         assert.deepEqual(
             component.overrides.map((override) => override.company_uuid),
@@ -304,7 +306,7 @@ module('Integration | Component | admin/sms-guard', function (hooks) {
         component.updateOverrideInput(third, 'per_day', { target: { value: '' } });
         component.updateOverrideInput(third, 'allowed_countries', { target: { value: 'mn, sg' } });
         component.updateOverrideInput(component.overrides[0], 'note', { target: { value: 'renewed' } });
-        component.overrides = [...component.overrides, new SmsGuardOverride({ company_uuid: 'company-4', note: null, allowed_countries: 'US' })];
+        component.overrideList.add(new SmsGuardOverride({ company_uuid: 'company-4', note: null, allowed_countries: 'US' }));
 
         assert.deepEqual(component.payload().overrides, [
             { company_uuid: 'company-1', unlimited: false, per_day: 600, allowed_countries: ['GB', 'FR'], note: 'renewed' },
@@ -345,7 +347,11 @@ module('Integration | Component | admin/sms-guard', function (hooks) {
         component.pauseReason = '';
         await component.pause.perform();
 
-        assert.deepEqual(this.requests.at(-1), { method: 'post', path: 'sms-guard/pauses', payload: { scope: 'company-3', minutes: null, reason: 'manual' } });
+        assert.deepEqual(this.requests.at(-1), {
+            method: 'post',
+            path: 'sms-guard/pauses',
+            payload: { scope: 'company-3', minutes: null, reason: 'manual', pauses_page: 1, pauses_limit: 25 },
+        });
         assert.strictEqual(component.pauseTarget, null);
         assert.strictEqual(component.pauses[0].label, 'Gamma');
         assert.deepEqual(this.notifications().successes, ['SMS paused.']);
@@ -354,15 +360,48 @@ module('Integration | Component | admin/sms-guard', function (hooks) {
         component.pauseLength = '15';
         component.pauseReason = 'incident 42';
         await component.pause.perform();
-        assert.deepEqual(this.requests.at(-1).payload, { scope: 'company-4', minutes: 15, reason: 'incident 42' });
+        assert.deepEqual(this.requests.at(-1).payload, { scope: 'company-4', minutes: 15, reason: 'incident 42', pauses_page: 1, pauses_limit: 25 });
 
         const [lift] = component.pauseColumns.at(-1).actions;
         lift.fn({ scope: 'company:company-3' });
         await flush();
 
-        assert.deepEqual(this.requests.at(-1), { method: 'delete', path: 'sms-guard/pauses/company%3Acompany-3', payload: undefined });
+        assert.deepEqual(this.requests.at(-1), { method: 'delete', path: 'sms-guard/pauses/company%3Acompany-3', payload: { pauses_page: 1, pauses_limit: 25 } });
         assert.deepEqual(component.pauses, []);
         assert.deepEqual(this.notifications().successes.at(-1), 'SMS resumed.');
+    });
+
+    test('it pages the exceptions, the pauses and the usage', async function (assert) {
+        const meta = (current_page) => ({ total: 30, per_page: 25, current_page, last_page: 2 });
+        this.getResponse = { ...this.getResponse, overrides_meta: meta(1), pauses_meta: meta(1) };
+        this.usageResponse = { ...this.usageResponse, meta: meta(1) };
+        const component = await this.build();
+
+        this.pauseResponse = { ...this.pauseResponse, pauses_meta: meta(2) };
+        await click('[data-test-pauses-table] [data-test-pagination-next]');
+        await flush();
+        assert.deepEqual(this.requests.at(-1), { method: 'get', path: 'sms-guard/pauses', payload: { pauses_page: 2, pauses_limit: 25 } });
+        assert.strictEqual(component.pauses[0].label, 'Gamma');
+
+        this.usageResponse = { ...this.usageResponse, meta: meta(2) };
+        await click('[data-test-usage-table] [data-test-pagination-next]');
+        await flush();
+        assert.deepEqual(this.requests.at(-1).payload, { hours: 24, page: 2, limit: 25 });
+        assert.strictEqual(component.usagePage, 2);
+
+        component.updateOverride(component.overrides[0], 'note', 'edited');
+        const payload = component.payload();
+        assert.strictEqual(payload.overrides, undefined, 'the list is never sent as if it were complete');
+        assert.strictEqual(payload.overrides_changed[0].note, 'edited');
+
+        this.getResponse = { ...this.getResponse, overrides_meta: meta(2) };
+        await click('[data-test-overrides-table] [data-test-pagination-next]');
+        await flush();
+        assert.deepEqual(this.requests.at(-1).payload, { overrides_page: 2, overrides_limit: 25 });
+
+        this.fail = { get: true };
+        await component.loadPauses.perform();
+        assert.deepEqual(this.notifications().errors, ['get failed']);
     });
 
     test('it only offers a reset when something differs from the environment', async function (assert) {

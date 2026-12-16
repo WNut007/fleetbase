@@ -44,14 +44,14 @@ module('Integration | Component | admin/rate-limits', function (hooks) {
 
                 return Promise.resolve(method === 'get' ? context.getResponse : context.writeResponse);
             }
-            get(path) {
-                return this.request('get', path);
+            get(path, query) {
+                return this.request('get', path, query);
             }
             post(path, payload) {
                 return this.request('post', path, payload);
             }
-            delete(path) {
-                return this.request('delete', path);
+            delete(path, payload) {
+                return this.request('delete', path, payload);
             }
         }
         class NotificationsStub extends Service {
@@ -90,7 +90,7 @@ module('Integration | Component | admin/rate-limits', function (hooks) {
     test('it loads the effective settings and lists organization overrides', async function (assert) {
         const component = await this.build();
 
-        assert.deepEqual(this.requests[0], { method: 'get', path: 'rate-limits/settings', payload: undefined });
+        assert.deepEqual(this.requests[0], { method: 'get', path: 'rate-limits/settings', payload: { overrides_page: 1, overrides_limit: 25 } });
         assert.strictEqual(component.maxAttempts, 120);
         assert.strictEqual(component.unlimitedKeys, 2);
         assert.dom('[data-test-overrides-table]').containsText('Acme Pharma', 'overrides render in the table');
@@ -163,7 +163,7 @@ module('Integration | Component | admin/rate-limits', function (hooks) {
         component.addOverride({ id: 'company-3', public_id: 'company_ghi', name: 'Gamma Freight' });
         component.addOverride({ uuid: 'company-2', name: 'Duplicate' });
         component.addOverride(null);
-        component.addOverride({ name: 'No identifier' });
+        await component.addOverride({ name: 'No identifier' });
 
         assert.deepEqual(
             component.overrides.map((override) => override.company_uuid),
@@ -177,7 +177,7 @@ module('Integration | Component | admin/rate-limits', function (hooks) {
         component.updateOverride(second, 'unlimited', true);
         component.updateOverrideInput(third, 'max_attempts', { target: { value: '' } });
         component.updateOverrideInput(component.overrides[0], 'note', { target: { value: 'renewed' } });
-        component.overrides = [...component.overrides, new RateLimitOverride({ company_uuid: 'company-4', note: null })];
+        component.overrideList.add(new RateLimitOverride({ company_uuid: 'company-4', note: null }));
 
         assert.deepEqual(component.payload().overrides, [
             { company_uuid: 'company-1', unlimited: false, max_attempts: 600, note: 'renewed' },
@@ -202,6 +202,54 @@ module('Integration | Component | admin/rate-limits', function (hooks) {
             ['company-2', 'company-3']
         );
         assert.dom('[data-test-override-no-limit]').exists('an unlimited override shows no limit input');
+    });
+
+    test('it pages the overrides and saves only what was changed', async function (assert) {
+        const override = (number) => ({ company_uuid: `company-${number}`, company_name: `Company ${number}`, unlimited: false, max_attempts: number, note: '' });
+        const page = (number, overrides) => ({ ...settingsResponse({ overrides }), overrides_meta: { total: 3, per_page: 2, current_page: number, last_page: 2 } });
+        this.getResponse = page(1, [override(1), override(2)]);
+        const component = await this.build();
+
+        assert.dom('[data-test-overrides-table] [data-test-pagination-total]').containsText('3');
+        component.updateOverride(component.overrides[0], 'note', 'edited on page 1');
+        component.removeOverride(component.overrides[1]);
+
+        this.getResponse = page(2, [override(3)]);
+        await click('[data-test-overrides-table] [data-test-pagination-next]');
+        await flush();
+        assert.deepEqual(this.requests.at(-1).payload, { overrides_page: 2, overrides_limit: 25 });
+        assert.deepEqual(
+            component.overrides.map((row) => row.company_uuid),
+            ['company-3']
+        );
+        assert.deepEqual(component.payload().overrides_removed, ['company-2']);
+
+        // Company 1 is stored on the page that is not shown: it is fetched, and its unsaved edit kept.
+        this.getResponse = settingsResponse({ overrides: [override(1)] });
+        await component.addOverride({ uuid: 'company-1', name: 'Company 1' });
+        assert.deepEqual(this.requests.at(-1).payload, { overrides_company: 'company-1' });
+        assert.strictEqual(component.overrides.at(-1).note, 'edited on page 1');
+
+        this.getResponse = settingsResponse();
+        await component.addOverride({ uuid: 'company-9', name: 'New' });
+        const { overrides, overrides_changed, overrides_removed, overrides_page } = component.payload();
+        assert.strictEqual(overrides, undefined, 'the list is never sent as if it were complete');
+        assert.deepEqual(overrides_changed, [
+            { company_uuid: 'company-1', unlimited: false, max_attempts: 1, note: 'edited on page 1' },
+            { company_uuid: 'company-9', unlimited: false, max_attempts: 240, note: '' },
+        ]);
+        assert.deepEqual(overrides_removed, ['company-2']);
+        assert.true(overrides_page > 2, 'an addition is stored last, so the last page is shown after the save');
+
+        this.writeResponse = page(2, [override(3)]);
+        await component.save.perform();
+        assert.deepEqual([component.payload().overrides_changed, component.payload().overrides_removed, component.payload().overrides_page], [[], [], 2], 'nothing is left unsaved');
+
+        this.fail = { get: true };
+        await component.addOverride({ uuid: 'company-8', name: 'Unknown' });
+        await component.loadOverrides.perform(1);
+        assert.deepEqual(this.notifications().errors, ['get failed', 'get failed']);
+        assert.strictEqual(component.overrides.length, 1, 'an organization that could not be checked is not added');
     });
 
     test('it only offers a reset when something differs from the environment', async function (assert) {

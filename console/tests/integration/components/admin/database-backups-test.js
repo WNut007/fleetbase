@@ -166,7 +166,7 @@ module('Integration | Component | admin/database-backups', function (hooks) {
         );
         assert.deepEqual(
             this.requests.find((request) => request.path === 'database-backups/runs'),
-            { method: 'get', path: 'database-backups/runs', payload: undefined, query: { limit: 25 } }
+            { method: 'get', path: 'database-backups/runs', payload: undefined, query: { page: 1, limit: 25 } }
         );
 
         assert.true(component.enabled);
@@ -397,6 +397,22 @@ module('Integration | Component | admin/database-backups', function (hooks) {
         await component.loadRuns.perform();
         assert.strictEqual(component.lastRun.id, 'run-failed', 'the newest run becomes the last run');
         assert.strictEqual(component.lastSuccess.id, 'run-ok', 'no success in the list keeps the known one');
+    });
+
+    test('it pages the runs and keeps the status summary of the newest page', async function (assert) {
+        this.runsResponse = { ...this.runsResponse, meta: { total: 30, per_page: 25, current_page: 1, last_page: 2 } };
+        const component = await this.build();
+        const lastRun = component.lastRun;
+        assert.dom('[data-test-runs-table] [data-test-pagination-total]').containsText('30');
+
+        this.runsResponse = { runs: [FAILED_RUN], meta: { total: 30, per_page: 25, current_page: 2, last_page: 2 } };
+        await click('[data-test-runs-table] [data-test-pagination-next]');
+        await flush();
+
+        assert.deepEqual(this.requests.at(-1).query, { page: 2, limit: 25 });
+        assert.strictEqual(component.runs.length, 1);
+        assert.strictEqual(component.lastRun, lastRun, 'an older run is not the last run');
+        assert.dom('[data-test-runs-table] [data-test-pagination-next]').doesNotExist();
     });
 
     test('it formats runs for the table', async function (assert) {
