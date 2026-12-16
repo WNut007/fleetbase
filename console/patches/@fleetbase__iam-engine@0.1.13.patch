@@ -1572,6 +1572,19 @@ index 0000000000000000000000000000000000000000..d916a84b7f2e4d0712ed7fb6ef23c938
 +    </section>
 +</div>
 \ No newline at end of file
+diff --git a/addon/templates/users/index.hbs b/addon/templates/users/index.hbs
+index 9c9f7360e4c72782eefc109a8616e608db7a04b4..d9512f0e6edae72a5a6a16d8f2bb49302a113f22 100644
+--- a/addon/templates/users/index.hbs
++++ b/addon/templates/users/index.hbs
+@@ -9,6 +9,7 @@
+         @paginationMeta={{@model.meta}}
+         @page={{this.page}}
+         @onPageChange={{fn (mut this.page)}}
++        @onSort={{fn (mut this.sort)}}
+     />
+ </Layout::Section::Body>
+ {{outlet}}
+\ No newline at end of file
 diff --git a/addon/utils/user-activity.js b/addon/utils/user-activity.js
 new file mode 100644
 index 0000000000000000000000000000000000000000..e59c7d9118683f6e7e02caf47254e1ba84ec71df
