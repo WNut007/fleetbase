@@ -84,7 +84,7 @@ module('Integration | Component | admin/organizations/filters-picker', function 
         assert.deepEqual(this.captured.instance.activeFilters, []);
     });
 
-    test('applying a filter preserves pending values while the dropdown closes', async function (assert) {
+    test('a typed filter applies by itself and a new picker session starts empty', async function (assert) {
         this.columns = [{ label: 'Organization name', valuePath: 'name', filterable: true, filterComponent: 'filter/string' }];
         let applied;
         this.onApply = () => {
@@ -93,9 +93,11 @@ module('Integration | Component | admin/organizations/filters-picker', function 
         await this.build();
         await click('button');
         await fillIn('.filter-string input', 'Acme');
-        await click('.filters-dropdown-footer button.btn-primary');
 
-        assert.deepEqual(applied, { name: 'Acme' }, 'Apply receives the entered value after its close handler has run');
+        assert.dom('.filters-dropdown-footer button.btn-primary').doesNotExist('there is no apply button');
+        assert.deepEqual(applied, { name: 'Acme' }, 'the entered value is applied once typing stops');
+        await click('button');
+        assert.deepEqual(this.owner.lookup('service:filters').pendingQueryParams, { name: 'Acme' }, 'closing keeps the applied value');
         await click('button');
         assert.deepEqual(this.owner.lookup('service:filters').pendingQueryParams, {}, 'reopening discards values from the previous picker session');
     });
