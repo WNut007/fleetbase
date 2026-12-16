@@ -1,0 +1,545 @@
+Page the administration lists on the server: API consumers, database backups, and the overrides,
+pauses and usage of the rate limits and the SMS guard. Opt-in: a request without the new page
+parameters is answered as before (backups, consumers and usage gain a "meta" key).
+Overrides can be saved row by row (overrides_changed / overrides_removed), so a client that
+loaded one page never drops the rows it did not see.
+
+diff --git a/src/Http/Controllers/Internal/v1/DatabaseBackupController.php b/src/Http/Controllers/Internal/v1/DatabaseBackupController.php
+index 4cf5bf6..a611de3 100644
+--- a/src/Http/Controllers/Internal/v1/DatabaseBackupController.php
++++ b/src/Http/Controllers/Internal/v1/DatabaseBackupController.php
+@@ -6,6 +6,7 @@ use Fleetbase\Http\Controllers\Controller;
+ use Fleetbase\Http\Requests\AdminRequest;
+ use Fleetbase\Jobs\RunDatabaseBackup;
+ use Fleetbase\Models\DatabaseBackup;
++use Fleetbase\Support\AdminListPage;
+ use Fleetbase\Support\DatabaseBackupSettings;
+ use Illuminate\Contracts\Bus\Dispatcher;
+ use Illuminate\Http\JsonResponse;
+@@ -57,19 +58,21 @@ class DatabaseBackupController extends Controller
+     }
+ 
+     /**
+-     * Recent runs, newest first.
++     * Recent runs, newest first, one page at a time.
+      */
+     public function runs(AdminRequest $request): JsonResponse
+     {
+-        $request->validate(['limit' => ['sometimes', 'integer', 'min:1', 'max:200']]);
++        $request->validate(AdminListPage::rules());
+ 
++        $meta = AdminListPage::meta(DatabaseBackup::count(), (int) $request->input('limit', 25), (int) $request->input('page', 1));
+         $runs = DatabaseBackup::orderByDesc('started_at')
+-            ->limit((int) $request->input('limit', 25))
++            ->orderBy('uuid')
++            ->forPage($meta['current_page'], $meta['per_page'])
+             ->get()
+             ->map(fn (DatabaseBackup $backup) => $backup->toAdminArray())
+             ->values();
+ 
+-        return response()->json(['runs' => $runs]);
++        return response()->json(['runs' => $runs, 'meta' => $meta]);
+     }
+ 
+     /**
+diff --git a/src/Http/Controllers/Internal/v1/RateLimitController.php b/src/Http/Controllers/Internal/v1/RateLimitController.php
+index 24e20a2..7d2c9a6 100644
+--- a/src/Http/Controllers/Internal/v1/RateLimitController.php
++++ b/src/Http/Controllers/Internal/v1/RateLimitController.php
+@@ -5,6 +5,7 @@ namespace Fleetbase\Http\Controllers\Internal\v1;
+ use Fleetbase\Http\Controllers\Controller;
+ use Fleetbase\Http\Requests\AdminRequest;
+ use Fleetbase\Models\Company;
++use Fleetbase\Support\AdminListPage;
+ use Fleetbase\Support\ApiConsumerMetrics;
+ use Fleetbase\Support\ApiRateLimits;
+ use Illuminate\Http\JsonResponse;
+@@ -19,31 +20,53 @@ class RateLimitController extends Controller
+ {
+     /**
+      * The effective settings, the environment defaults beneath them, and the overrides
+-     * with their organizations resolved for display.
++     * with their organizations resolved for display: all of them, one page (overrides_page)
++     * or one organization's (overrides_company).
+      */
+     public function getSettings(AdminRequest $request): JsonResponse
+     {
+-        return response()->json($this->settingsPayload(ApiRateLimits::settings()));
++        $request->validate(AdminListPage::rules('overrides_') + ['overrides_company' => ['sometimes', 'string', 'max:36']]);
++
++        return response()->json($this->settingsPayload(ApiRateLimits::settings(), $request));
+     }
+ 
+     /**
+      * Save the administrator's settings; they apply from the next request.
++     *
++     * `overrides` replaces the whole list. A client that holds one page of it sends
++     * `overrides_changed` and `overrides_removed` instead, and the rest is kept.
+      */
+     public function saveSettings(AdminRequest $request): JsonResponse
+     {
+-        $validated = $request->validate([
+-            'enabled'                   => ['required', 'boolean'],
+-            'max_attempts'              => ['required', 'integer', 'min:1', 'max:1000000'],
+-            'decay_minutes'             => ['required', 'integer', 'min:1', 'max:1440'],
+-            'track_consumers'           => ['sometimes', 'boolean'],
+-            'overrides'                 => ['sometimes', 'array'],
+-            'overrides.*.company_uuid'  => ['required', 'string', 'distinct', Rule::exists('companies', 'uuid')],
+-            'overrides.*.unlimited'     => ['sometimes', 'boolean'],
+-            'overrides.*.max_attempts'  => ['nullable', 'integer', 'min:1', 'max:1000000'],
+-            'overrides.*.note'          => ['nullable', 'string', 'max:255'],
++        $validated = $request->validate(AdminListPage::rules('overrides_') + [
++            'enabled'                          => ['required', 'boolean'],
++            'max_attempts'                     => ['required', 'integer', 'min:1', 'max:1000000'],
++            'decay_minutes'                    => ['required', 'integer', 'min:1', 'max:1440'],
++            'track_consumers'                  => ['sometimes', 'boolean'],
++            'overrides'                        => ['sometimes', 'array'],
++            'overrides.*.company_uuid'         => ['required', 'string', 'distinct', Rule::exists('companies', 'uuid')],
++            'overrides.*.unlimited'            => ['sometimes', 'boolean'],
++            'overrides.*.max_attempts'         => ['nullable', 'integer', 'min:1', 'max:1000000'],
++            'overrides.*.note'                 => ['nullable', 'string', 'max:255'],
++            'overrides_changed'                => ['sometimes', 'array'],
++            'overrides_changed.*.company_uuid' => ['required', 'string', 'distinct', Rule::exists('companies', 'uuid')],
++            'overrides_changed.*.unlimited'    => ['sometimes', 'boolean'],
++            'overrides_changed.*.max_attempts' => ['nullable', 'integer', 'min:1', 'max:1000000'],
++            'overrides_changed.*.note'         => ['nullable', 'string', 'max:255'],
++            'overrides_removed'                => ['sometimes', 'array'],
++            'overrides_removed.*'              => ['string', 'max:36'],
+         ]);
+ 
+-        return response()->json($this->settingsPayload(ApiRateLimits::store($validated)));
++        if (!isset($validated['overrides']) && (isset($validated['overrides_changed']) || isset($validated['overrides_removed']))) {
++            $validated['overrides'] = AdminListPage::applyChanges(
++                ApiRateLimits::SETTING_KEY,
++                ApiRateLimits::defaults()['overrides'],
++                $validated['overrides_changed'] ?? [],
++                $validated['overrides_removed'] ?? []
++            );
++        }
++
++        return response()->json($this->settingsPayload(ApiRateLimits::store($validated), $request));
+     }
+ 
+     /**
+@@ -51,7 +74,7 @@ class RateLimitController extends Controller
+      */
+     public function resetSettings(AdminRequest $request): JsonResponse
+     {
+-        return response()->json($this->settingsPayload(ApiRateLimits::reset()));
++        return response()->json($this->settingsPayload(ApiRateLimits::reset(), $request));
+     }
+ 
+     /**
+@@ -62,14 +85,15 @@ class RateLimitController extends Controller
+         $request->validate([
+             'window' => ['sometimes', 'integer', Rule::in(ApiConsumerMetrics::WINDOWS)],
+             'sort'   => ['sometimes', Rule::in(['hits', 'throttled'])],
+-            'limit'  => ['sometimes', 'integer', 'min:1', 'max:200'],
+-        ]);
++        ] + AdminListPage::rules());
+ 
+         $settings = ApiRateLimits::settings();
+         $metrics  = ApiConsumerMetrics::top(
+             (int) $request->input('window', 15),
+             (string) $request->input('sort', 'hits'),
+-            (int) $request->input('limit', 50)
++            (int) $request->input('limit', 50),
++            null,
++            (int) $request->input('page', 1)
+         );
+ 
+         $metrics['tracking']      = $settings['track_consumers'];
+@@ -93,8 +117,20 @@ class RateLimitController extends Controller
+         return response()->json(['status' => 'OK']);
+     }
+ 
+-    protected function settingsPayload(array $settings): array
++    protected function settingsPayload(array $settings, AdminRequest $request): array
+     {
++        // Only a client that asks for a page gets one; without it the list is complete, as before.
++        $meta = null;
++        if ($request->filled('overrides_company')) {
++            $settings['overrides'] = array_values(array_filter($settings['overrides'], fn (array $override) => $override['company_uuid'] === $request->input('overrides_company')));
++        } elseif ($request->filled('overrides_page')) {
++            [$settings['overrides'], $meta] = AdminListPage::slice(
++                $settings['overrides'],
++                (int) $request->input('overrides_page'),
++                (int) $request->input('overrides_limit', AdminListPage::PER_PAGE)
++            );
++        }
++
+         $companies = Company::whereIn('uuid', array_column($settings['overrides'], 'company_uuid'))
+             ->get(['uuid', 'public_id', 'name'])
+             ->keyBy('uuid');
+@@ -112,6 +148,6 @@ class RateLimitController extends Controller
+             'settings'       => $settings,
+             'defaults'       => ApiRateLimits::defaults(),
+             'unlimited_keys' => count(config('api.throttle.unlimited_keys', [])),
+-        ];
++        ] + ($meta ? ['overrides_meta' => $meta] : []);
+     }
+ }
+diff --git a/src/Http/Controllers/Internal/v1/SmsGuardController.php b/src/Http/Controllers/Internal/v1/SmsGuardController.php
+index 2b1fcfd..000cfde 100644
+--- a/src/Http/Controllers/Internal/v1/SmsGuardController.php
++++ b/src/Http/Controllers/Internal/v1/SmsGuardController.php
+@@ -6,6 +6,7 @@ use Fleetbase\Http\Controllers\Controller;
+ use Fleetbase\Http\Requests\AdminRequest;
+ use Fleetbase\Models\Company;
+ use Fleetbase\Models\SmsSend;
++use Fleetbase\Support\AdminListPage;
+ use Fleetbase\Support\Sms\SmsBreaker;
+ use Fleetbase\Support\Sms\SmsGuard;
+ use Fleetbase\Support\Sms\SmsLedger;
+@@ -22,19 +23,25 @@ use Illuminate\Validation\Rule;
+ class SmsGuardController extends Controller
+ {
+     /**
+-     * The effective policy, the environment defaults beneath it, and the current pauses.
++     * The effective policy, the environment defaults beneath it, and the current pauses. The
++     * exceptions come complete, one page (overrides_page) or one organization's (overrides_company).
+      */
+     public function getSettings(AdminRequest $request): JsonResponse
+     {
+-        return response()->json($this->settingsPayload(SmsPolicy::settings()));
++        $request->validate(AdminListPage::rules('overrides_') + AdminListPage::rules('pauses_') + ['overrides_company' => ['sometimes', 'string', 'max:36']]);
++
++        return response()->json($this->settingsPayload(SmsPolicy::settings(), $request));
+     }
+ 
+     /**
+      * Save the administrator's policy; it applies within a minute on every worker.
++     *
++     * `overrides` replaces the whole list. A client that holds one page of it sends
++     * `overrides_changed` and `overrides_removed` instead, and the rest is kept.
+      */
+     public function saveSettings(AdminRequest $request): JsonResponse
+     {
+-        $validated = $request->validate([
++        $validated = $request->validate(AdminListPage::rules('overrides_') + AdminListPage::rules('pauses_') + [
+             'enabled'                                   => ['required', 'boolean'],
+             'mode'                                      => ['required', Rule::in([SmsPolicy::MODE_ENFORCE, SmsPolicy::MODE_MONITOR])],
+             'alert_emails'                              => ['sometimes', 'array'],
+@@ -86,14 +93,34 @@ class SmsGuardController extends Controller
+             'overrides.*.allowed_countries'             => ['sometimes', 'array'],
+             'overrides.*.allowed_countries.*'           => ['string', 'size:2'],
+             'overrides.*.note'                          => ['nullable', 'string', 'max:255'],
++            'overrides_changed'                         => ['sometimes', 'array'],
++            'overrides_changed.*.company_uuid'          => ['required', 'string', 'distinct', Rule::exists('companies', 'uuid')],
++            'overrides_changed.*.unlimited'             => ['sometimes', 'boolean'],
++            'overrides_changed.*.per_minute'            => ['nullable', 'integer', 'min:0', 'max:1000000'],
++            'overrides_changed.*.per_hour'              => ['nullable', 'integer', 'min:0', 'max:1000000'],
++            'overrides_changed.*.per_day'               => ['nullable', 'integer', 'min:0', 'max:1000000'],
++            'overrides_changed.*.allowed_countries'     => ['sometimes', 'array'],
++            'overrides_changed.*.allowed_countries.*'   => ['string', 'size:2'],
++            'overrides_changed.*.note'                  => ['nullable', 'string', 'max:255'],
++            'overrides_removed'                         => ['sometimes', 'array'],
++            'overrides_removed.*'                       => ['string', 'max:36'],
+         ]);
+ 
+         // Lists replace, maps merge: an override removed from the list is gone, while the
+         // pauses and anything not on the page survive the save.
++        if (!isset($validated['overrides']) && (isset($validated['overrides_changed']) || isset($validated['overrides_removed']))) {
++            $validated['overrides'] = AdminListPage::applyChanges(
++                SmsPolicy::SETTING_KEY,
++                SmsPolicy::defaults()['overrides'],
++                $validated['overrides_changed'] ?? [],
++                $validated['overrides_removed'] ?? []
++            );
++        }
++        unset($validated['overrides_changed'], $validated['overrides_removed'], $validated['overrides_page'], $validated['overrides_limit'], $validated['pauses_page'], $validated['pauses_limit']);
+         $validated['overrides']    = array_values($validated['overrides'] ?? []);
+         $validated['alert_emails'] = array_values($validated['alert_emails'] ?? []);
+ 
+-        return response()->json($this->settingsPayload(SmsPolicy::update($validated)));
++        return response()->json($this->settingsPayload(SmsPolicy::update($validated), $request));
+     }
+ 
+     /**
+@@ -101,15 +128,17 @@ class SmsGuardController extends Controller
+      */
+     public function resetSettings(AdminRequest $request): JsonResponse
+     {
+-        return response()->json($this->settingsPayload(SmsPolicy::reset()));
++        return response()->json($this->settingsPayload(SmsPolicy::reset(), $request));
+     }
+ 
+     /**
+-     * The pauses in force.
++     * The pauses in force: all of them, or one page (pauses_page).
+      */
+     public function pauses(AdminRequest $request): JsonResponse
+     {
+-        return response()->json(['pauses' => $this->pausesPayload()]);
++        $request->validate(AdminListPage::rules('pauses_'));
++
++        return response()->json($this->pausesPage($request));
+     }
+ 
+     /**
+@@ -136,7 +165,7 @@ class SmsGuardController extends Controller
+             SmsBreaker::companyUuidFromScope($scope)
+         );
+ 
+-        return response()->json(['pauses' => $this->pausesPayload()]);
++        return response()->json($this->pausesPage($request));
+     }
+ 
+     /**
+@@ -151,7 +180,7 @@ class SmsGuardController extends Controller
+ 
+         SmsGuard::make()->breaker()->unpause($resolved);
+ 
+-        return response()->json(['pauses' => $this->pausesPayload()]);
++        return response()->json($this->pausesPage($request));
+     }
+ 
+     /**
+@@ -161,26 +190,27 @@ class SmsGuardController extends Controller
+     {
+         $request->validate([
+             'hours' => ['sometimes', 'integer', 'min:1', 'max:720'],
+-            'limit' => ['sometimes', 'integer', 'min:1', 'max:200'],
+-        ]);
++        ] + AdminListPage::rules());
+ 
+         $hours    = (int) $request->input('hours', 24);
+         $limit    = (int) $request->input('limit', 50);
+         $settings = SmsPolicy::settings();
+         $since    = Carbon::now()->subHours($hours);
+ 
+-        $rows = SmsSend::query()
++        $senders = SmsSend::query()->where('created_at', '>=', $since)->whereNotNull('company_uuid');
++        $meta    = AdminListPage::meta((clone $senders)->distinct()->count('company_uuid'), $limit, (int) $request->input('page', 1));
++
++        $rows = $senders
+             ->selectRaw('company_uuid, '
+                 . 'sum(case when status = ? then 1 else 0 end) as sent, '
+                 . 'sum(case when status = ? then 1 else 0 end) as failed, '
+                 . 'sum(case when status = ? then 1 else 0 end) as blocked, '
+                 . 'count(distinct destination_hash) as destinations, '
+                 . 'max(created_at) as last_send_at', [SmsSend::STATUS_SENT, SmsSend::STATUS_FAILED, SmsSend::STATUS_BLOCKED])
+-            ->where('created_at', '>=', $since)
+-            ->whereNotNull('company_uuid')
+             ->groupBy('company_uuid')
+             ->orderByDesc('sent')
+-            ->limit($limit)
++            ->orderBy('company_uuid')
++            ->forPage($meta['current_page'], $meta['per_page'])
+             ->get();
+ 
+         $companies = Company::whereIn('uuid', $rows->pluck('company_uuid')->all())->get(['uuid', 'public_id', 'name'])->keyBy('uuid');
+@@ -208,6 +238,7 @@ class SmsGuardController extends Controller
+             'hours'            => $hours,
+             'ledger_available' => SmsLedger::available(),
+             'usage'            => $usage,
++            'meta'             => $meta,
+         ]);
+     }
+ 
+@@ -249,8 +280,20 @@ class SmsGuardController extends Controller
+         ]);
+     }
+ 
+-    protected function settingsPayload(array $settings): array
++    protected function settingsPayload(array $settings, AdminRequest $request): array
+     {
++        // Only a client that asks for a page gets one; without it the list is complete, as before.
++        $meta = null;
++        if ($request->filled('overrides_company')) {
++            $settings['overrides'] = array_values(array_filter($settings['overrides'], fn (array $override) => $override['company_uuid'] === $request->input('overrides_company')));
++        } elseif ($request->filled('overrides_page')) {
++            [$settings['overrides'], $meta] = AdminListPage::slice(
++                $settings['overrides'],
++                (int) $request->input('overrides_page'),
++                (int) $request->input('overrides_limit', AdminListPage::PER_PAGE)
++            );
++        }
++
+         $companies = Company::whereIn('uuid', array_column($settings['overrides'], 'company_uuid'))
+             ->get(['uuid', 'public_id', 'name'])
+             ->keyBy('uuid');
+@@ -267,9 +310,26 @@ class SmsGuardController extends Controller
+         return [
+             'settings'         => $settings,
+             'defaults'         => SmsPolicy::defaults(),
+-            'pauses'           => $this->pausesPayload(),
+             'ledger_available' => SmsLedger::available(),
+-        ];
++        ] + $this->pausesPage($request) + ($meta ? ['overrides_meta' => $meta] : []);
++    }
++
++    /**
++     * The pauses a response carries: one page of them when the client asks for one.
++     */
++    protected function pausesPage(AdminRequest $request): array
++    {
++        if (!$request->filled('pauses_page')) {
++            return ['pauses' => $this->pausesPayload()];
++        }
++
++        [$pauses, $meta] = AdminListPage::slice(
++            $this->pausesPayload(),
++            (int) $request->input('pauses_page'),
++            (int) $request->input('pauses_limit', AdminListPage::PER_PAGE)
++        );
++
++        return ['pauses' => $pauses, 'pauses_meta' => $meta];
+     }
+ 
+     /**
+diff --git a/src/Support/AdminListPage.php b/src/Support/AdminListPage.php
+new file mode 100644
+index 0000000..8476746
+--- /dev/null
++++ b/src/Support/AdminListPage.php
+@@ -0,0 +1,88 @@
++<?php
++
++namespace Fleetbase\Support;
++
++use Fleetbase\Models\Setting;
++
++/**
++ * Paging for the system administration lists that are not plain model queries, and the
++ * partial saves that go with it.
++ *
++ * The override lists are stored as one setting and edited in place. Once a client shows one
++ * page of them it can no longer send the whole list back, so it sends only the rows it
++ * changed and the rows it removed; everything it did not load stays as it was.
++ */
++class AdminListPage
++{
++    public const PER_PAGE = 50;
++
++    public const MAX_PER_PAGE = 200;
++
++    /**
++     * Validation rules for a list's page and page size.
++     */
++    public static function rules(string $prefix = ''): array
++    {
++        return [
++            $prefix . 'page'  => ['sometimes', 'integer', 'min:1'],
++            $prefix . 'limit' => ['sometimes', 'integer', 'min:1', 'max:' . static::MAX_PER_PAGE],
++        ];
++    }
++
++    /**
++     * Paging details in the shape of every other paged list. A page past the end is the last
++     * one, so removing the only row of the last page does not leave the client on an empty page.
++     *
++     * @return array{total: int, per_page: int, current_page: int, last_page: int}
++     */
++    public static function meta(int $total, int $perPage, int $page): array
++    {
++        $perPage  = max(1, $perPage);
++        $lastPage = max(1, (int) ceil($total / $perPage));
++
++        return [
++            'total'        => $total,
++            'per_page'     => $perPage,
++            'current_page' => min(max(1, $page), $lastPage),
++            'last_page'    => $lastPage,
++        ];
++    }
++
++    /**
++     * One page of a list that is already in memory.
++     *
++     * @return array{0: array, 1: array} the rows and their paging details
++     */
++    public static function slice(array $rows, int $page, int $perPage): array
++    {
++        $meta = static::meta(count($rows), $perPage, $page);
++
++        return [array_slice(array_values($rows), ($meta['current_page'] - 1) * $meta['per_page'], $meta['per_page']), $meta];
++    }
++
++    /**
++     * A setting's overrides with changed and removed rows applied. Fields a changed row leaves
++     * out keep their stored value.
++     *
++     * Reads the database itself: the settings helpers fall back to an empty list when the cache
++     * is down, and merging into that would drop every override. A failed read fails the save.
++     *
++     * @param string $settingKey the system setting that holds the overrides
++     * @param array  $fallback   the overrides in force when nothing is stored
++     * @param array  $changed    rows with a company_uuid
++     * @param array  $removed    company uuids
++     */
++    public static function applyChanges(string $settingKey, array $fallback, array $changed, array $removed): array
++    {
++        $stored = Setting::where('key', 'system.' . $settingKey)->value('value');
++        $rows   = array_column((array) data_get($stored, 'overrides', $fallback), null, 'company_uuid');
++        foreach ($removed as $companyUuid) {
++            unset($rows[$companyUuid]);
++        }
++        foreach ($changed as $row) {
++            $rows[$row['company_uuid']] = array_merge($rows[$row['company_uuid']] ?? [], $row);
++        }
++
++        return array_values($rows);
++    }
++}
+diff --git a/src/Support/ApiConsumerMetrics.php b/src/Support/ApiConsumerMetrics.php
+index 8bafeb1..40a2b7f 100644
+--- a/src/Support/ApiConsumerMetrics.php
++++ b/src/Support/ApiConsumerMetrics.php
+@@ -66,8 +66,9 @@ class ApiConsumerMetrics
+      *
+      * @param int    $windowMinutes one of WINDOWS
+      * @param string $sort          "hits" or "throttled"
++     * @param int    $page          which page of $limit consumers; the totals and the timeline always cover all of them
+      */
+-    public static function top(int $windowMinutes = 15, string $sort = 'hits', int $limit = 50, ?Carbon $now = null): array
++    public static function top(int $windowMinutes = 15, string $sort = 'hits', int $limit = 50, ?Carbon $now = null, int $page = 1): array
+     {
+         $now ??= Carbon::now();
+         $sort = $sort === 'throttled' ? 'throttled' : 'hits';
+@@ -83,7 +84,7 @@ class ApiConsumerMetrics
+                 }
+             });
+         } catch (\Throwable $e) {
+-            return static::unavailable($windowMinutes, $sort);
++            return static::unavailable($windowMinutes, $sort, $limit);
+         }
+ 
+         $consumers = [];
+@@ -112,8 +113,9 @@ class ApiConsumerMetrics
+         $totalHits      = array_sum(array_column($consumers, 'hits'));
+         $totalThrottled = array_sum(array_column($consumers, 'throttled'));
+ 
+-        uasort($consumers, fn ($a, $b) => [$b[$sort], $b['hits']] <=> [$a[$sort], $a['hits']]);
+-        $top = array_slice(array_values($consumers), 0, max(1, $limit));
++        // The signature settles ties, so a consumer keeps its page between requests.
++        uasort($consumers, fn ($a, $b) => [$b[$sort], $b['hits'], $a['signature']] <=> [$a[$sort], $a['hits'], $b['signature']]);
++        [$top, $meta] = AdminListPage::slice($consumers, $page, $limit);
+ 
+         $details = static::details(array_column($top, 'signature'));
+         $top     = array_map(function (array $row) use ($details, $totalHits, $windowMinutes) {
+@@ -135,6 +137,7 @@ class ApiConsumerMetrics
+             'total_throttled'=> $totalThrottled,
+             'consumer_count' => count($consumers),
+             'consumers'      => $top,
++            'meta'           => $meta,
+             'series'         => $series,
+         ];
+     }
+@@ -209,7 +212,7 @@ class ApiConsumerMetrics
+         return array_map(fn ($score) => (int) $score, $reply);
+     }
+ 
+-    protected static function unavailable(int $windowMinutes, string $sort): array
++    protected static function unavailable(int $windowMinutes, string $sort, int $limit = AdminListPage::PER_PAGE): array
+     {
+         return [
+             'available'       => false,
+@@ -220,6 +223,7 @@ class ApiConsumerMetrics
+             'total_throttled' => 0,
+             'consumer_count'  => 0,
+             'consumers'       => [],
++            'meta'            => AdminListPage::meta(0, $limit, 1),
+             'series'          => [],
+         ];
+     }
