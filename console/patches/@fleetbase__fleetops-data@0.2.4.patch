@@ -10,3 +10,20 @@ index 2906106f2e01ba7adb6dca7ca55ca20451493c7e..cf6c81bb692a80f9c4ddf13545bfec4d
      @attr('string') severity;
      @attr('string') ident;
      @attr('string') protocol;
+diff --git a/addon/serializers/order.js b/addon/serializers/order.js
+index d8f41f29254a3d00ac69d26b386f183e93ed8fb0..65339ef7d682430c92d6761edc9f1dc0a8b31c2e 100644
+--- a/addon/serializers/order.js
++++ b/addon/serializers/order.js
+@@ -69,6 +69,12 @@ export default class OrderSerializer extends ApplicationSerializer.extend(Embedd
+             json.type = selectedType;
+         }
+ 
++        // installation jobs entered at the stops of a new order; set only while it is being created
++        const { installations } = snapshot.record;
++        if (installations?.length) {
++            json.installations = installations;
++        }
++
+         return json;
+     }
+ 
