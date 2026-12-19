@@ -1046,6 +1046,13 @@ html.sc-app.nav-h {
     color: var(--sidebar-active);
 }
 
+/* ── page loading bar: over the header's bottom edge, the width of the page area ───────────────────────────────── */
+body .sc-page-loading-bar {
+    position: fixed;
+    top: calc(var(--sc-main-top, 48px) - 3px);
+    left: var(--sc-main-left, 0);
+}
+
 /* ── a side pane that is still loading (PaneLoading): the skeleton in the pane's own place ─────────────────────── */
 .sc-pane-loading {
     position: fixed;
@@ -1057,7 +1064,8 @@ html.sc-app.nav-h {
     background: var(--surface);
 }
 
-.sc-pane-loading > .ui-skeleton-pane {
+/* PaneLoading has already waited the 150ms */
+.sc-pane-loading > .ui-skeleton-pane > * {
     animation: none;
 }
 

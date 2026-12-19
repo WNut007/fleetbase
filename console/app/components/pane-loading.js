@@ -5,6 +5,7 @@ import { registerDestructor } from '@ember/destroyable';
 import { cancel, later } from '@ember/runloop';
 import { htmlSafe } from '@ember/template';
 import paneStack from '@fleetbase/ember-ui/utils/pane-stack';
+import openingRecord from '@fleetbase/ember-ui/utils/opening-record';
 import paneTarget from '../utils/pane-target';
 
 /** The same wait as the tables' skeleton rows: a quick answer never flickers. */
@@ -41,6 +42,11 @@ export default class PaneLoadingComponent extends Component {
     /** Shown until the pane itself opens: opening clears the stack's placeholder. */
     get placeholder() {
         return this.isShown ? paneStack.placeholder : null;
+    }
+
+    /** The clicked row's record: its number and customer stand in the header while the rest loads. */
+    get record() {
+        return openingRecord.record;
     }
 
     get style() {

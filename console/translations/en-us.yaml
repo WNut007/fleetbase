@@ -1553,6 +1553,7 @@ ember-ui:
             date-time: Date and time
         loading-indicator:
             loading: Loading…
+            loading-short: Loading
         search-input:
             searching: Searching…
             found-count: "{count} found"
@@ -1833,6 +1834,7 @@ ember-ui:
             summary: Showing {from}–{to} of {total} results
             total: '{total} records in all'
             page: Page
+            loading: Loading records…
             count: '{total} results'
         query-builder:
             actions:

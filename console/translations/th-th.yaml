@@ -5465,6 +5465,7 @@ ember-ui:
             date-time: วันที่และเวลา
         loading-indicator:
             loading: กำลังโหลด…
+            loading-short: กำลังโหลด
         search-input:
             searching: กำลังค้นหา…
             found-count: "พบ {count} รายการ"
@@ -5745,6 +5746,7 @@ ember-ui:
             summary: แสดง {from}–{to} จาก {total} รายการ
             total: ทั้งหมด {total} รายการ
             page: หน้า
+            loading: กำลังโหลดรายการ…
             count: '{total} รายการ'
         query-builder:
             actions:

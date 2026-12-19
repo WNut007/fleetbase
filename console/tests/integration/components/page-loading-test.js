@@ -2,6 +2,7 @@ import { module, test } from 'qunit';
 import { setupRenderingTest } from '@fleetbase/console/tests/helpers';
 import { render, waitFor, settled } from '@ember/test-helpers';
 import { hbs } from 'ember-cli-htmlbars';
+import pendingWork from '@fleetbase/ember-ui/utils/pending-work';
 
 module('Integration | Component | page-loading', function (hooks) {
     setupRenderingTest(hooks);
@@ -32,6 +33,21 @@ module('Integration | Component | page-loading', function (hooks) {
 
         await waitFor('[data-test-page-loading-bar]');
         assert.dom('[data-test-page-loading-card]').doesNotExist();
+    });
+
+    test('a list that loads outside its route shows the bar until it is done', async function (assert) {
+        const list = {};
+        await render(hbs`<PageLoading />`);
+        pendingWork.set(list, true);
+        assert.dom('[data-test-page-loading-bar]').doesNotExist('a quick load never flashes');
+
+        await waitFor('[data-test-page-loading-bar]');
+        assert.dom('[data-test-page-loading-card]').doesNotExist();
+
+        pendingWork.set(list, false);
+        await new Promise((resolve) => setTimeout(resolve, 400));
+        await settled();
+        assert.dom('[data-test-page-loading-bar]').doesNotExist();
     });
 
     test('it stops listening when removed', async function (assert) {
